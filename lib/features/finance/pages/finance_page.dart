@@ -223,91 +223,135 @@ class _FinancePageState extends State<FinancePage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 20, 22, 12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 17,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.surface.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: colors.outlineVariant.withValues(alpha: 0.65),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.shadow.withValues(alpha: 0.045),
-                      blurRadius: 20,
-                      offset: const Offset(0, 7),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 520;
+                  final title = Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: compact ? 44 : 48,
+                        height: compact ? 44 : 48,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: Icon(
+                          Icons.account_balance_wallet_outlined,
+                          color: colors.onPrimaryContainer,
+                          size: 24,
+                        ),
                       ),
-                      child: Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: colors.onPrimaryContainer,
-                        size: 25,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              LunoraLocalization.text('МОЁ ПРОСТРАНСТВО'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: compact ? 1.2 : 1.8,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              LunoraLocalization.text('Мои финансы'),
+                              style: (compact ? theme.textTheme.titleLarge : theme.textTheme.headlineSmall)
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!compact) ...[
+                        IconButton(
+                          tooltip: LunoraLocalization.text('Импорт из Excel'),
+                          onPressed: _importExcel,
+                          icon: const Icon(Icons.file_upload_outlined),
+                        ),
+                        IconButton(
+                          tooltip: LunoraLocalization.text('Обновить'),
+                          onPressed: _loadData,
+                          icon: const Icon(Icons.refresh),
+                        ),
+                      ],
+                    ],
+                  );
+                  final description = Padding(
+                    padding: EdgeInsets.only(left: compact ? 56 : 60, top: 5),
+                    child: Text(
+                      LunoraLocalization.text('Счета, планы, накопления и финансовые решения.', 'Accounts, budgets, savings, and financial decisions.'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.3,
                       ),
                     ),
-                    const SizedBox(width: 15),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            LunoraLocalization.text('МОЁ ПРОСТРАНСТВО'),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.8,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            LunoraLocalization.text('Мои финансы'),
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            LunoraLocalization.text(
-                              LunoraLocalization.text('Счета, планы, накопления и финансовые решения.', 'Accounts, budgets, savings, and financial decisions.'),
-                            ),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
+                  );
+                  return Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 14 : 20,
+                      vertical: compact ? 13 : 17,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surface.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.65)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.shadow.withValues(alpha: 0.04),
+                          blurRadius: 16,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        title,
+                        description,
+                        if (compact) ...[
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 52),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: _importExcel,
+                                  icon: const Icon(Icons.file_upload_outlined, size: 17),
+                                  label: Text(LunoraLocalization.text('Импорт Excel')),
+                                  style: OutlinedButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: LunoraLocalization.text('Обновить'),
+                                  onPressed: _loadData,
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.refresh),
+                                ),
+                              ],
                             ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                    IconButton(
-                      tooltip: LunoraLocalization.text('Импорт из Excel'),
-                      onPressed: _importExcel,
-                      icon: const Icon(Icons.file_upload_outlined),
-                    ),
-                    IconButton(
-                      tooltip: LunoraLocalization.text('Обновить'),
-                      onPressed: _loadData,
-                      icon: const Icon(Icons.refresh),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
-                padding: const EdgeInsets.all(5),
+                padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: colors.surface.withValues(alpha: 0.86),
                   borderRadius: BorderRadius.circular(17),
@@ -328,7 +372,7 @@ class _FinancePageState extends State<FinancePage>
                   labelColor: colors.onPrimaryContainer,
                   unselectedLabelColor: colors.onSurfaceVariant,
                   labelStyle: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
                   tabs: [
@@ -420,7 +464,7 @@ class _FinancePageState extends State<FinancePage>
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 3),
               ],
               child,
             ],
