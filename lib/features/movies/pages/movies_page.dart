@@ -148,6 +148,8 @@ class _MoviesPageState extends State<MoviesPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final compact = MediaQuery.sizeOf(context).width < 520;
+    final horizontalPadding = compact ? 16.0 : 28.0;
 
     return Scaffold(
       body: FutureBuilder<List<MovieEntry>>(
@@ -171,18 +173,18 @@ class _MoviesPageState extends State<MoviesPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(28, 28, 28, 12),
+                  padding: EdgeInsets.fromLTRB(horizontalPadding, compact ? 14 : 28, horizontalPadding, 10),
                   sliver: SliverToBoxAdapter(child: _buildHeader(colors)),
                 ),
 
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                   sliver: SliverToBoxAdapter(
                     child: _buildStatistics(movies, colors),
                   ),
                 ),
 
-                const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                SliverToBoxAdapter(child: SizedBox(height: compact ? 16 : 28)),
 
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -192,7 +194,7 @@ class _MoviesPageState extends State<MoviesPage> {
                 ),
 
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 12),
+                  padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 10),
                   sliver: SliverToBoxAdapter(child: _buildSearch(colors)),
                 ),
 
@@ -210,7 +212,7 @@ class _MoviesPageState extends State<MoviesPage> {
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(28, 0, 28, 32),
+                    padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 24),
                     sliver: SliverLayoutBuilder(
                       builder: (context, constraints) {
                         final width = constraints.crossAxisExtent;
@@ -250,11 +252,17 @@ class _MoviesPageState extends State<MoviesPage> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openEditor(),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(LunoraLocalization.text('Добавить')),
-      ),
+      floatingActionButton: compact
+          ? FloatingActionButton(
+              tooltip: LunoraLocalization.text('Добавить'),
+              onPressed: () => _openEditor(),
+              child: const Icon(Icons.add_rounded),
+            )
+          : FloatingActionButton.extended(
+              onPressed: () => _openEditor(),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(LunoraLocalization.text('Добавить')),
+            ),
     );
   }
 
