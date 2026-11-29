@@ -27,7 +27,9 @@ class LunoraDatabase {
       return _database!;
     }
 
+    _reportStage('Ожидание завершения открытия SQLite…');
     _database = await _openDatabase();
+    _reportStage('SQLite вернула соединение. База открыта.');
     return _database!;
   }
 
@@ -36,7 +38,8 @@ class LunoraDatabase {
     final databaseDirectory = await StorageService.instance.dataDirectory;
     final databasePath = p.join(databaseDirectory.path, databaseName);
     _reportStage('Открытие SQLite…');
-    return openDatabaseAtPath(
+    _reportStage('Открытие SQLite: запуск onCreate/onUpgrade…');
+    final openedDatabase = await openDatabaseAtPath(
       databasePath,
       options: OpenDatabaseOptions(
         version: databaseVersion,
@@ -45,6 +48,8 @@ class LunoraDatabase {
         onUpgrade: _onUpgrade,
       ),
     );
+    _reportStage('Открытие SQLite завершено.');
+    return openedDatabase;
   }
 
   /// Opens an existing database path using the platform's native SQLite
