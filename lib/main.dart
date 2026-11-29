@@ -15,38 +15,30 @@ import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/platform/lunora_tray_service.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Убираем системный заголовок Windows.
-  // Собственная панель Lunora остаётся частью интерфейса.
-  if (Platform.isWindows) {
-    final window = WindowManager.instance.getCurrent();
+  // Render the Flutter application before touching SQLite or native plugins.
+  // A failed platform initialization must never leave Android on a blank screen.
+  runApp(const LunoraApp());
 
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _configureDesktopWindow();
+  });
+}
+
+void _configureDesktopWindow() {
+  if (!Platform.isWindows) return;
+
+  try {
+    final window = WindowManager.instance.getCurrent();
     if (window != null) {
       window.titleBarStyle = TitleBarStyle.hidden;
     }
-  }
-
-  await SettingsService.instance.load();
-
-  await initializeDateFormatting('ru', null);
-  await initializeDateFormatting('ru_RU', null);
-  await initializeDateFormatting('en_US', null);
-
-  try {
-    await SystemNotificationService.instance.initialize();
-    await NotificationScheduler.instance.start();
   } catch (error, stackTrace) {
-    debugPrint('Ошибка инициализации уведомлений: $error');
+    debugPrint('Не удалось настроить окно Lunora: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
-
-  runApp(const LunoraApp());
-
-  WidgetsBinding.instance.addPostFrameCallback((_) async {
-    await LunoraTrayService.instance.initialize();
-  });
 }
 
 extension LunoraThemeContext on BuildContext {
@@ -65,9 +57,7 @@ class LunoraApp extends StatelessWidget {
         final settings = SettingsService.instance.settings;
 
         Intl.defaultLocale =
-            settings.language == AppLanguage.english
-                ? 'en_US'
-                : 'ru_RU';
+            settings.language == AppLanguage.english ? 'en_US' : 'ru_RU';
 
         final lightTheme = AppTheme.light(
           colorTheme: settings.colorTheme,
@@ -92,7 +82,7 @@ class LunoraApp extends StatelessWidget {
             Locale('ru', 'RU'),
             Locale('en', 'US'),
           ],
-          locale: settings.language.name == 'english'
+          locale: settings.language == AppLanguage.english
               ? const Locale('en', 'US')
               : const Locale('ru', 'RU'),
           theme: lightTheme,
@@ -102,9 +92,149 @@ class LunoraApp extends StatelessWidget {
             AppThemeMode.dark => ThemeMode.dark,
             AppThemeMode.system => ThemeMode.system,
           },
-          home: const LunoraHome(),
+          home: const _StartupGate(),
         );
       },
+    );
+  }
+}
+
+class _StartupGate extends StatefulWidget {
+  const _StartupGate();
+
+  @override
+  State<_StartupGate> createState() => _StartupGateState();
+}
+
+class _StartupGateState extends State<_StartupGate> {
+  Object? _startupError;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _startupError = null;
+      });
+    }
+
+    try {
+      await initializeDateFormatting('ru', null);
+      await initializeDateFormatting('ru_RU', null);
+      await initializeDateFormatting('en_US', null);
+
+      // Settings load opens the database. Keep it inside the visible startup
+      // gate so database/plugin failures are shown with a retry action.
+      await SettingsService.instance.load();
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      // Notifications are optional at startup. A notification plugin failure
+      // must not prevent the main application from opening.
+      _initializeNotifications();
+      _initializeTray();
+    } catch (error, stackTrace) {
+      debugPrint('Ошибка запуска Lunora: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      setState(() {
+        _startupError = error;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _initializeNotifications() async {
+    try {
+      await SystemNotificationService.instance.initialize();
+      await NotificationScheduler.instance.start();
+    } catch (error, stackTrace) {
+      debugPrint('Ошибка запуска уведомлений Lunora: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  Future<void> _initializeTray() async {
+    if (!Platform.isWindows) return;
+    try {
+      await LunoraTrayService.instance.initialize();
+    } catch (error, stackTrace) {
+      debugPrint('Ошибка запуска системного трея Lunora: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isLoading && _startupError == null) {
+      return const LunoraHome();
+    }
+
+    final isEnglish =
+        SettingsService.instance.settings.language == AppLanguage.english;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: _isLoading
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.nightlight_round, size: 42),
+                        const SizedBox(height: 22),
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 18),
+                        Text(
+                          isEnglish
+                              ? 'Preparing your space…'
+                              : 'Подготавливаем Lunora…',
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          size: 42,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          isEnglish
+                              ? 'Lunora could not finish starting'
+                              : 'Не удалось запустить Lunora',
+                          style: Theme.of(context).textTheme.titleLarge,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          '$_startupError',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 22),
+                        FilledButton.icon(
+                          onPressed: _initialize,
+                          icon: const Icon(Icons.refresh),
+                          label: Text(isEnglish ? 'Retry' : 'Повторить'),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
