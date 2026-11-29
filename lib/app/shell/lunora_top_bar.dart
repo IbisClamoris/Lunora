@@ -8,11 +8,15 @@ class LunoraTopBar extends StatefulWidget {
   final VoidCallback onNotifications;
   final VoidCallback onHome;
   final ValueChanged<String> onSearchChanged;
+  final VoidCallback onSearch;
+  final VoidCallback? onMenu;
   const LunoraTopBar({
     super.key,
     required this.onNotifications,
     required this.onHome,
     required this.onSearchChanged,
+    required this.onSearch,
+    this.onMenu,
   });
   @override
   State<LunoraTopBar> createState() => _LunoraTopBarState();
@@ -43,6 +47,14 @@ class _LunoraTopBarState extends State<LunoraTopBar> {
       ),
       child: Row(
         children: [
+          if (widget.onMenu != null) ...[
+            _ActionButton(
+              icon: Icons.menu_rounded,
+              onTap: widget.onMenu!,
+              tooltip: LunoraLocalization.text('Меню', 'Menu'),
+            ),
+            const SizedBox(width: 8),
+          ],
           if (MediaQuery.sizeOf(context).width >= 560)
             Text(
             LunoraLocalization.text('ТВОЁ ПРОСТРАНСТВО', 'YOUR SPACE'),
@@ -54,50 +66,35 @@ class _LunoraTopBarState extends State<LunoraTopBar> {
             ),
           ),
           const Spacer(),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 340, minWidth: MediaQuery.sizeOf(context).width < 560 ? 80 : 180),
-            child: TextField(
-              controller: _controller,
-              onChanged: _handleSearch,
-              style: TextStyle(color: p.text, fontSize: 12.5),
-              decoration: InputDecoration(
-                hintText: LunoraLocalization.text(
-                  'Найти что-нибудь…',
-                  'Search anything…',
-                ),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  color: p.secondary,
-                  size: 19,
-                ),
-                suffixIcon: _controller.text.isEmpty
-                    ? null
-                    : IconButton(
-                        onPressed: () {
-                          _controller.clear();
-                          widget.onSearchChanged('');
-                          setState(() {});
-                        },
-                        icon: const Icon(Icons.close_rounded, size: 17),
-                      ),
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                fillColor: p.background,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: p.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: p.border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: p.accent, width: 1.4),
+          if (MediaQuery.sizeOf(context).width < 560)
+            _ActionButton(
+              icon: Icons.search_rounded,
+              onTap: widget.onSearch,
+              tooltip: LunoraLocalization.text('Поиск', 'Search'),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 340, minWidth: 180),
+              child: TextField(
+                controller: _controller,
+                onChanged: _handleSearch,
+                style: TextStyle(color: p.text, fontSize: 12.5),
+                decoration: InputDecoration(
+                  hintText: LunoraLocalization.text('Найти что-нибудь…', 'Search anything…'),
+                  prefixIcon: Icon(Icons.search_rounded, color: p.secondary, size: 19),
+                  suffixIcon: _controller.text.isEmpty ? null : IconButton(
+                    onPressed: () { _controller.clear(); widget.onSearchChanged(''); setState(() {}); },
+                    icon: const Icon(Icons.close_rounded, size: 17),
+                  ),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  fillColor: p.background,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.border)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.border)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.accent, width: 1.4)),
                 ),
               ),
             ),
-          ),
           const SizedBox(width: 10),
           AnimatedBuilder(
             animation: NotificationService.instance,

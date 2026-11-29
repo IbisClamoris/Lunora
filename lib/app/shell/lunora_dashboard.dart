@@ -363,6 +363,39 @@ class _LunoraDashboardState extends State<LunoraDashboard> {
     final settings = SettingsService.instance.settings;
     final order = _normalizedWidgetOrder(settings.dashboardWidgetOrder);
     final visibility = settings.dashboardWidgetVisibility;
+    final isAndroid = Theme.of(context).platform == TargetPlatform.android;
+
+    if (isAndroid) {
+      return RefreshIndicator(
+        onRefresh: _loadDashboard,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+          children: [
+            _DailyOverview(
+              todayCount: _todayTasks.length,
+              overdueCount: _overdueTasks.length,
+              completedCount: _completedToday,
+              shoppingCount: _shoppingItems.length,
+            ),
+            const SizedBox(height: 14),
+            _QuickActions(
+              onCreatePlannerNote: widget.onCreatePlannerNote,
+              onCreateDiaryEntry: widget.onCreateDiaryEntry,
+              onCreateShoppingItem: widget.onCreateShoppingItem,
+              onCreateRecipe: widget.onCreateRecipe,
+              onNavigate: widget.onNavigate,
+            ),
+            const SizedBox(height: 14),
+            _DailyThought(
+              color: palette.accentSoft,
+              textColor: palette.text,
+              accentColor: palette.accent,
+            ),
+          ],
+        ),
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -516,6 +549,8 @@ class _LunoraDashboardState extends State<LunoraDashboard> {
             ? constraints.maxWidth
             : (constraints.maxWidth - 18) / 2;
         final visibleIds = order.where((id) => visibility[id] ?? true).toList();
+        final mobilePrimaryIds = visibleIds.where((id) => const {'overview', 'agenda', 'quickActions'}.contains(id)).toList();
+        final mobileSecondaryIds = visibleIds.where((id) => !const {'overview', 'agenda', 'quickActions'}.contains(id)).toList();
         final columns = settings.dashboardWidgetColumns;
         int columnOf(String id) => compact
             ? 0
@@ -605,9 +640,10 @@ class _LunoraDashboardState extends State<LunoraDashboard> {
                       greeting: _greeting(),
                       date: _dateLabel(),
                       onCalendar: () => widget.onNavigate(1),
-                      onCustomize: _customizeDashboard,
-                      layoutEditing: _layoutEditing,
-                      onToggleLayout: () => setState(
+                      onCustomize: isAndroid ? () {} : _customizeDashboard,
+                      layoutEditing: !isAndroid && _layoutEditing,
+                      showLayoutControls: !isAndroid,
+                      onToggleLayout: isAndroid ? () {} : () => setState(
                         () => _layoutEditing = !_layoutEditing,
                       ),
                     ),
@@ -620,7 +656,7 @@ class _LunoraDashboardState extends State<LunoraDashboard> {
                     else if (_error != null)
                       _ErrorPanel(message: _error!, onRetry: _loadDashboard)
                     else ...[
-                      if (_layoutEditing)
+                      if (_layoutEditing && !isAndroid)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 14),
                           child: Text(
@@ -633,7 +669,36 @@ class _LunoraDashboardState extends State<LunoraDashboard> {
                         ),
                       SizedBox(
                         width: constraints.maxWidth,
-                        child: compact
+                        child: isAndroid
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (var i = 0; i < mobilePrimaryIds.length; i++) ...[
+                                    sections[mobilePrimaryIds[i]]!,
+                                    if (i != mobilePrimaryIds.length - 1) const SizedBox(height: 14),
+                                  ],
+                                  if (mobileSecondaryIds.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Theme(
+                                      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                                      child: ExpansionTile(
+                                        tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+                                        childrenPadding: const EdgeInsets.only(bottom: 12),
+                                        leading: Icon(Icons.grid_view_rounded, color: palette.accent),
+                                        title: Text(LunoraLocalization.text('Все разделы', 'All sections')),
+                                        subtitle: Text(LunoraLocalization.text('Дополнительные карточки главной', 'Additional home cards')),
+                                        children: [
+                                          for (var i = 0; i < mobileSecondaryIds.length; i++) ...[
+                                            sections[mobileSecondaryIds[i]]!,
+                                            if (i != mobileSecondaryIds.length - 1) const SizedBox(height: 14),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              )
+                            : compact
                             ? DragTarget<String>(
                                 onWillAcceptWithDetails: (details) => _layoutEditing,
                                 onAcceptWithDetails: (details) => _moveWidgetToColumn(details.data, 0),
@@ -735,6 +800,7 @@ class _DashboardHeader extends StatelessWidget {
     required this.onCalendar,
     required this.onCustomize,
     required this.layoutEditing,
+    required this.showLayoutControls,
     required this.onToggleLayout,
   });
 
@@ -743,6 +809,7 @@ class _DashboardHeader extends StatelessWidget {
   final VoidCallback onCalendar;
   final VoidCallback onCustomize;
   final bool layoutEditing;
+  final bool showLayoutControls;
   final VoidCallback onToggleLayout;
 
   @override
@@ -794,20 +861,22 @@ class _DashboardHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          IconButton(
-            tooltip: layoutEditing
-                ? LunoraLocalization.text('Завершить настройку', 'Finish arranging')
-                : LunoraLocalization.text('Переместить блоки', 'Arrange blocks'),
-            onPressed: onToggleLayout,
-            icon: Icon(
-              layoutEditing ? Icons.check_rounded : Icons.open_with_rounded,
+          if (showLayoutControls) ...[
+            IconButton(
+              tooltip: layoutEditing
+                  ? LunoraLocalization.text('Завершить настройку', 'Finish arranging')
+                  : LunoraLocalization.text('Переместить блоки', 'Arrange blocks'),
+              onPressed: onToggleLayout,
+              icon: Icon(
+                layoutEditing ? Icons.check_rounded : Icons.open_with_rounded,
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: LunoraLocalization.text('Настроить главную', 'Customize home page'),
-            onPressed: onCustomize,
-            icon: const Icon(Icons.dashboard_customize_outlined),
-          ),
+            IconButton(
+              tooltip: LunoraLocalization.text('Настроить главную', 'Customize home page'),
+              onPressed: onCustomize,
+              icon: const Icon(Icons.dashboard_customize_outlined),
+            ),
+          ],
           FilledButton.icon(
             onPressed: onCalendar,
             icon: const Icon(Icons.calendar_month_outlined, size: 18),
