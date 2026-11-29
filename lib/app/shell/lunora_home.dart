@@ -7,6 +7,7 @@ import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/app_theme.dart';
 import 'package:lunora/core/platform/update_service.dart';
 import 'package:lunora/core/search/global_search_page.dart';
+import 'package:lunora/core/search/global_search_screen.dart';
 import 'package:lunora/features/books/pages/books_page.dart';
 import 'package:lunora/features/diary/pages/diary_gallery_page.dart';
 import 'package:lunora/features/diary/pages/diary_page.dart';
@@ -45,6 +46,7 @@ class _LunoraHomeState extends State<LunoraHome> {
   static const double _sidebarBreakpoint = 900;
 
   final LunoraNavigation _navigation = LunoraNavigation();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   StreamSubscription<String>? _notificationSubscription;
 
@@ -420,6 +422,21 @@ class _LunoraHomeState extends State<LunoraHome> {
         }
 
         return Scaffold(
+          key: _scaffoldKey,
+          drawer: Drawer(
+            width: 292,
+            child: LunoraSidebar(
+              expanded: true,
+              selectedIndex: currentIndex,
+              onSelect: (index) {
+                Navigator.of(context).pop();
+                openPage(index);
+              },
+              onToggle: () => Navigator.of(context).pop(),
+              duration: animationDuration,
+              visibleIndices: visibleIndices,
+            ),
+          ),
           body: LayoutBuilder(
             builder: (context, constraints) {
               final isCompact = constraints.maxWidth < _sidebarBreakpoint;
@@ -446,6 +463,19 @@ class _LunoraHomeState extends State<LunoraHome> {
                             _navigation.goHome();
                           },
                           onSearchChanged: _onSearchChanged,
+                          onSearch: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => GlobalSearchScreen(
+                                onOpenSection: (section) {
+                                  Navigator.of(context).pop();
+                                  _navigation.goTo(section);
+                                },
+                              ),
+                            ),
+                          ),
+                          onMenu: isCompact
+                              ? () => _scaffoldKey.currentState?.openDrawer()
+                              : null,
                         ),
                         Expanded(
                           child: LunoraThemeBackdrop(
@@ -504,18 +534,7 @@ class _LunoraHomeState extends State<LunoraHome> {
                       ],
                     ),
                   );
-              if (isCompact) {
-                return Column(
-                  children: [
-                    mainContent,
-                    _MobileNavigationBar(
-                      selectedIndex: currentIndex,
-                      visibleIndices: visibleIndices,
-                      onSelect: openPage,
-                    ),
-                  ],
-                );
-              }
+              if (isCompact) return mainContent;
               return Row(
                 children: [
                   LunoraSidebar(
