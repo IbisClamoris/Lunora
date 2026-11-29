@@ -7,11 +7,13 @@ on:
       - fix/android-launcher-branding
       - fix/android-responsive-layout
       - feature/android-sidebar-dashboard-search
+      - fix/android-startup-update-safety
   pull_request:
     branches:
       - main
       - feature/android-platform-foundation
       - feature/android-runner
+      - feature/android-sidebar-dashboard-search
   workflow_dispatch:
 
 permissions:
