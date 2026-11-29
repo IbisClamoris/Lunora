@@ -31,6 +31,7 @@ import '../pages/settings_page.dart';
 import 'lunora_dashboard.dart';
 import 'lunora_section_page.dart';
 import 'lunora_sidebar.dart';
+import 'lunora_mobile_drawer.dart';
 import 'lunora_top_bar.dart';
 import 'lunora_window_title_bar.dart';
 
@@ -423,17 +424,13 @@ class _LunoraHomeState extends State<LunoraHome> {
         return Scaffold(
           key: _scaffoldKey,
           drawer: Drawer(
-            width: 292,
-            child: LunoraSidebar(
-              expanded: true,
+            width: 304,
+            elevation: 0,
+            child: LunoraMobileDrawer(
               selectedIndex: currentIndex,
-              onSelect: (index) {
-                _scaffoldKey.currentState?.closeDrawer();
-                openPage(index);
-              },
-              onToggle: () => Navigator.of(context).pop(),
-              duration: animationDuration,
               visibleIndices: visibleIndices,
+              onClose: () => _scaffoldKey.currentState?.closeDrawer(),
+              onSelect: openPage,
             ),
           ),
           body: LayoutBuilder(
