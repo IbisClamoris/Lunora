@@ -11,6 +11,7 @@ import 'app/shell/lunora_home.dart';
 import 'features/notifications/services/notification_scheduler.dart';
 import 'features/notifications/services/system_notification_service.dart';
 import 'core/settings/settings_service.dart';
+import 'core/database/database.dart';
 import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/platform/lunora_tray_service.dart';
@@ -186,6 +187,7 @@ class _StartupGateState extends State<_StartupGate> {
       await initializeDateFormatting('en_US', null).timeout(const Duration(seconds: 20));
 
       _setStartupStage('Открытие базы данных и настроек…');
+      LunoraDatabase.instance.onStartupStage = _setStartupStage;
       await SettingsService.instance.load().timeout(const Duration(seconds: 25));
 
       if (!mounted) return;
