@@ -199,7 +199,7 @@ class _StartupGateState extends State<_StartupGate> {
       debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
       setState(() {
-        _startupError = '\$_startupStage\\n$error';
+        _startupError = '$_startupStage\n$error';
         _isLoading = false;
       });
     }
@@ -255,7 +255,7 @@ class _StartupGateState extends State<_StartupGate> {
                         const CircularProgressIndicator(),
                         const SizedBox(height: 18),
                         Text(
-                          isEnglish ? 'Preparing your space…' : 'Подготавливаем Lunora…\\n$_startupStage',
+                          isEnglish ? 'Preparing your space…' : 'Подготавливаем Lunora…\n$_startupStage',
                           textAlign: TextAlign.center,
                         ),
                       ],
