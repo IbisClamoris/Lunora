@@ -131,6 +131,7 @@ class LunoraDatabase {
 
     _reportStage('Миграция базы данных 1–$version…');
     await DatabaseMigrations.migrate(db, 1, version, onProgress: _reportStage);
+    _reportStage('База данных подготовлена. Завершение запуска…');
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
