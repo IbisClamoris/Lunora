@@ -8,11 +8,13 @@ class LunoraTopBar extends StatefulWidget {
   final VoidCallback onNotifications;
   final VoidCallback onHome;
   final ValueChanged<String> onSearchChanged;
+  final VoidCallback? onMenu;
   const LunoraTopBar({
     super.key,
     required this.onNotifications,
     required this.onHome,
     required this.onSearchChanged,
+    this.onMenu,
   });
   @override
   State<LunoraTopBar> createState() => _LunoraTopBarState();
@@ -43,6 +45,14 @@ class _LunoraTopBarState extends State<LunoraTopBar> {
       ),
       child: Row(
         children: [
+          if (widget.onMenu != null) ...[
+            _ActionButton(
+              icon: Icons.menu_rounded,
+              onTap: widget.onMenu!,
+              tooltip: LunoraLocalization.text('Меню', 'Menu'),
+            ),
+            const SizedBox(width: 8),
+          ],
           if (MediaQuery.sizeOf(context).width >= 560)
             Text(
             LunoraLocalization.text('ТВОЁ ПРОСТРАНСТВО', 'YOUR SPACE'),
