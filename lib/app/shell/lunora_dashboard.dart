@@ -365,6 +365,38 @@ class _LunoraDashboardState extends State<LunoraDashboard> {
     final visibility = settings.dashboardWidgetVisibility;
     final isAndroid = Theme.of(context).platform == TargetPlatform.android;
 
+    if (isAndroid) {
+      return RefreshIndicator(
+        onRefresh: _loadDashboard,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+          children: [
+            _DailyOverview(
+              todayCount: _todayTasks.length,
+              overdueCount: _overdueTasks.length,
+              completedCount: _completedToday,
+              shoppingCount: _shoppingItems.length,
+            ),
+            const SizedBox(height: 14),
+            _QuickActions(
+              onCreatePlannerNote: widget.onCreatePlannerNote,
+              onCreateDiaryEntry: widget.onCreateDiaryEntry,
+              onCreateShoppingItem: widget.onCreateShoppingItem,
+              onCreateRecipe: widget.onCreateRecipe,
+              onNavigate: widget.onNavigate,
+            ),
+            const SizedBox(height: 14),
+            _DailyThought(
+              color: palette.accentSoft,
+              textColor: palette.text,
+              accentColor: palette.accent,
+            ),
+          ],
+        ),
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 760;
