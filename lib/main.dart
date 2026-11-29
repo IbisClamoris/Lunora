@@ -162,6 +162,7 @@ class _StartupGate extends StatefulWidget {
 class _StartupGateState extends State<_StartupGate> {
   Object? _startupError;
   bool _isLoading = true;
+  String _startupStage = 'Подготовка…';
 
   @override
   void initState() {
@@ -174,18 +175,23 @@ class _StartupGateState extends State<_StartupGate> {
       setState(() {
         _isLoading = true;
         _startupError = null;
+        _startupStage = 'Подготовка…';
       });
     }
 
     try {
-      await initializeDateFormatting('ru', null);
-      await initializeDateFormatting('ru_RU', null);
-      await initializeDateFormatting('en_US', null);
-      await SettingsService.instance.load();
+      _setStartupStage('Загрузка локализации…');
+      await initializeDateFormatting('ru', null).timeout(const Duration(seconds: 20));
+      await initializeDateFormatting('ru_RU', null).timeout(const Duration(seconds: 20));
+      await initializeDateFormatting('en_US', null).timeout(const Duration(seconds: 20));
+
+      _setStartupStage('Открытие базы данных и настроек…');
+      await SettingsService.instance.load().timeout(const Duration(seconds: 25));
 
       if (!mounted) return;
       setState(() => _isLoading = false);
 
+      _setStartupStage('Готово');
       _initializeNotifications();
       _initializeTray();
     } catch (error, stackTrace) {
@@ -193,10 +199,15 @@ class _StartupGateState extends State<_StartupGate> {
       debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
       setState(() {
-        _startupError = error;
+        _startupError = '\$_startupStage\\n$error';
         _isLoading = false;
       });
     }
+  }
+
+  void _setStartupStage(String stage) {
+    debugPrint('LUNORA STARTUP STAGE: $stage');
+    if (mounted) setState(() => _startupStage = stage);
   }
 
   Future<void> _initializeNotifications() async {
@@ -244,9 +255,7 @@ class _StartupGateState extends State<_StartupGate> {
                         const CircularProgressIndicator(),
                         const SizedBox(height: 18),
                         Text(
-                          isEnglish
-                              ? 'Preparing your space…'
-                              : 'Подготавливаем Lunora…',
+                          isEnglish ? 'Preparing your space…' : 'Подготавливаем Lunora…\\n$_startupStage',
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -264,7 +273,7 @@ class _StartupGateState extends State<_StartupGate> {
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 12),
-                        Text('$_startupError', textAlign: TextAlign.center),
+                        SelectableText('$_startupError', textAlign: TextAlign.center),
                         const SizedBox(height: 22),
                         FilledButton.icon(
                           onPressed: _initialize,
