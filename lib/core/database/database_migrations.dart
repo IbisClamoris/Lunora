@@ -88,7 +88,7 @@ class DatabaseMigrations {
           await _migration25(db);
           break;
         case 26:
-          await _migration26(db);
+          await _migration26(db, onProgress: onProgress);
           break;
         case 27:
           await _migration27(db);
@@ -1352,7 +1352,8 @@ class DatabaseMigrations {
   // MIGRATION 26: reusable links, collections and richer notes
   // ============================================================
 
-  static Future<void> _migration26(Database db) async {
+  static Future<void> _migration26(Database db, {void Function(String stage)? onProgress}) async {
+    onProgress?.call('Миграция 26: создание таблицы связей record_links…');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS record_links (
         id TEXT PRIMARY KEY,
@@ -1373,15 +1374,18 @@ class DatabaseMigrations {
         )
       )
     ''');
+    onProgress?.call('Миграция 26: индекс связей source…');
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_record_links_source
       ON record_links(source_module, source_record_id)
     ''');
+    onProgress?.call('Миграция 26: индекс связей target…');
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_record_links_target
       ON record_links(target_module, target_record_id)
     ''');
 
+    onProgress?.call('Миграция 26: создание таблицы collections…');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS collections (
         id TEXT PRIMARY KEY,
@@ -1394,11 +1398,13 @@ class DatabaseMigrations {
         updated_at TEXT NOT NULL
       )
     ''');
+    onProgress?.call('Миграция 26: индекс collections…');
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_collections_order
       ON collections(sort_order, updated_at DESC)
     ''');
 
+    onProgress?.call('Миграция 26: создание таблицы collection_items…');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS collection_items (
         id TEXT PRIMARY KEY,
@@ -1413,10 +1419,12 @@ class DatabaseMigrations {
         UNIQUE(collection_id, record_module, record_id)
       )
     ''');
+    onProgress?.call('Миграция 26: индекс элементов коллекций по порядку…');
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_collection_items_order
       ON collection_items(collection_id, sort_order, added_at)
     ''');
+    onProgress?.call('Миграция 26: индекс элементов коллекций по записи…');
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_collection_items_record
       ON collection_items(record_module, record_id)
@@ -1424,13 +1432,18 @@ class DatabaseMigrations {
 
     // Keep the original notes table and rows intact. These fields make a
     // note attachable to a specific record and support lightweight tagging.
+    onProgress?.call('Миграция 26: поле заметок source_record_id…');
     await _ensureColumn(db, 'notes', 'source_record_id', 'TEXT');
+    onProgress?.call('Миграция 26: поле заметок tags…');
     await _ensureColumn(db, 'notes', 'tags', "TEXT NOT NULL DEFAULT '[]'");
+    onProgress?.call('Миграция 26: поле заметок is_pinned…');
     await _ensureColumn(db, 'notes', 'is_pinned', 'INTEGER NOT NULL DEFAULT 0');
+    onProgress?.call('Миграция 26: индекс заметок source_record…');
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_notes_source_record
       ON notes(source_module, source_record_id)
     ''');
+    onProgress?.call('Миграция 26: индекс заметок pinned_updated…');
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_notes_pinned_updated
       ON notes(is_pinned, updated_at DESC)
