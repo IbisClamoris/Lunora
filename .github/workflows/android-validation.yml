@@ -8,12 +8,14 @@ on:
       - fix/android-responsive-layout
       - feature/android-sidebar-dashboard-search
       - fix/android-startup-update-safety
+      - fix/android-render-error-diagnostics
   pull_request:
     branches:
       - main
       - feature/android-platform-foundation
       - feature/android-runner
       - feature/android-sidebar-dashboard-search
+      - fix/android-startup-update-safety
   workflow_dispatch:
 
 permissions:
@@ -64,7 +66,7 @@ jobs:
           content = manifest.read_text(encoding="utf-8")
           permission = '    <uses-permission android:name="android.permission.INTERNET" />'
           if "android.permission.INTERNET" not in content:
-              content, count = re.subn(r"<manifest[^>]*>", lambda match: match.group(0) + "\n" + permission, content, count=1)
+              content, count = re.subn(r"<manifest[^>]*>", lambda match: match.group(0) + "\\n" + permission, content, count=1)
               if count != 1:
                   raise SystemExit("Could not locate Android manifest root element")
               manifest.write_text(content, encoding="utf-8")

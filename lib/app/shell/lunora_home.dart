@@ -7,7 +7,6 @@ import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/app_theme.dart';
 import 'package:lunora/core/platform/update_service.dart';
 import 'package:lunora/core/search/global_search_page.dart';
-import 'package:lunora/core/search/global_search_screen.dart';
 import 'package:lunora/features/books/pages/books_page.dart';
 import 'package:lunora/features/diary/pages/diary_gallery_page.dart';
 import 'package:lunora/features/diary/pages/diary_page.dart';
@@ -46,7 +45,6 @@ class _LunoraHomeState extends State<LunoraHome> {
   static const double _sidebarBreakpoint = 900;
 
   final LunoraNavigation _navigation = LunoraNavigation();
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   StreamSubscription<String>? _notificationSubscription;
 
@@ -422,21 +420,6 @@ class _LunoraHomeState extends State<LunoraHome> {
         }
 
         return Scaffold(
-          key: _scaffoldKey,
-          drawer: Drawer(
-            width: 292,
-            child: LunoraSidebar(
-              expanded: true,
-              selectedIndex: currentIndex,
-              onSelect: (index) {
-                _scaffoldKey.currentState?.closeDrawer();
-                openPage(index);
-              },
-              onToggle: () => Navigator.of(context).pop(),
-              duration: animationDuration,
-              visibleIndices: visibleIndices,
-            ),
-          ),
           body: LayoutBuilder(
             builder: (context, constraints) {
               final isCompact = constraints.maxWidth < _sidebarBreakpoint;
@@ -463,19 +446,6 @@ class _LunoraHomeState extends State<LunoraHome> {
                             _navigation.goHome();
                           },
                           onSearchChanged: _onSearchChanged,
-                          onSearch: () => Navigator.of(context).push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => GlobalSearchScreen(
-                                onOpenSection: (section) {
-                                  Navigator.of(context).pop();
-                                  _navigation.goTo(section);
-                                },
-                              ),
-                            ),
-                          ),
-                          onMenu: isCompact
-                              ? () => _scaffoldKey.currentState?.openDrawer()
-                              : null,
                         ),
                         Expanded(
                           child: LunoraThemeBackdrop(
@@ -534,7 +504,18 @@ class _LunoraHomeState extends State<LunoraHome> {
                       ],
                     ),
                   );
-              if (isCompact) return mainContent;
+              if (isCompact) {
+                return Column(
+                  children: [
+                    mainContent,
+                    _MobileNavigationBar(
+                      selectedIndex: currentIndex,
+                      visibleIndices: visibleIndices,
+                      onSelect: openPage,
+                    ),
+                  ],
+                );
+              }
               return Row(
                 children: [
                   LunoraSidebar(
@@ -677,35 +658,18 @@ class _MobileNavigationBar extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: EdgeInsets.symmetric(
-                horizontal: selected ? 15 : 12,
-                vertical: 7,
-              ),
-              decoration: BoxDecoration(
-                color: selected ? palette.sidebarSelected : Colors.transparent,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Icon(
-                icon,
-                size: 22,
+            Icon(icon, size: 21, color: selected ? palette.accent : palette.secondary),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected ? palette.accent : palette.secondary,
               ),
             ),
-            if (selected) ...[
-              const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: palette.accent,
-                ),
-              ),
-            ],
           ],
         ),
       ),
