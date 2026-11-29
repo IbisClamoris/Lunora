@@ -31,6 +31,7 @@ import '../pages/settings_page.dart';
 import 'lunora_dashboard.dart';
 import 'lunora_section_page.dart';
 import 'lunora_sidebar.dart';
+import 'lunora_mobile_drawer.dart';
 import 'lunora_top_bar.dart';
 import 'lunora_window_title_bar.dart';
 
@@ -45,6 +46,7 @@ class _LunoraHomeState extends State<LunoraHome> {
   static const double _sidebarBreakpoint = 900;
 
   final LunoraNavigation _navigation = LunoraNavigation();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   StreamSubscription<String>? _notificationSubscription;
 
@@ -420,6 +422,17 @@ class _LunoraHomeState extends State<LunoraHome> {
         }
 
         return Scaffold(
+          key: _scaffoldKey,
+          drawer: Drawer(
+            width: 304,
+            elevation: 0,
+            child: LunoraMobileDrawer(
+              selectedIndex: currentIndex,
+              visibleIndices: visibleIndices,
+              onClose: () => _scaffoldKey.currentState?.closeDrawer(),
+              onSelect: openPage,
+            ),
+          ),
           body: LayoutBuilder(
             builder: (context, constraints) {
               final isCompact = constraints.maxWidth < _sidebarBreakpoint;
@@ -446,6 +459,7 @@ class _LunoraHomeState extends State<LunoraHome> {
                             _navigation.goHome();
                           },
                           onSearchChanged: _onSearchChanged,
+                          onMenu: isCompact ? () => _scaffoldKey.currentState?.openDrawer() : null,
                         ),
                         Expanded(
                           child: LunoraThemeBackdrop(
@@ -504,18 +518,7 @@ class _LunoraHomeState extends State<LunoraHome> {
                       ],
                     ),
                   );
-              if (isCompact) {
-                return Column(
-                  children: [
-                    mainContent,
-                    _MobileNavigationBar(
-                      selectedIndex: currentIndex,
-                      visibleIndices: visibleIndices,
-                      onSelect: openPage,
-                    ),
-                  ],
-                );
-              }
+              if (isCompact) return mainContent;
               return Row(
                 children: [
                   LunoraSidebar(

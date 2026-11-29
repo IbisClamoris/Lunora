@@ -6,9 +6,11 @@ class DatabaseMigrations {
   static Future<void> migrate(
     Database db,
     int oldVersion,
-    int newVersion,
-  ) async {
+    int newVersion, {
+    void Function(String stage)? onProgress,
+  }) async {
     for (var version = oldVersion + 1; version <= newVersion; version++) {
+      onProgress?.call('Выполняется миграция $version из $newVersion…');
       switch (version) {
         case 1:
           await _migration1(db);
