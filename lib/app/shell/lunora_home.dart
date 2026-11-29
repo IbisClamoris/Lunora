@@ -429,7 +429,7 @@ class _LunoraHomeState extends State<LunoraHome> {
               expanded: true,
               selectedIndex: currentIndex,
               onSelect: (index) {
-                Navigator.of(context).pop();
+                _scaffoldKey.currentState?.closeDrawer();
                 openPage(index);
               },
               onToggle: () => Navigator.of(context).pop(),
