@@ -6,6 +6,7 @@ on:
       - feature/android-runner
       - fix/android-launcher-branding
       - fix/android-responsive-layout
+      - feature/android-sidebar-dashboard-search
   pull_request:
     branches:
       - main
