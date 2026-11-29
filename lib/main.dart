@@ -17,14 +17,67 @@ import 'core/platform/lunora_tray_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  _installStartupDiagnostics();
 
   // Render the Flutter application before touching SQLite or native plugins.
-  // A failed platform initialization must never leave Android on a blank screen.
   runApp(const LunoraApp());
 
   WidgetsBinding.instance.addPostFrameCallback((_) {
     _configureDesktopWindow();
   });
+}
+
+void _installStartupDiagnostics() {
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('LUNORA FLUTTER ERROR: ${details.exceptionAsString()}');
+    if (details.stack != null) {
+      debugPrintStack(stackTrace: details.stack);
+    }
+  };
+
+  ErrorWidget.builder = (details) {
+    final message = details.exceptionAsString();
+    debugPrint('LUNORA WIDGET BUILD ERROR: $message');
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: const Color(0xFFF1EDF7),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.bug_report_outlined, size: 36, color: Color(0xFF704A91)),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Lunora: ошибка отображения',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF292044)),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Приложение не смогло построить этот экран. Текст ошибки поможет определить причину.',
+                      style: TextStyle(color: Color(0xFF292044)),
+                    ),
+                    const SizedBox(height: 12),
+                    SelectableText(
+                      message,
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF292044)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  };
 }
 
 void _configureDesktopWindow() {
@@ -128,16 +181,11 @@ class _StartupGateState extends State<_StartupGate> {
       await initializeDateFormatting('ru', null);
       await initializeDateFormatting('ru_RU', null);
       await initializeDateFormatting('en_US', null);
-
-      // Settings load opens the database. Keep it inside the visible startup
-      // gate so database/plugin failures are shown with a retry action.
       await SettingsService.instance.load();
 
       if (!mounted) return;
       setState(() => _isLoading = false);
 
-      // Notifications are optional at startup. A notification plugin failure
-      // must not prevent the main application from opening.
       _initializeNotifications();
       _initializeTray();
     } catch (error, stackTrace) {
@@ -206,10 +254,7 @@ class _StartupGateState extends State<_StartupGate> {
                   : Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.warning_amber_rounded,
-                          size: 42,
-                        ),
+                        const Icon(Icons.warning_amber_rounded, size: 42),
                         const SizedBox(height: 16),
                         Text(
                           isEnglish
@@ -219,10 +264,7 @@ class _StartupGateState extends State<_StartupGate> {
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          '$_startupError',
-                          textAlign: TextAlign.center,
-                        ),
+                        Text('$_startupError', textAlign: TextAlign.center),
                         const SizedBox(height: 22),
                         FilledButton.icon(
                           onPressed: _initialize,
