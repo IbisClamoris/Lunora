@@ -91,7 +91,7 @@ class DatabaseMigrations {
           await _migration26(db, onProgress: onProgress);
           break;
         case 27:
-          await _migration27(db);
+          await _migration27(db, onProgress: onProgress);
           break;
       }
     }
@@ -1454,7 +1454,8 @@ class DatabaseMigrations {
   // MIGRATION 27: habit tracker and completion history
   // ============================================================
 
-  static Future<void> _migration27(Database db) async {
+  static Future<void> _migration27(Database db, {void Function(String stage)? onProgress}) async {
+    onProgress?.call('Миграция 27: создание таблицы habits…');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS habits (
         id TEXT PRIMARY KEY,
@@ -1470,6 +1471,7 @@ class DatabaseMigrations {
           CHECK (is_archived IN (0, 1))
       )
     ''');
+    onProgress?.call('Миграция 27: создание истории habit_completions…');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS habit_completions (
         id TEXT PRIMARY KEY,
@@ -1480,14 +1482,17 @@ class DatabaseMigrations {
         UNIQUE (habit_id, completed_on)
       )
     ''');
+    onProgress?.call('Миграция 27: индекс привычек…');
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_habits_active
       ON habits(is_archived, created_at)
     ''');
+    onProgress?.call('Миграция 27: индекс истории привычек…');
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_habit_completions_date
       ON habit_completions(habit_id, completed_on)
     ''');
+    onProgress?.call('Миграция 27 завершена. Завершаем открытие базы…');
   }
 
 }
