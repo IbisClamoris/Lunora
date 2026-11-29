@@ -6,11 +6,16 @@ on:
       - feature/android-runner
       - fix/android-launcher-branding
       - fix/android-responsive-layout
+      - feature/android-sidebar-dashboard-search
+      - fix/android-startup-update-safety
+      - fix/android-render-error-diagnostics
   pull_request:
     branches:
       - main
       - feature/android-platform-foundation
       - feature/android-runner
+      - feature/android-sidebar-dashboard-search
+      - fix/android-startup-update-safety
   workflow_dispatch:
 
 permissions:
@@ -50,6 +55,24 @@ jobs:
           test -s android/app/src/main/res/drawable-nodpi/lunora_launcher_foreground.png
           grep -q 'android:label="Lunora"' android/app/src/main/AndroidManifest.xml
           grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
+
+      - name: Enable internet access for release builds
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text(encoding="utf-8")
+          permission = '    <uses-permission android:name="android.permission.INTERNET" />'
+          if "android.permission.INTERNET" not in content:
+              content, count = re.subn(r"<manifest[^>]*>", lambda match: match.group(0) + "\\n" + permission, content, count=1)
+              if count != 1:
+                  raise SystemExit("Could not locate Android manifest root element")
+              manifest.write_text(content, encoding="utf-8")
+          if "android.permission.INTERNET" not in manifest.read_text(encoding="utf-8"):
+              raise SystemExit("Android INTERNET permission is missing")
+          PY
 
       - name: Enable Android core library desugaring
         run: |

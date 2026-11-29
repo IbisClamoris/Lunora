@@ -16,20 +16,30 @@ class LunoraDatabase {
   static const String databaseName = 'lunora.db';
 
   Database? _database;
+  void Function(String stage)? onStartupStage;
+
+  void _reportStage(String stage) {
+    onStartupStage?.call(stage);
+  }
 
   Future<Database> get database async {
     if (_database != null && _database!.isOpen) {
       return _database!;
     }
 
+    _reportStage('Ожидание завершения открытия SQLite…');
     _database = await _openDatabase();
+    _reportStage('SQLite вернула соединение. База открыта.');
     return _database!;
   }
 
   Future<Database> _openDatabase() async {
+    _reportStage('Подготовка папки данных…');
     final databaseDirectory = await StorageService.instance.dataDirectory;
     final databasePath = p.join(databaseDirectory.path, databaseName);
-    return openDatabaseAtPath(
+    _reportStage('Открытие SQLite…');
+    _reportStage('Открытие SQLite: запуск onCreate/onUpgrade…');
+    final openedDatabase = await openDatabaseAtPath(
       databasePath,
       options: OpenDatabaseOptions(
         version: databaseVersion,
@@ -38,6 +48,8 @@ class LunoraDatabase {
         onUpgrade: _onUpgrade,
       ),
     );
+    _reportStage('Открытие SQLite завершено.');
+    return openedDatabase;
   }
 
   /// Opens an existing database path using the platform's native SQLite
@@ -63,10 +75,12 @@ class LunoraDatabase {
   }
 
   Future<void> _onConfigure(Database db) async {
+    _reportStage('Настройка SQLite…');
     await db.execute('PRAGMA foreign_keys = ON');
   }
 
   Future<void> _onCreate(Database db, int version) async {
+    _reportStage('Создание таблиц базы данных…');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS settings (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -120,11 +134,14 @@ class LunoraDatabase {
       )
     ''');
 
-    await DatabaseMigrations.migrate(db, 1, version);
+    _reportStage('Миграция базы данных 1–$version…');
+    await DatabaseMigrations.migrate(db, 1, version, onProgress: _reportStage);
+    _reportStage('База данных подготовлена. Завершение запуска…');
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    await DatabaseMigrations.migrate(db, oldVersion, newVersion);
+    _reportStage('Обновление базы данных $oldVersion–$newVersion…');
+    await DatabaseMigrations.migrate(db, oldVersion, newVersion, onProgress: _reportStage);
   }
 
   Future<void> close() async {

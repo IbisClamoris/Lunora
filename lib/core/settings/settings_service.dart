@@ -17,7 +17,9 @@ class SettingsService extends ChangeNotifier {
 
   Future<void> load() async {
     final db = await LunoraDatabase.instance.database;
+    LunoraDatabase.instance.onStartupStage?.call('Чтение настроек…');
     final rows = await db.query('settings');
+    LunoraDatabase.instance.onStartupStage?.call('Настройки прочитаны. Обработка параметров…');
 
     final values = <String, String>{};
 
@@ -31,6 +33,7 @@ class SettingsService extends ChangeNotifier {
     }
 
     _settings = _fromMap(values);
+    LunoraDatabase.instance.onStartupStage?.call('Параметры обработаны. Завершение загрузки…');
     notifyListeners();
   }
 

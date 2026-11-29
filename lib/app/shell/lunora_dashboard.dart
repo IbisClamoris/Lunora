@@ -367,6 +367,81 @@ class _LunoraDashboardState extends State<LunoraDashboard> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 760;
+        if (compact) {
+          return RefreshIndicator(
+            onRefresh: _loadDashboard,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+              children: [
+                Text(
+                  _greeting(),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: palette.text,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(_dateLabel(), style: TextStyle(color: palette.secondary)),
+                const SizedBox(height: 20),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.65,
+                  children: [
+                    _MobileDashboardStat(title: LunoraLocalization.text('На сегодня', 'Today'), value: _todayTasks.length, icon: Icons.today_outlined, tint: palette.accentSoft),
+                    _MobileDashboardStat(title: LunoraLocalization.text('Просрочено', 'Overdue'), value: _overdueTasks.length, icon: Icons.schedule_rounded, tint: palette.rose),
+                    _MobileDashboardStat(title: LunoraLocalization.text('Выполнено сегодня', 'Completed today'), value: _completedToday, icon: Icons.check_circle_outline_rounded, tint: palette.lavender),
+                    _MobileDashboardStat(title: LunoraLocalization.text('Покупки', 'Shopping'), value: _shoppingItems.length, icon: Icons.shopping_basket_outlined, tint: palette.sagePanel),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  LunoraLocalization.text('Быстрые действия', 'Quick actions'),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(color: palette.text, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _MobileDashboardAction(label: LunoraLocalization.text('Запись в планер', 'Planner note'), icon: Icons.edit_calendar_outlined, onTap: widget.onCreatePlannerNote),
+                    _MobileDashboardAction(label: LunoraLocalization.text('Дневник', 'Diary entry'), icon: Icons.book_outlined, onTap: widget.onCreateDiaryEntry),
+                    _MobileDashboardAction(label: LunoraLocalization.text('Покупка', 'Shopping item'), icon: Icons.add_shopping_cart_outlined, onTap: widget.onCreateShoppingItem),
+                    _MobileDashboardAction(label: LunoraLocalization.text('Рецепт', 'New recipe'), icon: Icons.restaurant_menu_outlined, onTap: widget.onCreateRecipe),
+                    _MobileDashboardAction(label: LunoraLocalization.text('Задачи', 'Tasks'), icon: Icons.checklist_rounded, onTap: () => widget.onNavigate(1)),
+                    _MobileDashboardAction(label: LunoraLocalization.text('Книги', 'Books'), icon: Icons.menu_book_outlined, onTap: () => widget.onNavigate(10)),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: palette.accentSoft,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: palette.border),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.spa_outlined, color: palette.accent),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          LunoraLocalization.text('Не обязательно успеть всё. Пусть сегодня найдётся место и для себя.', 'You do not have to do everything. Leave a little room for yourself today.'),
+                          style: TextStyle(color: palette.text, height: 1.45),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
         final sections = <String, Widget>{
           'overview': _DailyOverview(
             todayCount: _todayTasks.length,
@@ -1786,6 +1861,77 @@ class _ErrorPanel extends StatelessWidget {
             label: Text(LunoraLocalization.text('Повторить')),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MobileDashboardStat extends StatelessWidget {
+  const _MobileDashboardStat({required this.title, required this.value, required this.icon, required this.tint});
+  final String title;
+  final int value;
+  final IconData icon;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<LunoraPalette>()!;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(11)),
+              child: Icon(icon, color: palette.text, size: 19),
+            ),
+            const Spacer(),
+            Text('$value', style: TextStyle(color: palette.text, fontSize: 24, fontWeight: FontWeight.w700)),
+          ]),
+          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: palette.secondary, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+class _MobileDashboardAction extends StatelessWidget {
+  const _MobileDashboardAction({required this.label, required this.icon, required this.onTap});
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<LunoraPalette>()!;
+    return Material(
+      color: palette.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 142, minHeight: 54),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: palette.border),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 19, color: palette.accent),
+            const SizedBox(width: 8),
+            Flexible(child: Text(label, style: TextStyle(color: palette.text, fontSize: 12, fontWeight: FontWeight.w600))),
+          ]),
+        ),
       ),
     );
   }
