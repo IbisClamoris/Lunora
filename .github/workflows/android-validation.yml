@@ -8,6 +8,7 @@ on:
       - fix/android-responsive-layout
       - feature/android-sidebar-dashboard-search
       - feature/android-clean-rebuild
+      - feature/android-persistent-signing
       - fix/android-startup-update-safety
       - fix/android-render-error-diagnostics
   pull_request:
@@ -108,6 +109,93 @@ jobs:
             exit 1
           fi
 
+      - name: Configure permanent Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import base64
+          import os
+          import re
+          from pathlib import Path
+
+          names = (
+              "ANDROID_KEYSTORE_BASE64",
+              "ANDROID_KEY_ALIAS",
+              "ANDROID_STORE_PASSWORD",
+              "ANDROID_KEY_PASSWORD",
+          )
+          values = {name: os.environ.get(name, "") for name in names}
+          present = [bool(value) for value in values.values()]
+          if not any(present):
+              print("::warning::Permanent signing secrets are not configured. This build will use a temporary CI debug key and cannot update an installed permanent-signed app.")
+              with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+                  env.write("LUNORA_SIGNING_MODE=temporary-debug\\n")
+              raise SystemExit(0)
+          if not all(present):
+              raise SystemExit("Android signing secrets are incomplete. Configure all four repository secrets.")
+
+          keystore = Path("android/app/lunora-upload-key.jks")
+          keystore.write_bytes(base64.b64decode(values["ANDROID_KEYSTORE_BASE64"], validate=True))
+          if keystore.stat().st_size < 1000:
+              raise SystemExit("Decoded Android keystore is unexpectedly small.")
+
+          gradle_kts = Path("android/app/build.gradle.kts")
+          gradle_groovy = Path("android/app/build.gradle")
+          if gradle_kts.is_file():
+              path = gradle_kts
+              content = path.read_text(encoding="utf-8")
+              signing_block = '''
+              signingConfigs {
+                  create("release") {
+                      storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword = System.getenv("ANDROID_STORE_PASSWORD")
+                      keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          '''
+              content, count = re.subn(r"android\\s*\\{", lambda m: m.group(0) + signing_block, content, count=1)
+              if count != 1:
+                  raise SystemExit("Could not add permanent signing configuration to Gradle Kotlin DSL.")
+              content, count = re.subn(
+                  r'signingConfig\\s*=\\s*signingConfigs\\.getByName\\("debug"\\)',
+                  'signingConfig = signingConfigs.getByName("release")',
+                  content,
+              )
+          elif gradle_groovy.is_file():
+              path = gradle_groovy
+              content = path.read_text(encoding="utf-8")
+              signing_block = '''
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword System.getenv("ANDROID_STORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          '''
+              content, count = re.subn(r"android\\s*\\{", lambda m: m.group(0) + signing_block, content, count=1)
+              if count != 1:
+                  raise SystemExit("Could not add permanent signing configuration to Gradle Groovy DSL.")
+              content, count = re.subn(r"signingConfig\\s+signingConfigs\\.debug", "signingConfig signingConfigs.release", content)
+          else:
+              raise SystemExit("Generated Android app Gradle file was not found.")
+
+          if count < 1:
+              raise SystemExit("Could not replace the generated debug signing configuration.")
+          path.write_text(content, encoding="utf-8")
+          workspace = os.environ["GITHUB_WORKSPACE"]
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"ANDROID_KEYSTORE_PATH={workspace}/android/app/lunora-upload-key.jks\\n")
+              env.write("LUNORA_SIGNING_MODE=permanent\\n")
+          print("Permanent Android signing configured.")
+          PY
+
       - name: Prepare repository assets and tests
         run: |
           mkdir -p assets/branding/theme_icons
@@ -128,12 +216,16 @@ jobs:
         run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
 
       - name: Build Android release APK
-        run: flutter build apk --release --target-platform android-arm64 --target lib/main_android.dart
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release --target-platform android-arm64 --target lib/main_android.dart --build-number "$GITHUB_RUN_NUMBER"
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: Lunora-Android-arm64-${{ github.sha }}
+          name: Lunora-Android-arm64-${{ env.LUNORA_SIGNING_MODE }}-${{ github.sha }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
