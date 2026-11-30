@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:html/parser.dart' as html_parser;
 import 'package:flutter/foundation.dart';
 import 'package:webview_flutter_windows/webview_flutter_windows.dart';
 
@@ -45,6 +47,11 @@ class WebSearchController {
   Future<List<WebSearchHit>> searchBooks(String query) async {
     final normalizedQuery = query.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (normalizedQuery.isEmpty) return const <WebSearchHit>[];
+
+    // Android has no WebView2 plugin. Use public catalogue/search APIs instead.
+    if (!Platform.isWindows) {
+      return _searchBooksHttp(normalizedQuery);
+    }
 
     await initialize();
 
@@ -163,6 +170,107 @@ class WebSearchController {
     }
 
     return const <WebSearchHit>[];
+  }
+
+  Future<List<WebSearchHit>> _searchBooksHttp(String query) async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 12)
+      ..idleTimeout = const Duration(seconds: 12)
+      ..userAgent = 'Lunora/1.0 (Android; book search)';
+    final results = <WebSearchHit>[];
+    final seen = <String>{};
+    try {
+      final googleUri = Uri.https('www.googleapis.com', '/books/v1/volumes', {
+        'q': query,
+        'maxResults': '20',
+        'printType': 'books',
+      });
+      try {
+        final data = await _getJson(client, googleUri);
+        final items = data is Map ? data['items'] : null;
+        if (items is List) {
+          for (final raw in items.whereType<Map>()) {
+            final info = raw['volumeInfo'];
+            if (info is! Map) continue;
+            final title = (info['title'] ?? '').toString().trim();
+            if (title.isEmpty || !_isBookTitle(title)) continue;
+            final authors = info['authors'];
+            final author = authors is List ? authors.join(', ') : '';
+            final description = (info['description'] ?? '').toString();
+            final links = raw['accessInfo'];
+            final web = info['infoLink']?.toString() ??
+                (links is Map ? links['webReaderLink']?.toString() : null) ??
+                'https://books.google.com/books?q=${Uri.encodeQueryComponent(title)}';
+            if (!seen.add(web)) continue;
+            final imageLinks = info['imageLinks'];
+            final image = imageLinks is Map
+                ? (imageLinks['thumbnail'] ?? imageLinks['smallThumbnail'])?.toString()
+                : null;
+            results.add(WebSearchHit(
+              title: title,
+              author: author,
+              url: web,
+              description: _cleanDescription(description, title, author),
+              imageUrl: image?.replaceFirst('http://', 'https://'),
+            ));
+          }
+        }
+      } catch (error) {
+        debugPrint('Google Books search failed: $error');
+      }
+
+      final openUri = Uri.https('openlibrary.org', '/search.json', {
+        'q': query,
+        'limit': '20',
+        'fields': 'title,author_name,key,first_publish_year,cover_i',
+      });
+      try {
+        final data = await _getJson(client, openUri);
+        final docs = data is Map ? data['docs'] : null;
+        if (docs is List) {
+          for (final raw in docs.whereType<Map>()) {
+            final title = (raw['title'] ?? '').toString().trim();
+            if (title.isEmpty || !_isBookTitle(title)) continue;
+            final authors = raw['author_name'];
+            final author = authors is List ? authors.join(', ') : '';
+            final key = (raw['key'] ?? '').toString();
+            final url = key.startsWith('/works/')
+                ? 'https://openlibrary.org$key'
+                : 'https://openlibrary.org/search?q=${Uri.encodeQueryComponent(title)}';
+            if (!seen.add(url)) continue;
+            final coverId = raw['cover_i'];
+            final image = coverId is num
+                ? 'https://covers.openlibrary.org/b/id/${coverId.toInt()}-M.jpg'
+                : null;
+            final year = raw['first_publish_year'];
+            results.add(WebSearchHit(
+              title: title,
+              author: author,
+              url: url,
+              description: year == null ? '' : 'Первое издание: $year',
+              imageUrl: image,
+            ));
+          }
+        }
+      } catch (error) {
+        debugPrint('Open Library search failed: $error');
+      }
+      return results.take(30).toList();
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<dynamic> _getJson(HttpClient client, Uri uri) async {
+    final request = await client.getUrl(uri).timeout(const Duration(seconds: 12));
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    request.headers.set(HttpHeaders.userAgentHeader, 'Lunora/1.0');
+    final response = await request.close().timeout(const Duration(seconds: 12));
+    if (response.statusCode != HttpStatus.ok) {
+      throw HttpException('HTTP ${response.statusCode}', uri: uri);
+    }
+    final body = await response.transform(utf8.decoder).join();
+    return jsonDecode(body);
   }
 
   ({String title, String author}) _parseBookTitle(String raw, String query) {
