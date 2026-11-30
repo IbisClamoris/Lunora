@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:html/parser.dart' as html_parser;
 import 'package:flutter/foundation.dart';
 import 'package:webview_flutter_windows/webview_flutter_windows.dart';
 
