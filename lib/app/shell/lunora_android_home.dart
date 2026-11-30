@@ -1,0 +1,260 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/navigation/lunora_navigation.dart';
+import '../../core/settings/settings_service.dart';
+import '../../core/theme/app_theme.dart';
+import '../config/menu_entries.dart';
+import '../pages/android_settings_page.dart';
+import 'lunora_section_page.dart';
+
+import '../../features/calendar/pages/calendar_page.dart';
+import '../../features/notifications/pages/notifications_page.dart';
+import '../../features/shopping/pages/shopping_page.dart';
+import '../../features/planner/pages/planner_page.dart';
+import '../../features/study/pages/study_page.dart';
+import '../../features/finance/pages/finance_page.dart';
+import '../../features/knowledge/pages/knowledge_page.dart';
+import '../../features/diary/pages/diary_page.dart';
+import '../../features/diary/pages/diary_gallery_page.dart';
+import '../../features/books/pages/books_page.dart';
+import '../../features/movies/pages/movies_page.dart';
+import '../../features/recipes/pages/recipes_page.dart';
+import '../../features/wishlist/pages/wishlist_page.dart';
+import '../../features/habits/pages/habits_page.dart';
+import '../../features/collections/pages/collections_page.dart';
+
+class LunoraAndroidHome extends StatefulWidget {
+  const LunoraAndroidHome({super.key});
+
+  @override
+  State<LunoraAndroidHome> createState() => _LunoraAndroidHomeState();
+}
+
+class _LunoraAndroidHomeState extends State<LunoraAndroidHome> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  LunoraSection _section = LunoraSection.home;
+
+  void _open(int index) {
+    if (index < 0 || index >= LunoraSection.values.length) return;
+    setState(() => _section = LunoraSection.values[index]);
+    Navigator.of(context).maybePop();
+  }
+
+  Widget _page() {
+    return switch (_section) {
+      LunoraSection.home => _AndroidDashboard(onOpen: _open),
+      LunoraSection.settings => const AndroidSettingsPage(),
+      LunoraSection.calendar => const CalendarPage(),
+      LunoraSection.notifications => const NotificationsPage(),
+      LunoraSection.shoppingList => const ShoppingPage(),
+      LunoraSection.planner => const PlannerPage(),
+      LunoraSection.studyPlanner => const StudyPage(),
+      LunoraSection.finances => const FinancePage(),
+      LunoraSection.knowledgeBase => const KnowledgePage(),
+      LunoraSection.diary => const DiaryPage(),
+      LunoraSection.diaryGallery => const DiaryGalleryPage(),
+      LunoraSection.books => const BooksPage(),
+      LunoraSection.movies => const MoviesPage(),
+      LunoraSection.recipes => const RecipesPage(),
+      LunoraSection.wishlist => const WishlistPage(),
+      LunoraSection.habits => const HabitsPage(),
+      LunoraSection.collections => const CollectionsPage(),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<LunoraPalette>()!;
+    return Scaffold(
+      key: _scaffoldKey,
+      backgroundColor: palette.background,
+      drawer: Drawer(
+        width: 304,
+        backgroundColor: palette.sidebar,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 12, 20),
+                child: Row(
+                  children: [
+                    Icon(Icons.nightlight_round, color: palette.accent, size: 30),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('Lunora', style: TextStyle(color: palette.text, fontSize: 21, fontWeight: FontWeight.w700)),
+                    ),
+                    IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  itemCount: menuEntries.length,
+                  itemBuilder: (context, index) {
+                    final entry = menuEntries[index];
+                    final selected = _section.index == index;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: ListTile(
+                        selected: selected,
+                        selectedTileColor: palette.sidebarSelected,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        leading: Icon(entry.icon, color: selected ? palette.accent : palette.secondary),
+                        title: Text(entry.title, style: TextStyle(color: selected ? palette.text : palette.secondary, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+                        onTap: () => _open(index),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 62,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Открыть меню',
+                      onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                      icon: Icon(Icons.menu_rounded, color: palette.text),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _section == LunoraSection.home ? 'Lunora' : menuEntries[_section.index].title,
+                        style: TextStyle(color: palette.text, fontSize: 18, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Главная',
+                      onPressed: () => setState(() => _section = LunoraSection.home),
+                      icon: Icon(Icons.home_outlined, color: palette.secondary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(child: _page()),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AndroidDashboard extends StatelessWidget {
+  const _AndroidDashboard({required this.onOpen});
+  final ValueChanged<int> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Theme.of(context).extension<LunoraPalette>()!;
+    final now = DateTime.now();
+    final date = DateFormat('EEEE, d MMMM', 'ru_RU').format(now);
+    final quick = <int>[1, 4, 8, 10, 11, 12, 13, 14];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+      children: [
+        Text('ТВОЁ ПРОСТРАНСТВО', style: TextStyle(color: palette.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+        const SizedBox(height: 8),
+        Text(date[0].toUpperCase() + date.substring(1), style: TextStyle(color: palette.text, fontSize: 25, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: palette.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: palette.border)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('ТВОЙ ДЕНЬ', style: TextStyle(color: palette.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _Stat(label: 'Запланировано', value: '—', palette: palette),
+                  _Stat(label: 'В процессе', value: '—', palette: palette),
+                  _Stat(label: 'Завершено', value: '—', palette: palette),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        Text('БЫСТРЫЙ ДОСТУП', style: TextStyle(color: palette.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+        const SizedBox(height: 12),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: quick.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.7),
+          itemBuilder: (context, i) {
+            final index = quick[i];
+            final entry = menuEntries[index];
+            return Material(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(15),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(15),
+                onTap: () => onOpen(index),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      Icon(entry.icon, color: palette.accent, size: 19),
+                      const SizedBox(width: 9),
+                      Expanded(child: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: palette.text, fontSize: 12, fontWeight: FontWeight.w600))),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [palette.sidebarSelected, palette.surface]),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: palette.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.auto_awesome, color: palette.accent),
+              const SizedBox(height: 12),
+              Text('Маленькие шаги тоже ведут к большим переменам.', style: TextStyle(color: palette.text, fontSize: 17, height: 1.4, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Text('МЫСЛЬ ДНЯ', style: TextStyle(color: palette.secondary, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value, required this.palette});
+  final String label;
+  final String value;
+  final LunoraPalette palette;
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value, style: TextStyle(color: palette.text, fontSize: 24, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(label, maxLines: 2, style: TextStyle(color: palette.secondary, fontSize: 10)),
+      ],
+    ),
+  );
+}
