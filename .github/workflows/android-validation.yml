@@ -133,7 +133,7 @@ jobs:
           if not any(present):
               print("::warning::Permanent signing secrets are not configured. This build will use a temporary CI debug key and cannot update an installed permanent-signed app.")
               with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-                  env.write("LUNORA_SIGNING_MODE=temporary-debug\\n")
+                  env.write("LUNORA_SIGNING_MODE=temporary-debug\n")
               raise SystemExit(0)
           if not all(present):
               raise SystemExit("Android signing secrets are incomplete. Configure all four repository secrets.")
@@ -158,11 +158,11 @@ jobs:
                   }
               }
           '''
-              content, count = re.subn(r"android\\s*\\{", lambda m: m.group(0) + signing_block, content, count=1)
+              content, count = re.subn(r"android\s*\{", lambda m: m.group(0) + signing_block, content, count=1)
               if count != 1:
                   raise SystemExit("Could not add permanent signing configuration to Gradle Kotlin DSL.")
               content, count = re.subn(
-                  r'signingConfig\\s*=\\s*signingConfigs\\.getByName\\("debug"\\)',
+                  r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
                   'signingConfig = signingConfigs.getByName("release")',
                   content,
               )
@@ -179,10 +179,10 @@ jobs:
                   }
               }
           '''
-              content, count = re.subn(r"android\\s*\\{", lambda m: m.group(0) + signing_block, content, count=1)
+              content, count = re.subn(r"android\s*\{", lambda m: m.group(0) + signing_block, content, count=1)
               if count != 1:
                   raise SystemExit("Could not add permanent signing configuration to Gradle Groovy DSL.")
-              content, count = re.subn(r"signingConfig\\s+signingConfigs\\.debug", "signingConfig signingConfigs.release", content)
+              content, count = re.subn(r"signingConfig\s+signingConfigs\.debug", "signingConfig signingConfigs.release", content)
           else:
               raise SystemExit("Generated Android app Gradle file was not found.")
 
@@ -191,8 +191,8 @@ jobs:
           path.write_text(content, encoding="utf-8")
           workspace = os.environ["GITHUB_WORKSPACE"]
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"ANDROID_KEYSTORE_PATH={workspace}/android/app/lunora-upload-key.jks\\n")
-              env.write("LUNORA_SIGNING_MODE=permanent\\n")
+              env.write(f"ANDROID_KEYSTORE_PATH={workspace}/android/app/lunora-upload-key.jks\n")
+              env.write("LUNORA_SIGNING_MODE=permanent\n")
           print("Permanent Android signing configured.")
           PY
 
