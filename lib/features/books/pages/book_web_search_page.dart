@@ -45,7 +45,7 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
       setState(() {
         _results = results;
         if (results.isEmpty) {
-          _error = LunoraLocalization.text('Каталоги книг не ответили или недоступны в этой сети. Можно открыть поиск в браузере.', 'Could not extract results. Yandex may have shown a verification page or changed its layout.');
+          _error = LunoraLocalization.text('Каталоги книг не вернули результаты. Попробуй другое название или проверь подключение.', 'No catalogue results. Try another title or check your connection.');
         }
       });
     } catch (error) {
@@ -57,7 +57,6 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
 
   Future<void> _addBook(WebSearchHit hit) async {
     final now = DateTime.now();
-    final fallbackTitle = hit.title.trim();
     if (mounted) setState(() => _adding.add(hit.url));
 
     try {
@@ -88,8 +87,8 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
         SnackBar(
           content: Text(
             enriched
-                ? LunoraLocalization.text('«$title» добавлена. Данные каталога и обложка загружены.', '“$title” was added. Catalog details and cover were loaded.')
-                : LunoraLocalization.text('«$title» добавлена. Дополнительные данные в каталоге не найдены.', '“$title” was added. No additional catalog details were found.'),
+                ? LunoraLocalization.text('«${hit.title}» добавлена. Данные каталога и обложка загружены.', '“${hit.title}” was added. Catalog details and cover were loaded.')
+                : LunoraLocalization.text('«${hit.title}» добавлена. Дополнительные данные в каталоге не найдены.', '“${hit.title}” was added. No additional catalog details were found.'),
           ),
         ),
       );
