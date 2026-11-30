@@ -12,6 +12,7 @@ class RecipeSearchResult {
   final String? imageUrl;
   final String snippet;
   final String sourceName;
+  final String? mealDbId;
 
   const RecipeSearchResult({
     required this.title,
@@ -19,6 +20,7 @@ class RecipeSearchResult {
     this.imageUrl,
     this.snippet = '',
     required this.sourceName,
+    this.mealDbId,
   });
 }
 
@@ -72,24 +74,120 @@ class RecipeMetadataService {
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36';
 
   Future<List<RecipeSearchResult>> search(String query) async {
-    final clean = query.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final clean = query.trim().replaceAll(RegExp(r'\\s+'), ' ');
     if (clean.isEmpty) return const [];
 
-    // One provider pipeline on Windows and Android. No platform-specific
-    // WebView or browser scraping dependency.
+    // Structured recipe catalog first. Search engines remain as secondary
+    // discovery sources, but no longer determine whether search works at all.
     final batches = await Future.wait([
+      _searchTheMealDb(clean),
       _searchWithBingRss(clean),
       _searchWithHttp(clean),
       _searchWithDuckDuckGo(clean),
     ]);
     final unique = <String, RecipeSearchResult>{};
     for (final result in batches.expand((items) => items)) {
-      final key = result.url.toLowerCase().replaceFirst(RegExp(r'/$'), '');
+      final key = result.mealDbId != null
+          ? 'themealdb:${result.mealDbId}'
+          : result.url.toLowerCase().replaceFirst(RegExp(r'/$'), '');
       unique.putIfAbsent(key, () => result);
     }
     final results = unique.values.toList()
       ..sort((a, b) => _scoreRecipeResult(b, clean).compareTo(_scoreRecipeResult(a, clean)));
     return results.take(30).toList();
+  }
+
+  String _mealDbQuery(String query) {
+    final normalized = query.toLowerCase().replaceAll('ё', 'е').trim();
+    const translations = <String, String>{
+      'сырники': 'cheese pancakes',
+      'сырник': 'cheese pancakes',
+      'борщ': 'borscht',
+      'блины': 'pancakes',
+      'блинчики': 'pancakes',
+      'оладьи': 'pancakes',
+      'пельмени': 'dumplings',
+      'вареники': 'dumplings',
+      'котлеты': 'meatballs',
+      'котлета': 'meatballs',
+      'пирог': 'pie',
+      'пирожки': 'pastry',
+      'салат': 'salad',
+      'суп': 'soup',
+      'курица': 'chicken',
+      'говядина': 'beef',
+      'свинина': 'pork',
+      'рыба': 'fish',
+      'картошка': 'potato',
+      'картофель': 'potato',
+      'макароны': 'pasta',
+      'паста': 'pasta',
+      'пицца': 'pizza',
+      'омлет': 'omelette',
+      'каша': 'porridge',
+      'печенье': 'cookies',
+      'торт': 'cake',
+      'десерт': 'dessert',
+    };
+    return translations[normalized] ?? normalized;
+  }
+
+  Future<List<RecipeSearchResult>> _searchTheMealDb(String query) async {
+    final translated = _mealDbQuery(query);
+    final uri = Uri.https('www.themealdb.com', '/api/json/v1/1/search.php', {
+      's': translated,
+    });
+    try {
+      final request = await _client.getUrl(uri).timeout(const Duration(seconds: 12));
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response = await request.close().timeout(const Duration(seconds: 15));
+      if (response.statusCode != HttpStatus.ok) {
+        stderr.writeln('TheMealDB search HTTP ${response.statusCode}');
+        return const [];
+      }
+      final bytes = await response.fold<List<int>>([], (a, b) => a..addAll(b));
+      if (bytes.isEmpty || bytes.length > 4 * 1024 * 1024) return const [];
+      final decoded = jsonDecode(utf8.decode(bytes, allowMalformed: true));
+      final meals = decoded is Map ? decoded['meals'] : null;
+      if (meals is! List) return const [];
+      final results = <RecipeSearchResult>[];
+      for (final item in meals) {
+        if (item is! Map) continue;
+        final id = item['idMeal']?.toString();
+        final title = _cleanText(item['strMeal']?.toString() ?? '');
+        if (id == null || title.isEmpty) continue;
+        results.add(RecipeSearchResult(
+          title: title,
+          url: 'https://www.themealdb.com/meal/$id',
+          imageUrl: item['strMealThumb']?.toString(),
+          snippet: _cleanText(item['strCategory']?.toString() ?? ''),
+          sourceName: 'TheMealDB',
+          mealDbId: id,
+        ));
+      }
+      return results;
+    } catch (error) {
+      stderr.writeln('TheMealDB search failed: $error');
+      return const [];
+    }
+  }
+
+  Future<Map<String, dynamic>?> _lookupTheMealDb(String id) async {
+    final uri = Uri.https('www.themealdb.com', '/api/json/v1/1/lookup.php', {
+      'i': id,
+    });
+    final request = await _client.getUrl(uri).timeout(const Duration(seconds: 12));
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    final response = await request.close().timeout(const Duration(seconds: 15));
+    if (response.statusCode != HttpStatus.ok) {
+      throw HttpException('TheMealDB HTTP ${response.statusCode}', uri: uri);
+    }
+    final bytes = await response.fold<List<int>>([], (a, b) => a..addAll(b));
+    if (bytes.isEmpty || bytes.length > 4 * 1024 * 1024) return null;
+    final decoded = jsonDecode(utf8.decode(bytes, allowMalformed: true));
+    final meals = decoded is Map ? decoded['meals'] : null;
+    if (meals is! List || meals.isEmpty || meals.first is! Map) return null;
+    return Map<String, dynamic>.from(meals.first as Map);
   }
 
   int _scoreRecipeResult(RecipeSearchResult result, String query) {
@@ -275,6 +373,41 @@ class RecipeMetadataService {
   }
 
   Future<RecipeImportData> importRecipe(RecipeSearchResult result) async {
+    if (result.mealDbId != null) {
+      final meal = await _lookupTheMealDb(result.mealDbId!);
+      if (meal == null) {
+        throw Exception('TheMealDB не вернул подробности рецепта');
+      }
+      final ingredients = <ImportedRecipeIngredient>[];
+      for (var index = 1; index <= 20; index++) {
+        final name = _cleanText(meal['strIngredient$index']?.toString() ?? '');
+        final measure = _cleanText(meal['strMeasure$index']?.toString() ?? '');
+        if (name.isEmpty) continue;
+        ingredients.add(ImportedRecipeIngredient(
+          name: name,
+          notes: measure,
+        ));
+      }
+      final instructions = _cleanText(
+        (meal['strInstructions']?.toString() ?? '').replaceAll('\\r\\n', '\\n'),
+      );
+      if (ingredients.isEmpty || instructions.isEmpty) {
+        throw Exception('В каталоге нет полного состава или инструкции для этого блюда');
+      }
+      return RecipeImportData(
+        title: _cleanText(meal['strMeal']?.toString() ?? result.title),
+        description: [
+          meal['strCategory']?.toString(),
+          meal['strArea']?.toString(),
+        ].whereType<String>().where((value) => value.trim().isNotEmpty).join(' • '),
+        instructions: instructions,
+        ingredients: ingredients,
+        servings: 2,
+        sourceUrl: result.url,
+        sourceName: 'TheMealDB',
+        coverPath: await _downloadImage(meal['strMealThumb']?.toString()),
+      );
+    }
     final uri = Uri.parse(result.url);
     final document = await _getDocument(uri);
     final recipe = _findRecipeJsonLdInDocument(document);
