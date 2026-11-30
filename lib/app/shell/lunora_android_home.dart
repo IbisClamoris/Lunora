@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/platform/android_update_service.dart';
 
 import '../../core/navigation/lunora_navigation.dart';
 import '../../core/settings/settings_service.dart';
@@ -34,6 +36,58 @@ class LunoraAndroidHome extends StatefulWidget {
 class _LunoraAndroidHomeState extends State<LunoraAndroidHome> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   LunoraSection _section = LunoraSection.home;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdatesOnLaunch());
+  }
+
+  Future<void> _checkForUpdatesOnLaunch() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      const key = 'android_update_last_check';
+      final last = preferences.getInt(key) ?? 0;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (now - last < const Duration(hours: 12).inMilliseconds) return;
+      await preferences.setInt(key, now);
+
+      final update = await AndroidUpdateService.instance.checkForUpdate();
+      if (!mounted || update == null) return;
+      final install = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Доступно обновление Lunora'),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Доступна версия ${update.version}. Перед установкой будет создана резервная копия данных.'),
+                if (update.notes.trim().isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text('Что нового', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  Text(update.notes),
+                ],
+                const SizedBox(height: 12),
+                const Text('Android попросит подтвердить установку.'),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Позже')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Скачать и установить')),
+          ],
+        ),
+      );
+      if (install == true && mounted) {
+        await AndroidUpdateService.instance.downloadVerifyBackupAndInstall(update);
+      }
+    } catch (error) {
+      debugPrint('Automatic Android update check failed: $error');
+    }
+  }
 
   void _open(int index) {
     if (index < 0 || index >= LunoraSection.values.length) return;
