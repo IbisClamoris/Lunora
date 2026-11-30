@@ -1,5 +1,6 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/search/web_search_controller.dart';
@@ -45,7 +46,7 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
       setState(() {
         _results = results;
         if (results.isEmpty) {
-          _error = LunoraLocalization.text('Не удалось извлечь результаты. Возможно, Яндекс показал проверку или изменил разметку.', 'Could not extract results. Yandex may have shown a verification page or changed its layout.');
+          _error = LunoraLocalization.text('Каталоги книг не ответили или недоступны в этой сети. Можно открыть поиск в браузере.', 'Could not extract results. Yandex may have shown a verification page or changed its layout.');
         }
       });
     } catch (error) {
@@ -156,11 +157,24 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
             ),
           ),
           if (_loading) const LinearProgressIndicator(),
-          if (_error != null)
+          if (_error != null) ...[
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Text(_error!, textAlign: TextAlign.center),
             ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final query = _queryController.text.trim();
+                if (query.isEmpty) return;
+                final uri = Uri.https('yandex.ru', '/search/', {
+                  'text': '$query книги',
+                });
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              },
+              icon: const Icon(Icons.open_in_new),
+              label: Text(LunoraLocalization.text('Открыть поиск в браузере')),
+            ),
+          ],
           Expanded(
             child: _results.isEmpty
                 ? Center(
