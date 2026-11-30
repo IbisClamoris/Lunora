@@ -9,10 +9,10 @@ on:
       - feature/android-sidebar-dashboard-search
       - feature/android-clean-rebuild
       - feature/android-persistent-signing
-    tags:
-      - 'android-v*'
       - fix/android-startup-update-safety
       - fix/android-render-error-diagnostics
+    tags:
+      - 'android-v*'
   pull_request:
     branches:
       - main

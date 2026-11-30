@@ -28,7 +28,7 @@ class AndroidUpdateService {
 
   static final AndroidUpdateService instance = AndroidUpdateService._();
   static const _releaseApi =
-      'https://api.github.com/repos/IbisClamoris/Lunora/releases/latest';
+      'https://api.github.com/repos/IbisClamoris/Lunora/releases?per_page=20';
 
   Future<PackageInfo> getInstalledInfo() => PackageInfo.fromPlatform();
 
@@ -47,8 +47,17 @@ class AndroidUpdateService {
       }
 
       final payload = jsonDecode(await utf8.decoder.bind(response).join())
-          as Map<String, dynamic>;
-      final tag = (payload['tag_name'] as String?) ?? '';
+          as List<dynamic>;
+      final androidReleases = payload
+          .whereType<Map<String, dynamic>>()
+          .where((item) =>
+              item['draft'] != true &&
+              item['prerelease'] != true &&
+              ((item['tag_name'] as String?) ?? '').startsWith('android-v'))
+          .toList();
+      if (androidReleases.isEmpty) return null;
+      final release = androidReleases.first;
+      final tag = (release['tag_name'] as String?) ?? '';
       final version = tag.startsWith('android-v')
           ? tag.substring('android-v'.length)
           : (tag.startsWith('v') ? tag.substring(1) : tag);
@@ -56,7 +65,7 @@ class AndroidUpdateService {
         return null;
       }
 
-      final assets = (payload['assets'] as List<dynamic>? ?? [])
+      final assets = (release['assets'] as List<dynamic>? ?? [])
           .whereType<Map<String, dynamic>>()
           .toList();
       final apk = assets.firstWhere(
@@ -77,7 +86,7 @@ class AndroidUpdateService {
 
       return AndroidAppUpdate(
         version: version,
-        notes: (payload['body'] as String?) ?? '',
+        notes: (release['body'] as String?) ?? '',
         apkUrl: apkUrl,
         checksumUrl: checksumUrl,
       );
