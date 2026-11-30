@@ -86,7 +86,10 @@ class RecipeMetadataService {
     // На Android/iOS используем HTTP-поиск: Windows WebView2 там недоступен.
     final results = await _searchWithHttp(clean);
     if (results.isNotEmpty) return results;
-    return _searchWithHttp('рецепт $clean');
+    final expanded = await _searchWithHttp('рецепт $clean');
+    if (expanded.isNotEmpty) return expanded;
+    // Search-engine HTML layouts change; use DuckDuckGo HTML as a fallback.
+    return _searchWithDuckDuckGo(clean);
   }
 
   Future<List<RecipeSearchResult>> _searchWithHttp(String query) async {
@@ -168,6 +171,49 @@ class RecipeMetadataService {
       return results;
     } catch (error) {
       stderr.writeln('Recipe HTTP search failed: $error');
+      return const [];
+    }
+  }
+
+  Future<List<RecipeSearchResult>> _searchWithDuckDuckGo(String query) async {
+    final uri = Uri.https('html.duckduckgo.com', '/html/', {'q': '$query рецепт'});
+    try {
+      final request = await _client.getUrl(uri).timeout(const Duration(seconds: 15));
+      request.headers.set(HttpHeaders.acceptHeader, 'text/html,application/xhtml+xml');
+      request.headers.set(HttpHeaders.acceptLanguageHeader, 'ru-RU,ru;q=0.9,en;q=0.7');
+      final response = await request.close().timeout(const Duration(seconds: 20));
+      if (response.statusCode < 200 || response.statusCode >= 400) return const [];
+      final bytes = await response.fold<List<int>>([], (a, b) => a..addAll(b));
+      if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) return const [];
+      final document = html_parser.parse(utf8.decode(bytes, allowMalformed: true));
+      final results = <RecipeSearchResult>[];
+      final seen = <String>{};
+      for (final card in document.querySelectorAll('.result, .web-result')) {
+        final link = card.querySelector('.result__a, a.result__a, h2 a[href]');
+        if (link == null) continue;
+        final title = _cleanText(link.text);
+        final href = link.attributes['href'] ?? '';
+        final parsed = Uri.tryParse(href);
+        if (title.length < 4 || parsed == null || !parsed.hasScheme ||
+            !{'http', 'https'}.contains(parsed.scheme)) continue;
+        if (parsed.host.contains('duckduckgo.com') || !seen.add(parsed.toString())) continue;
+        final snippet = _cleanText(card.querySelector('.result__snippet')?.text ?? '');
+        if (!RegExp(r'рецепт|приготов|ингредиент|блюдо', caseSensitive: false)
+            .hasMatch('$title $snippet')) continue;
+        final image = card.querySelector('img');
+        final imageUrl = image?.attributes['src'];
+        results.add(RecipeSearchResult(
+          title: title,
+          url: parsed.toString(),
+          snippet: snippet,
+          imageUrl: imageUrl == null ? null : _absoluteUrl(uri, imageUrl),
+          sourceName: parsed.host.replaceFirst(RegExp(r'^www\.'), ''),
+        ));
+        if (results.length >= 25) break;
+      }
+      return results;
+    } catch (error) {
+      stderr.writeln('Recipe DuckDuckGo search failed: $error');
       return const [];
     }
   }
