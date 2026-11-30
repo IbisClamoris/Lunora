@@ -128,7 +128,7 @@ class RecipeMetadataService {
         final title = _cleanText(item.querySelector('title')?.text ?? '');
         final href = item.querySelector('link')?.text.trim() ?? '';
         final parsed = Uri.tryParse(href);
-        if (title.length < 4 || parsed == null || !parsed.hasScheme ||
+        if (title.length < 4 || parsed == null ||
             !{'http', 'https'}.contains(parsed.scheme)) continue;
         final host = parsed.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
         if (host.contains('bing.com') || !seen.add(parsed.toString())) continue;
@@ -194,8 +194,8 @@ class RecipeMetadataService {
             : card.querySelector('h2 a[href], h3 a[href], a[href]');
         if (link == null) continue;
         final href = link.attributes['href']?.trim() ?? '';
-        final parsed = Uri.tryParse(href);
-        if (parsed == null || !parsed.hasScheme ||
+        final parsed = _resolveSearchResultUrl(uri, href);
+        if (parsed == null ||
             !{'http', 'https'}.contains(parsed.scheme)) continue;
         final host = parsed.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
         if (!host.contains('.') ||
@@ -249,7 +249,7 @@ class RecipeMetadataService {
         if (link == null) continue;
         final title = _cleanText(link.text);
         final href = link.attributes['href'] ?? '';
-        final parsed = Uri.tryParse(href);
+        final parsed = _resolveSearchResultUrl(uri, href);
         if (title.length < 4 || parsed == null || !parsed.hasScheme ||
             !{'http', 'https'}.contains(parsed.scheme)) continue;
         if (parsed.host.contains('duckduckgo.com') || !seen.add(parsed.toString())) continue;
@@ -522,6 +522,31 @@ class RecipeMetadataService {
     final bytes = await response.fold<List<int>>([], (a, b) => a..addAll(b));
     final body = utf8.decode(bytes, allowMalformed: true);
     return html_parser.parse(body);
+  }
+
+  Uri? _resolveSearchResultUrl(Uri base, String rawHref) {
+    final href = rawHref.trim();
+    if (href.isEmpty || href.startsWith('#') || href.startsWith('javascript:')) {
+      return null;
+    }
+    final parsedHref = Uri.tryParse(href);
+    if (parsedHref == null) return null;
+    var resolved = base.resolveUri(parsedHref);
+    // DuckDuckGo and some other engines wrap destinations in redirect URLs.
+    final destination = resolved.queryParameters['uddg'] ??
+        resolved.queryParameters['url'] ??
+        resolved.queryParameters['target'];
+    if (destination != null && destination.isNotEmpty) {
+      final decoded = Uri.tryParse(destination);
+      if (decoded != null && decoded.hasScheme &&
+          {'http', 'https'}.contains(decoded.scheme)) {
+        resolved = decoded;
+      }
+    }
+    if (!{'http', 'https'}.contains(resolved.scheme) || resolved.host.isEmpty) {
+      return null;
+    }
+    return resolved;
   }
 
   String _absoluteUrl(Uri base, String value) {
