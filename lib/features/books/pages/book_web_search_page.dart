@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/search/web_search_controller.dart';
 import '../models/book_entry.dart';
 import '../repositories/book_repository.dart';
+import '../services/book_metadata_service.dart';
 
 class BookWebSearchPage extends StatefulWidget {
   const BookWebSearchPage({super.key});
