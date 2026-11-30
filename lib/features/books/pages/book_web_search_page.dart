@@ -1,12 +1,10 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/search/web_search_controller.dart';
 import '../models/book_entry.dart';
 import '../repositories/book_repository.dart';
-import '../services/book_metadata_service.dart';
 
 class BookWebSearchPage extends StatefulWidget {
   const BookWebSearchPage({super.key});
@@ -62,36 +60,21 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
     if (mounted) setState(() => _adding.add(hit.url));
 
     try {
-      // Сначала пытаемся получить структурированные данные каталога.
-      // Если Open Library не знает книгу, сохраняем чистые данные из поиска.
-      final metadata = await BookMetadataService.instance.lookup(
-        title: fallbackTitle,
-        author: hit.author,
-      );
-
-      final title = metadata?.title.isNotEmpty == true
-          ? metadata!.title
-          : fallbackTitle;
-      final author = metadata?.author.isNotEmpty == true
-          ? metadata!.author
-          : hit.author;
-      final description = metadata?.description.isNotEmpty == true
-          ? metadata!.description
-          : hit.description;
-
+      final coverPath = await BookMetadataService.instance.saveCoverFromUrl(hit.imageUrl);
       await BookRepository.instance.create(
         BookEntry(
           id: _uuid.v4(),
-          title: title,
-          authors: author,
-          description: description,
-          coverPath: metadata?.coverPath,
-          pageCount: metadata?.pageCount,
-          genre: metadata?.genre ?? '',
-          seriesName: metadata?.seriesName ?? '',
-          seriesNumber: metadata?.seriesNumber,
-          sourceName:
-              metadata?.sourceName ?? (Uri.tryParse(hit.url)?.host ?? LunoraLocalization.text('Яндекс', 'Yandex')),
+          title: hit.title,
+          authors: hit.author,
+          description: hit.description,
+          coverPath: coverPath,
+          pageCount: hit.pageCount,
+          genre: hit.genre,
+          seriesName: hit.seriesName,
+          seriesNumber: hit.seriesNumber,
+          sourceName: hit.sourceName.isNotEmpty
+              ? hit.sourceName
+              : (Uri.tryParse(hit.url)?.host ?? ''),
           createdAt: now,
           updatedAt: now,
         ),
@@ -99,7 +82,7 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
 
       if (!mounted) return;
       setState(() => _added.add(hit.url));
-      final enriched = metadata != null;
+      final enriched = hit.author.isNotEmpty || hit.description.isNotEmpty || coverPath != null || hit.pageCount != null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -162,18 +145,7 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Text(_error!, textAlign: TextAlign.center),
             ),
-            OutlinedButton.icon(
-              onPressed: () async {
-                final query = _queryController.text.trim();
-                if (query.isEmpty) return;
-                final uri = Uri.https('yandex.ru', '/search/', {
-                  'text': '$query книги',
-                });
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              },
-              icon: const Icon(Icons.open_in_new),
-              label: Text(LunoraLocalization.text('Открыть поиск в браузере')),
-            ),
+
           ],
           Expanded(
             child: _results.isEmpty
