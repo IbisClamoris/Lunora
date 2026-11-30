@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:html/parser.dart' as html_parser;
 import 'package:path/path.dart' as p;
-import 'package:webview_flutter_windows/webview_flutter_windows.dart';
 
 import '../../../core/storage/storage_service.dart';
 
@@ -73,23 +72,80 @@ class RecipeMetadataService {
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36';
 
   Future<List<RecipeSearchResult>> search(String query) async {
-    final clean = query.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final clean = query.trim().replaceAll(RegExp(r'\\s+'), ' ');
     if (clean.isEmpty) return const [];
 
-    if (Platform.isWindows) {
-      // На Windows используем WebView2, как и в настольной версии.
-      final results = await _searchWithWebView(clean);
-      if (results.isNotEmpty) return results;
-      return _searchWithWebView('рецепт $clean');
+    // One provider pipeline on Windows and Android. No platform-specific
+    // WebView or browser scraping dependency.
+    final batches = await Future.wait([
+      _searchWithBingRss(clean),
+      _searchWithHttp(clean),
+      _searchWithDuckDuckGo(clean),
+    ]);
+    final unique = <String, RecipeSearchResult>{};
+    for (final result in batches.expand((items) => items)) {
+      final key = result.url.toLowerCase().replaceFirst(RegExp(r'/$'), '');
+      unique.putIfAbsent(key, () => result);
     }
+    final results = unique.values.toList()
+      ..sort((a, b) => _scoreRecipeResult(b, clean).compareTo(_scoreRecipeResult(a, clean)));
+    return results.take(30).toList();
+  }
 
-    // На Android/iOS используем HTTP-поиск: Windows WebView2 там недоступен.
-    final results = await _searchWithHttp(clean);
-    if (results.isNotEmpty) return results;
-    final expanded = await _searchWithHttp('рецепт $clean');
-    if (expanded.isNotEmpty) return expanded;
-    // Search-engine HTML layouts change; use DuckDuckGo HTML as a fallback.
-    return _searchWithDuckDuckGo(clean);
+  int _scoreRecipeResult(RecipeSearchResult result, String query) {
+    final title = result.title.toLowerCase().replaceAll('ё', 'е');
+    final terms = query.toLowerCase().replaceAll('ё', 'е')
+        .split(RegExp(r'[^\\p{L}\\p{N}]+', unicode: true))
+        .where((word) => word.length > 2);
+    var score = 0;
+    for (final term in terms) {
+      if (title.contains(term)) score += 3;
+      if (result.snippet.toLowerCase().contains(term)) score++;
+    }
+    if (RegExp(r'рецепт|recipe', caseSensitive: false).hasMatch(title)) score++;
+    return score;
+  }
+
+  Future<List<RecipeSearchResult>> _searchWithBingRss(String query) async {
+    final uri = Uri.https('www.bing.com', '/search', {
+      'q': '$query рецепт',
+      'format': 'rss',
+      'count': '30',
+      'setlang': 'ru',
+    });
+    try {
+      final request = await _client.getUrl(uri).timeout(const Duration(seconds: 15));
+      request.headers.set(HttpHeaders.acceptHeader, 'application/rss+xml,application/xml,text/xml');
+      request.headers.set(HttpHeaders.acceptLanguageHeader, 'ru-RU,ru;q=0.9,en;q=0.7');
+      final response = await request.close().timeout(const Duration(seconds: 20));
+      if (response.statusCode != HttpStatus.ok) return const [];
+      final bytes = await response.fold<List<int>>([], (a, b) => a..addAll(b));
+      if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) return const [];
+      final document = html_parser.parse(utf8.decode(bytes, allowMalformed: true));
+      final results = <RecipeSearchResult>[];
+      final seen = <String>{};
+      for (final item in document.querySelectorAll('item')) {
+        final title = _cleanText(item.querySelector('title')?.text ?? '');
+        final href = item.querySelector('link')?.text.trim() ?? '';
+        final parsed = Uri.tryParse(href);
+        if (title.length < 4 || parsed == null || !parsed.hasScheme ||
+            !{'http', 'https'}.contains(parsed.scheme)) continue;
+        final host = parsed.host.toLowerCase().replaceFirst(RegExp(r'^www\\.'), '');
+        if (host.contains('bing.com') || !seen.add(parsed.toString())) continue;
+        final snippet = _cleanText(item.querySelector('description')?.text ?? '');
+        results.add(RecipeSearchResult(
+          title: title,
+          url: parsed.toString(),
+          snippet: snippet,
+          sourceName: host,
+        ));
+        if (results.length >= 25) break;
+      }
+      return results;
+    } catch (error) {
+      stderr.writeln('Recipe Bing RSS search failed: $error');
+      return const [];
+    }
   }
 
   Future<List<RecipeSearchResult>> _searchWithHttp(String query) async {
@@ -215,101 +271,6 @@ class RecipeMetadataService {
     } catch (error) {
       stderr.writeln('Recipe DuckDuckGo search failed: $error');
       return const [];
-    }
-  }
-
-  Future<List<RecipeSearchResult>> _searchWithWebView(String query) async {
-    final controller = WebviewController();
-    try {
-      await controller.initialize();
-      await controller.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
-      await controller.setDefaultContextMenusEnabled(true);
-
-      final searchText = '"$query" рецепт пошагово';
-      final uri = Uri.https('yandex.ru', '/search/', {'text': searchText});
-      await controller.loadUrl(uri.toString());
-
-      for (var attempt = 0; attempt < 20; attempt++) {
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-        try {
-          final dynamic raw = await controller.executeScript('''
-            (() => {
-              const query = ${jsonEncode(query)};
-              const normalize = value => String(value || '')
-                .toLowerCase().replace(/ё/g, 'е')
-                .replace(/[^\p{L}\p{N}]+/gu, ' ')
-                .replace(/\\s+/g, ' ').trim();
-              const clean = value => String(value || '')
-                .replace(/[\\u00a0\\u200b]/g, ' ')
-                .replace(/\\s+/g, ' ').trim();
-              const tokens = normalize(query).split(' ').filter(x => x.length > 2);
-              const collectionPattern = /подборк|топ\\s*\\d|лучши[ех]|сборник|меню на|что приготовить|\\d+ рецептов|рецепты на каждый/i;
-              const cards = Array.from(document.querySelectorAll('li.serp-item, .serp-item, [data-cid], .Organic'));
-              const seen = new Set();
-              const out = [];
-              for (const card of cards) {
-                const heading = card.querySelector('h2, h3, [role="heading"]');
-                const link = (heading && (heading.closest('a[href]') || heading.querySelector('a[href]'))) || card.querySelector('a[href]');
-                if (!link) continue;
-                const url = link.href || '';
-                if (!/^https?:\\/\\//i.test(url)) continue;
-                let parsed;
-                try { parsed = new URL(url); } catch (_) { continue; }
-                const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
-                if (!host.includes('.') || /yandex\.|google\.|bing\.|duckduckgo\./i.test(host)) continue;
-                if (seen.has(url)) continue;
-                const title = clean(heading ? heading.innerText : link.innerText);
-                if (title.length < 4 || title.length > 180 || collectionPattern.test(title)) continue;
-                if (/\\/(collections?|selection|articles?| подборк|top)\\b/i.test(parsed.pathname)) continue;
-                const text = clean(card.innerText || '');
-                if (/реклама|войти|настройки|быстрый ответ/i.test(text)) continue;
-                const normalizedTitle = normalize(title);
-                const matched = tokens.filter(token => normalizedTitle.includes(token)).length;
-                const required = tokens.length <= 1 ? 1 : Math.max(1, Math.ceil(tokens.length * 0.6));
-                if (matched < required || !/рецепт|приготов|ингредиент|блюдо/i.test(title + ' ' + text)) continue;
-                const image = card.querySelector('img');
-                const imageUrl = image ? (image.currentSrc || image.src || null) : null;
-                const snippet = text.replace(title, '').trim().slice(0, 600);
-                const score = matched * 10 + (normalizedTitle.includes(normalize(query)) ? 20 : 0);
-                seen.add(url);
-                out.push({title, url, snippet, imageUrl, host, score});
-              }
-              out.sort((a, b) => b.score - a.score);
-              return JSON.stringify(out.slice(0, 30));
-            })()
-          ''');
-          final decoded = raw is String ? jsonDecode(raw) : raw;
-          if (decoded is List) {
-            final hits = <RecipeSearchResult>[];
-            for (final item in decoded) {
-              if (item is! Map) continue;
-              final title = (item['title'] ?? '').toString().trim();
-              final url = (item['url'] ?? '').toString().trim();
-              final parsed = Uri.tryParse(url);
-              if (title.isEmpty || parsed == null || !parsed.hasScheme) {
-                continue;
-              }
-              hits.add(
-                RecipeSearchResult(
-                  title: _cleanText(title),
-                  url: url,
-                  snippet: _cleanText((item['snippet'] ?? '').toString()),
-                  imageUrl: item['imageUrl']?.toString(),
-                  sourceName: (item['host'] ?? parsed.host).toString(),
-                ),
-              );
-            }
-            if (hits.isNotEmpty) return hits;
-          }
-        } catch (error) {
-          if (attempt == 19) {
-            stderr.writeln('Recipe WebView extraction failed: $error');
-          }
-        }
-      }
-      return const [];
-    } finally {
-      await controller.dispose();
     }
   }
 
