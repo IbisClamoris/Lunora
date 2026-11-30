@@ -1,16 +1,139 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
 import '../../core/settings/app_settings.dart';
 import '../../core/settings/settings_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/platform/android_update_service.dart';
 
-class AndroidSettingsPage extends StatelessWidget {
+class AndroidSettingsPage extends StatefulWidget {
   const AndroidSettingsPage({super.key});
 
   @override
+  State<AndroidSettingsPage> createState() => _AndroidSettingsPageState();
+}
+
+class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
+  final _service = SettingsService.instance;
+  PackageInfo? _packageInfo;
+  bool _checking = false;
+  bool _installing = false;
+  int _received = 0;
+  int? _total;
+
+  @override
+  void initState() {
+    super.initState();
+    PackageInfo.fromPlatform().then((value) {
+      if (mounted) setState(() => _packageInfo = value);
+    });
+  }
+
+  Future<void> _checkForUpdates() async {
+    if (_checking || _installing) return;
+    setState(() => _checking = true);
+    final english = _service.settings.language == AppLanguage.english;
+    try {
+      final update = await AndroidUpdateService.instance.checkForUpdate();
+      if (!mounted) return;
+      if (update == null) {
+        _message(english
+            ? 'You are using the latest version.'
+            : 'Установлена последняя версия Lunora.');
+        return;
+      }
+
+      final install = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(english ? 'Update available' : 'Доступно обновление'),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(english
+                    ? 'Lunora ${update.version} is available. A backup will be created before installation.'
+                    : 'Доступна Lunora ${update.version}. Перед установкой будет создана резервная копия данных.'),
+                if (update.notes.trim().isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(english ? 'What’s new' : 'Что нового',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  Text(update.notes),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  english
+                      ? 'Android will ask you to confirm the installation.'
+                      : 'Android попросит подтвердить установку.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(english ? 'Later' : 'Позже'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(english ? 'Download and install' : 'Скачать и установить'),
+            ),
+          ],
+        ),
+      );
+      if (install != true || !mounted) return;
+
+      setState(() {
+        _checking = false;
+        _installing = true;
+        _received = 0;
+        _total = null;
+      });
+      await AndroidUpdateService.instance.downloadVerifyBackupAndInstall(
+        update,
+        onProgress: (received, total) {
+          if (mounted) setState(() {
+            _received = received;
+            _total = total;
+          });
+        },
+      );
+      if (mounted) {
+        _message(english
+            ? 'The Android installer was opened.'
+            : 'Открылся системный установщик Android.');
+      }
+    } catch (error) {
+      if (mounted) {
+        _message(english
+            ? 'Could not update Lunora: $error'
+            : 'Не удалось обновить Lunora: $error');
+      }
+    } finally {
+      if (mounted) setState(() {
+        _checking = false;
+        _installing = false;
+      });
+    }
+  }
+
+  void _message(String value) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final service = SettingsService.instance;
-    final settings = service.settings;
+    final settings = _service.settings;
     final palette = Theme.of(context).extension<LunoraPalette>()!;
+    final info = _packageInfo;
+    final progress = _total != null && _total! > 0
+        ? (_received / _total!).clamp(0.0, 1.0)
+        : null;
+
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
@@ -28,7 +151,7 @@ class AndroidSettingsPage extends StatelessWidget {
                     context: context,
                     builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: AppThemeMode.values.map((v) => ListTile(title: Text(switch(v) { AppThemeMode.light => 'Светлая', AppThemeMode.dark => 'Тёмная', AppThemeMode.system => 'Как в системе' }), onTap: () => Navigator.pop(context, v))).toList())),
                   );
-                  if (value != null) await service.update(settings.copyWith(themeMode: value));
+                  if (value != null) await _service.update(settings.copyWith(themeMode: value));
                 },
               ),
               const Divider(height: 1),
@@ -41,7 +164,7 @@ class AndroidSettingsPage extends StatelessWidget {
                     context: context,
                     builder: (context) => SafeArea(child: ListView(shrinkWrap: true, children: AppColorTheme.values.map((v) => ListTile(title: Text(v.name), onTap: () => Navigator.pop(context, v))).toList())),
                   );
-                  if (value != null) await service.update(settings.copyWith(colorTheme: value));
+                  if (value != null) await _service.update(settings.copyWith(colorTheme: value));
                 },
               ),
               const Divider(height: 1),
@@ -54,7 +177,7 @@ class AndroidSettingsPage extends StatelessWidget {
                     context: context,
                     builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: AppLanguage.values.map((v) => ListTile(title: Text(v == AppLanguage.russian ? 'Русский' : 'English'), onTap: () => Navigator.pop(context, v))).toList())),
                   );
-                  if (value != null) await service.update(settings.copyWith(language: value));
+                  if (value != null) await _service.update(settings.copyWith(language: value));
                 },
               ),
             ],
@@ -63,7 +186,48 @@ class AndroidSettingsPage extends StatelessWidget {
         const SizedBox(height: 20),
         Text('ПРИЛОЖЕНИЕ', style: TextStyle(color: palette.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
         const SizedBox(height: 12),
-        const Card(child: ListTile(leading: Icon(Icons.phone_android), title: Text('Lunora для Android'), subtitle: Text('Мобильная версия без функций Windows'))),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.phone_android),
+                title: const Text('Lunora для Android'),
+                subtitle: Text(info == null
+                    ? 'Версия загружается…'
+                    : 'Версия ${info.version} · сборка ${info.buildNumber}'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.system_update_alt),
+                title: const Text('Проверить обновления'),
+                subtitle: const Text('Обновления из GitHub Releases'),
+                trailing: _checking || _installing
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.chevron_right),
+                onTap: _checking || _installing ? null : _checkForUpdates,
+              ),
+              if (_installing) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: LinearProgressIndicator(value: progress),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(_total == null
+                        ? 'Загрузка обновления…'
+                        : 'Загружено ${(_received / 1048576).toStringAsFixed(1)} из ${(_total! / 1048576).toStringAsFixed(1)} МБ'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }

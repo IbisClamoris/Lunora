@@ -1,7 +1,7 @@
 name: lunora
 description: "Lunora - Your personal world."
 publish_to: 'none'
-version: 1.0.7+9
+version: 1.0.8+10
 environment:
   sdk: ^3.13.7
 
@@ -31,6 +31,8 @@ dependencies:
   html: ^0.15.6
   flutter_svg: ^2.3.2
   crypto: ^3.0.6
+  package_info_plus: ^10.2.2
+  open_filex: ^4.7.0
 
 dev_dependencies:
   flutter_test:

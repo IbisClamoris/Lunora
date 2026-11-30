@@ -9,6 +9,8 @@ on:
       - feature/android-sidebar-dashboard-search
       - feature/android-clean-rebuild
       - feature/android-persistent-signing
+    tags:
+      - 'android-v*'
       - fix/android-startup-update-safety
       - fix/android-render-error-diagnostics
   pull_request:
@@ -67,14 +69,19 @@ jobs:
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text(encoding="utf-8")
-          permission = '    <uses-permission android:name="android.permission.INTERNET" />'
-          if "android.permission.INTERNET" not in content:
-              content, count = re.subn(r"<manifest[^>]*>", lambda match: match.group(0) + "\\n" + permission, content, count=1)
-              if count != 1:
-                  raise SystemExit("Could not locate Android manifest root element")
-              manifest.write_text(content, encoding="utf-8")
-          if "android.permission.INTERNET" not in manifest.read_text(encoding="utf-8"):
-              raise SystemExit("Android INTERNET permission is missing")
+          permissions = (
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
+          )
+          for permission in permissions:
+              if permission.split('"')[1] not in content:
+                  content, count = re.subn(r"<manifest[^>]*>", lambda match: match.group(0) + "\\n" + permission, content, count=1)
+                  if count != 1:
+                      raise SystemExit("Could not locate Android manifest root element")
+          manifest.write_text(content, encoding="utf-8")
+          for permission in permissions:
+              if permission.split('"')[1] not in manifest.read_text(encoding="utf-8"):
+                  raise SystemExit(f"Android permission is missing: {permission}")
           PY
 
       - name: Enable Android core library desugaring
