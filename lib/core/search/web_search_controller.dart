@@ -36,7 +36,7 @@ class WebSearchController {
 
   Future<List<WebSearchHit>> searchBooks(String query) async {
     if (_disposed) throw StateError('Book search controller is closed.');
-    final normalized = query.trim().replaceAll(RegExp(r'\\s+'), ' ');
+    final normalized = query.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (normalized.isEmpty) return const [];
     return _searchBooksHttp(normalized);
   }
