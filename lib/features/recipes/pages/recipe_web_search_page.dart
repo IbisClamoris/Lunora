@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/localization/lunora_localization.dart';
 
@@ -117,8 +116,8 @@ class _RecipeWebSearchPageState extends State<RecipeWebSearchPage> {
               alignment: Alignment.centerLeft,
               child: Text(
                 LunoraLocalization.text(
-                  'Источники: 1000.menu · povarenok.ru · eda.ru · gastronom.ru · say7.info',
-                  'Sources: 1000.menu · povarenok.ru · eda.ru · gastronom.ru · say7.info',
+                  'Источники: открытые каталоги и поисковые индексы',
+                  'Sources: open catalogues and search indexes',
                 ),
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: colors.onSurfaceVariant),
@@ -126,22 +125,6 @@ class _RecipeWebSearchPageState extends State<RecipeWebSearchPage> {
             ),
           ),
           const SizedBox(height: 8),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: OutlinedButton.icon(
-                onPressed: () async {
-                  final query = _controller.text.trim();
-                  if (query.isEmpty) return;
-                  final uri = Uri.https('yandex.ru', '/search/', {
-                    'text': '$query рецепт',
-                  });
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                },
-                icon: const Icon(Icons.open_in_new),
-                label: Text(LunoraLocalization.text('Открыть поиск в браузере')),
-              ),
-            ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
