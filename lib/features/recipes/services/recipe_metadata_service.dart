@@ -72,7 +72,7 @@ class RecipeMetadataService {
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36';
 
   Future<List<RecipeSearchResult>> search(String query) async {
-    final clean = query.trim().replaceAll(RegExp(r'\\s+'), ' ');
+    final clean = query.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (clean.isEmpty) return const [];
 
     // One provider pipeline on Windows and Android. No platform-specific
@@ -95,7 +95,7 @@ class RecipeMetadataService {
   int _scoreRecipeResult(RecipeSearchResult result, String query) {
     final title = result.title.toLowerCase().replaceAll('ё', 'е');
     final terms = query.toLowerCase().replaceAll('ё', 'е')
-        .split(RegExp(r'[^\\p{L}\\p{N}]+', unicode: true))
+        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
         .where((word) => word.length > 2);
     var score = 0;
     for (final term in terms) {
@@ -130,7 +130,7 @@ class RecipeMetadataService {
         final parsed = Uri.tryParse(href);
         if (title.length < 4 || parsed == null || !parsed.hasScheme ||
             !{'http', 'https'}.contains(parsed.scheme)) continue;
-        final host = parsed.host.toLowerCase().replaceFirst(RegExp(r'^www\\.'), '');
+        final host = parsed.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
         if (host.contains('bing.com') || !seen.add(parsed.toString())) continue;
         final snippet = _cleanText(item.querySelector('description')?.text ?? '');
         results.add(RecipeSearchResult(
