@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - release/1.0.12-cross-platform
     tags:
       - "v*"
   pull_request:
@@ -226,7 +227,7 @@ jobs:
                   }
               }
           '''
-              content, n = re.subn(r"android\\s*\\{", lambda m: m.group(0) + block, content, count=1)
+              content, n = re.subn(r"android\s*\{", lambda m: m.group(0) + block, content, count=1)
               if n != 1: raise SystemExit("Could not configure Kotlin release signing")
               content, n = re.subn(r'signingConfig\\s*=\\s*signingConfigs\\.getByName\\("debug"\\)', 'signingConfig = signingConfigs.getByName("release")', content)
           else:
@@ -242,7 +243,7 @@ jobs:
           '''
               content, n = re.subn(r"android\\s*\\{", lambda m: m.group(0) + block, content, count=1)
               if n != 1: raise SystemExit("Could not configure Groovy release signing")
-              content, n = re.subn(r"signingConfig\\s+signingConfigs\\.debug", "signingConfig signingConfigs.release", content)
+              content, n = re.subn(r"signingConfig\s+signingConfigs\.debug", "signingConfig signingConfigs.release", content)
           if n < 1: raise SystemExit("Could not switch release build to permanent signing")
           path.write_text(content, encoding="utf-8")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
@@ -305,10 +306,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: Lunora ${{ github.ref_name }}
           name: Lunora ${{ github.ref_name }} | Windows + Android
           body: |
-            ## English\n\nLunora ${{ github.ref_name }} includes the Windows x64 installer and Android ARM64 APK. Both downloads include SHA-256 checksums.\n\n## Русский\n\nLunora ${{ github.ref_name }} включает установщик Windows x64 и APK для Android ARM64. Для обоих файлов приложены контрольные суммы SHA-256.\n\nSee the assets below for both platform installers.\n\nСм. файлы ниже для обеих платформ.
+            ## English
+
+            Lunora ${{ github.ref_name }} includes the Windows x64 installer and Android ARM64 APK. Both downloads include SHA-256 checksums.
+
+            ## Русский
+
+            Lunora ${{ github.ref_name }} включает установщик Windows x64 и APK для Android ARM64. Для обоих файлов приложены контрольные суммы SHA-256.
+
+            See the assets below for both platform installers.
+
+            См. файлы ниже для обеих платформ.
           files: |
             dist/*.exe
             dist/*.apk
