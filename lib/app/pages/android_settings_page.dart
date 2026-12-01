@@ -5,6 +5,7 @@ import '../../core/settings/app_settings.dart';
 import '../../core/settings/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/platform/android_update_service.dart';
+import 'backup_management_page.dart';
 
 class AndroidSettingsPage extends StatefulWidget {
   const AndroidSettingsPage({super.key});
@@ -195,6 +196,18 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
                 subtitle: Text(info == null
                     ? 'Версия загружается…'
                     : 'Версия ${info.version} · сборка ${info.buildNumber}'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.backup_outlined),
+                title: const Text('Резервные копии'),
+                subtitle: const Text('Создание, импорт и восстановление данных'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const BackupManagementPage(),
+                  ),
+                ),
               ),
               const Divider(height: 1),
               ListTile(
