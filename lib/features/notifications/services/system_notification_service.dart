@@ -161,6 +161,7 @@ class SystemNotificationService {
 
 
   Future<void> scheduleAt(NotificationItem notification, DateTime scheduledAt) async {
+    if (!Platform.isAndroid) return;
     await initialize();
     final settings = SettingsService.instance.settings;
     if (!settings.notificationsEnabled) return;
