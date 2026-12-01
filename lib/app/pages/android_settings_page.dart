@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/settings/app_settings.dart';
+import '../../core/localization/lunora_localization.dart';
 import '../../core/settings/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/platform/android_update_service.dart';
@@ -138,26 +139,26 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
-        Text('ВНЕШНИЙ ВИД', style: TextStyle(color: palette.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
+        Text(LunoraLocalization.text('ВНЕШНИЙ ВИД', 'APPEARANCE'), style: TextStyle(color: palette.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
         const SizedBox(height: 12),
         Card(
           child: Column(
             children: [
               ListTile(
-                title: const Text('Тема оформления'),
-                subtitle: Text(switch (settings.themeMode) { AppThemeMode.light => 'Светлая', AppThemeMode.dark => 'Тёмная', AppThemeMode.system => 'Как в системе' }),
+                title: const Text(LunoraLocalization.text('Тема оформления', 'Appearance theme')),
+                subtitle: Text(switch (settings.themeMode) { AppThemeMode.light => LunoraLocalization.text('Светлая', 'Light'), AppThemeMode.dark => LunoraLocalization.text('Тёмная', 'Dark'), AppThemeMode.system => LunoraLocalization.text('Как в системе', 'System') }),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
                   final value = await showModalBottomSheet<AppThemeMode>(
                     context: context,
-                    builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: AppThemeMode.values.map((v) => ListTile(title: Text(switch(v) { AppThemeMode.light => 'Светлая', AppThemeMode.dark => 'Тёмная', AppThemeMode.system => 'Как в системе' }), onTap: () => Navigator.pop(context, v))).toList())),
+                    builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: AppThemeMode.values.map((v) => ListTile(title: Text(switch(v) { AppThemeMode.light => LunoraLocalization.text('Светлая', 'Light'), AppThemeMode.dark => LunoraLocalization.text('Тёмная', 'Dark'), AppThemeMode.system => LunoraLocalization.text('Как в системе', 'System') }), onTap: () => Navigator.pop(context, v))).toList())),
                   );
                   if (value != null) await _service.update(settings.copyWith(themeMode: value));
                 },
               ),
               const Divider(height: 1),
               ListTile(
-                title: const Text('Цветовая палитра'),
+                title: const Text(LunoraLocalization.text('Цветовая палитра', 'Colour palette')),
                 subtitle: Text(settings.colorTheme.name),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
@@ -170,13 +171,13 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
               ),
               const Divider(height: 1),
               ListTile(
-                title: const Text('Язык'),
-                subtitle: Text(settings.language == AppLanguage.russian ? 'Русский' : 'English'),
+                title: const Text(LunoraLocalization.text('Язык', 'Language')),
+                subtitle: Text(settings.language == AppLanguage.russian ? LunoraLocalization.text('Русский', 'Russian') : 'English'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
                   final value = await showModalBottomSheet<AppLanguage>(
                     context: context,
-                    builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: AppLanguage.values.map((v) => ListTile(title: Text(v == AppLanguage.russian ? 'Русский' : 'English'), onTap: () => Navigator.pop(context, v))).toList())),
+                    builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: AppLanguage.values.map((v) => ListTile(title: Text(v == AppLanguage.russian ? LunoraLocalization.text('Русский', 'Russian') : 'English'), onTap: () => Navigator.pop(context, v))).toList())),
                   );
                   if (value != null) await _service.update(settings.copyWith(language: value));
                 },
@@ -185,23 +186,23 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
           ),
         ),
         const SizedBox(height: 20),
-        Text('ПРИЛОЖЕНИЕ', style: TextStyle(color: palette.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
+        Text(LunoraLocalization.text('ПРИЛОЖЕНИЕ', 'APP'), style: TextStyle(color: palette.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
         const SizedBox(height: 12),
         Card(
           child: Column(
             children: [
               ListTile(
                 leading: const Icon(Icons.phone_android),
-                title: const Text('Lunora для Android'),
+                title: const Text(LunoraLocalization.text('Lunora для Android', 'Lunora for Android')),
                 subtitle: Text(info == null
-                    ? 'Версия загружается…'
-                    : 'Версия ${info.version} · сборка ${info.buildNumber}'),
+                    ? LunoraLocalization.text('Версия загружается…', 'Loading version…')
+                    : LunoraLocalization.text('Версия ${info.version} · сборка ${info.buildNumber}', 'Version ${info.version} · build ${info.buildNumber}')),
               ),
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.backup_outlined),
-                title: const Text('Резервные копии'),
-                subtitle: const Text('Создание, импорт и восстановление данных'),
+                title: const Text(LunoraLocalization.text('Резервные копии', 'Backups')),
+                subtitle: const Text(LunoraLocalization.text('Создание, импорт и восстановление данных', 'Create, import and restore data')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -212,8 +213,8 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.system_update_alt),
-                title: const Text('Проверить обновления'),
-                subtitle: const Text('Обновления из GitHub Releases'),
+                title: const Text(LunoraLocalization.text('Проверить обновления', 'Check for updates')),
+                subtitle: const Text(LunoraLocalization.text('Обновления из GitHub Releases', 'Updates from GitHub Releases')),
                 trailing: _checking || _installing
                     ? const SizedBox(
                         width: 22,
@@ -233,8 +234,8 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(_total == null
-                        ? 'Загрузка обновления…'
-                        : 'Загружено ${(_received / 1048576).toStringAsFixed(1)} из ${(_total! / 1048576).toStringAsFixed(1)} МБ'),
+                        ? LunoraLocalization.text('Загрузка обновления…', 'Downloading update…')
+                        : LunoraLocalization.text('Загружено ${(_received / 1048576).toStringAsFixed(1)} из ${(_total! / 1048576).toStringAsFixed(1)} МБ', 'Downloaded ${(_received / 1048576).toStringAsFixed(1)} of ${(_total! / 1048576).toStringAsFixed(1)} MB')),
                   ),
                 ),
               ],
