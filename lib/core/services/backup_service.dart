@@ -145,7 +145,7 @@ class BackupService {
       bytes: bytes,
     );
 
-    return savedPath;
+    return savedPath?.toString();
   }
 
   /// Imports a user-selected SQLite backup into Lunora's private backup
