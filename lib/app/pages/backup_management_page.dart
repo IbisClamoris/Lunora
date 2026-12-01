@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
@@ -119,23 +117,17 @@ class _BackupManagementPageState extends State<BackupManagementPage> {
 
   Future<void> _importBackup() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final selected = await FilePicker.pickFile(
         dialogTitle: LunoraLocalization.text(
           'Выбери резервную копию Lunora',
           'Select a Lunora backup',
         ),
-        type: FileType.custom,
-        allowedExtensions: const ['db'],
-        withData: true,
-        allowMultiple: false,
       );
-      if (result == null || result.files.isEmpty || !mounted) return;
+      if (selected == null || !mounted) return;
 
-      final selected = result.files.single;
-      final bytes = selected.bytes ??
-          (selected.path == null ? null : await File(selected.path!).readAsBytes());
-      if (bytes == null) {
-        throw Exception('Не удалось прочитать выбранный файл.');
+      final bytes = await selected.readAsBytes();
+      if (bytes.isEmpty) {
+        throw Exception('Выбранный файл пуст или не удалось его прочитать.');
       }
 
       setState(() => _working = true);
