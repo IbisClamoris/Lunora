@@ -127,6 +127,43 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
         .showSnackBar(SnackBar(content: Text(value)));
   }
 
+  String _currencyLabel(String currency) => switch (currency) {
+        'RUB' => '₽ RUB',
+        'EUR' => '€ EUR',
+        'USD' => '\$ USD',
+        'GBP' => '£ GBP',
+        _ => currency,
+      };
+
+  Future<void> _chooseCurrency() async {
+    final current = _service.settings;
+    final value = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(LunoraLocalization.text('Валюта', 'Currency'),
+                  style: Theme.of(sheetContext).textTheme.titleMedium),
+            ),
+            for (final currency in ['RUB', 'EUR', 'USD', 'GBP'])
+              ListTile(
+                title: Text(_currencyLabel(currency)),
+                trailing: current.currency == currency
+                    ? const Icon(Icons.check_rounded)
+                    : null,
+                onTap: () => Navigator.pop(sheetContext, currency),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (value == null || !mounted) return;
+    await _service.update(_service.settings.copyWith(currency: value));
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = _service.settings;
@@ -153,7 +190,10 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
                     context: context,
                     builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: AppThemeMode.values.map((v) => ListTile(title: Text(switch(v) { AppThemeMode.light => LunoraLocalization.text('Светлая', 'Light'), AppThemeMode.dark => LunoraLocalization.text('Тёмная', 'Dark'), AppThemeMode.system => LunoraLocalization.text('Как в системе', 'System') }), onTap: () => Navigator.pop(context, v))).toList())),
                   );
-                  if (value != null) await _service.update(settings.copyWith(themeMode: value));
+                  if (value != null) {
+                    await _service.update(_service.settings.copyWith(themeMode: value));
+                    if (mounted) setState(() {});
+                  }
                 },
               ),
               const Divider(height: 1),
@@ -166,7 +206,10 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
                     context: context,
                     builder: (context) => SafeArea(child: ListView(shrinkWrap: true, children: AppColorTheme.values.map((v) => ListTile(title: Text(v.name), onTap: () => Navigator.pop(context, v))).toList())),
                   );
-                  if (value != null) await _service.update(settings.copyWith(colorTheme: value));
+                  if (value != null) {
+                    await _service.update(_service.settings.copyWith(colorTheme: value));
+                    if (mounted) setState(() {});
+                  }
                 },
               ),
               const Divider(height: 1),
@@ -179,8 +222,18 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
                     context: context,
                     builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: AppLanguage.values.map((v) => ListTile(title: Text(v == AppLanguage.russian ? LunoraLocalization.text('Русский', 'Russian') : 'English'), onTap: () => Navigator.pop(context, v))).toList())),
                   );
-                  if (value != null) await _service.update(settings.copyWith(language: value));
+                  if (value != null) {
+                    await _service.update(_service.settings.copyWith(language: value));
+                    if (mounted) setState(() {});
+                  }
                 },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                title: Text(LunoraLocalization.text('Валюта', 'Currency')),
+                subtitle: Text(_currencyLabel(settings.currency)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _chooseCurrency,
               ),
             ],
           ),
