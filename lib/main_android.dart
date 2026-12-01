@@ -7,6 +7,8 @@ import 'core/settings/settings_service.dart';
 import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'app/shell/lunora_android_home.dart';
+import 'features/notifications/services/system_notification_service.dart';
+import 'features/notifications/services/notification_scheduler.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,9 +18,19 @@ Future<void> main() async {
 
   // Settings and SQLite are deliberately loaded after the first frame.
   // A slow legacy migration must never prevent the mobile shell from rendering.
-  unawaited(SettingsService.instance.load().timeout(const Duration(seconds: 30)).catchError((error) {
-    debugPrint('Android settings load deferred: $error');
-  }));
+  unawaited(_initializeAndroidServices());
+}
+
+Future<void> _initializeAndroidServices() async {
+  try {
+    await SettingsService.instance.load().timeout(const Duration(seconds: 30));
+    await SystemNotificationService.instance.initialize();
+    await SystemNotificationService.instance.requestPermission();
+    await NotificationScheduler.instance.start();
+  } catch (error, stackTrace) {
+    debugPrint('Android notification startup failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
 }
 
 class LunoraAndroidApp extends StatelessWidget {
