@@ -8,6 +8,7 @@ on:
       - fix/android-responsive-layout
       - feature/android-sidebar-dashboard-search
       - feature/android-clean-rebuild
+      - android-v1.0.8
       - feature/android-persistent-signing
       - 'android-v*'
       - fix/android-startup-update-safety
