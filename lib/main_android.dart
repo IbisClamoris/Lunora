@@ -52,6 +52,9 @@ class LunoraAndroidApp extends StatelessWidget {
             FlutterQuillLocalizations.delegate,
           ],
           supportedLocales: const [Locale('ru', 'RU'), Locale('en', 'US')],
+          locale: settings.language == AppLanguage.english
+              ? const Locale('en', 'US')
+              : const Locale('ru', 'RU'),
           theme: AppTheme.light(colorTheme: settings.colorTheme, density: settings.density),
           darkTheme: AppTheme.dark(colorTheme: settings.colorTheme, density: settings.density),
           themeMode: switch (settings.themeMode) {
