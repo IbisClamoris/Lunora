@@ -58,7 +58,7 @@ class _LunoraAndroidHomeState extends State<LunoraAndroidHome> {
       final install = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text(LunoraLocalization.text('Доступно обновление Lunora', 'Lunora update available')),
+          title: Text(LunoraLocalization.text('Доступно обновление Lunora', 'Lunora update available')),
           content: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,18 +67,18 @@ class _LunoraAndroidHomeState extends State<LunoraAndroidHome> {
                 Text(LunoraLocalization.text('Доступна версия ${update.version}. Перед установкой будет создана резервная копия данных.', 'Version ${update.version} is available. A backup will be created before installation.')),
                 if (update.notes.trim().isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  const Text(LunoraLocalization.text('Что нового', 'What’s new'), style: TextStyle(fontWeight: FontWeight.w700)),
+                  Text(LunoraLocalization.text('Что нового', 'What’s new'), style: TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
                   Text(update.notes),
                 ],
                 const SizedBox(height: 12),
-                const Text(LunoraLocalization.text('Android попросит подтвердить установку.', 'Android will ask you to confirm the installation.')),
+                Text(LunoraLocalization.text('Android попросит подтвердить установку.', 'Android will ask you to confirm the installation.')),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text(LunoraLocalization.text('Позже', 'Later'))),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text(LunoraLocalization.text('Скачать и установить', 'Download and install'))),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(LunoraLocalization.text('Позже', 'Later'))),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(LunoraLocalization.text('Скачать и установить', 'Download and install'))),
           ],
         ),
       );
