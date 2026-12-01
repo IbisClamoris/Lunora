@@ -93,7 +93,20 @@ class NotificationScheduler {
 
         final scheduledAt = current.scheduledAt;
 
-        if (scheduledAt == null || scheduledAt.isAfter(now)) {
+        if (scheduledAt == null) continue;
+
+        if (scheduledAt.isAfter(now)) {
+          final scheduledStamp = scheduledAt.toIso8601String();
+          if (current.metadata['systemScheduledAt'] != scheduledStamp) {
+            try {
+              await _systemNotifications.scheduleAt(current, scheduledAt);
+              final metadata = Map<String, dynamic>.from(current.metadata)
+                ..['systemScheduledAt'] = scheduledStamp;
+              await _repository.update(current.copyWith(metadata: metadata));
+            } catch (error) {
+              // Keep the database reminder pending and retry on the next pass.
+            }
+          }
           continue;
         }
 
