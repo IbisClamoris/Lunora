@@ -136,14 +136,12 @@ class BackupService {
     }
 
     final bytes = await source.readAsBytes();
-    final savedPath = await FilePicker.platform.saveFile(
+    final savedPath = await FilePicker.saveFile(
       dialogTitle: LunoraLocalization.text(
         'Сохранить резервную копию',
         'Save backup',
       ),
       fileName: backup.fileName,
-      type: FileType.custom,
-      allowedExtensions: const ['db'],
       bytes: bytes,
     );
 
