@@ -63,10 +63,23 @@ class _BackupManagementPageState extends State<BackupManagementPage> {
 
     try {
       final backup = await _backupService.createBackup();
+      String? exportedTo;
+      if (Platform.isAndroid) {
+        exportedTo = await _backupService.exportBackup(backup);
+      }
       await _loadBackups();
 
       if (mounted) {
-        _showMessage(LunoraLocalization.text('Резервная копия создана: ${backup.fileName}', 'Backup created: ${backup.fileName}'));
+        final message = exportedTo == null
+            ? LunoraLocalization.text(
+                'Копия создана в памяти приложения: ${backup.fileName}',
+                'Backup created in app storage: ${backup.fileName}',
+              )
+            : LunoraLocalization.text(
+                'Резервная копия создана и сохранена в выбранное место.',
+                'Backup created and saved to the selected location.',
+              );
+        _showMessage(message);
       }
     } catch (error) {
       _showMessage(LunoraLocalization.text('Ошибка создания копии: $error', 'Could not create backup: $error'));
