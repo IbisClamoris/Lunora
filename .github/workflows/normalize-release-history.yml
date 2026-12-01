@@ -1,4 +1,4 @@
-name: Normalize release history
+name: Normalize release history # unified release notes for Windows and Android
 
 on:
   push:
