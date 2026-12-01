@@ -3,9 +3,9 @@
 
 **A personal space for your everyday life.**
 
-Lunora is a personal desktop workspace that brings your plans, thoughts, interests, and everyday activities together in one place. Organize your routines, collect things you love, keep meaningful notes, and shape the app around the way you live.
+Lunora is a personal workspace for Windows and Android that brings your plans, thoughts, interests, and everyday activities together in one place. Organize your routines, collect things you love, keep meaningful notes, and shape the app around the way you live.
 
-[**⬇ Download Lunora 1.0.7 for Windows**](https://github.com/IbisClamoris/Lunora/releases/latest)
+[**⬇ Download Lunora 1.0.12 for Windows or Android**](https://github.com/IbisClamoris/Lunora/releases/latest)
 
 ## ✨ Features
 
@@ -57,27 +57,32 @@ Existing reminders are rescheduled when the preference changes. Existing notific
 ## 🖥️ Installation
 
 1. Open the [latest stable release](https://github.com/IbisClamoris/Lunora/releases/latest).
-2. Download **Lunora-Setup-1.0.7.exe** from the Assets section.
-3. Optionally download the accompanying `.sha256` file and verify the installer checksum (see [Release verification](docs/RELEASING.md#verify-a-download)).
-4. Run the installer and follow the on-screen instructions.
+2. For Windows, download **Lunora-Setup-1.0.12.exe**. For Android, download **Lunora-Android-arm64.apk**.
+3. Optionally download the matching `.sha256` file and verify the checksum (see [Release verification](docs/RELEASING.md#verify-a-download)).
+4. Run the Windows installer, or open the APK on your Android device and confirm installation.
 
 The installer supports installing over an existing Lunora installation. Keep your personal database and backups safe; never manually delete the application data folder when updating.
 
 ## 🔐 Privacy and data
 
-Lunora is designed as a personal desktop workspace. Application binaries are installed separately from user data. The update workflow creates a database backup before installing an update. Keep your own backups in a safe location as well.
+Lunora is designed as a personal workspace. Application binaries are installed separately from user data. The update workflow creates a database backup before installing an update. Keep your own backups in a safe location as well.
 
 ## 📦 Release information
 
-- **Current version:** `1.0.7`
+- **Current version:** `1.0.12` (combined release in preparation)
 - **Release channel:** Stable
-- **Supported platform:** Windows x64
+- **Supported platforms:** Windows x64 and Android ARM64
 - **Downloads:** [GitHub Releases](https://github.com/IbisClamoris/Lunora/releases)
 
 ### Version highlights
 
 | Version | Highlights |
 |---|---|
+| **1.0.12** | Android scheduled notifications, notification permission and reboot recovery; combined Windows and Android release pipeline. |
+| **1.0.11** | Android backup management entry added to Settings. |
+| **1.0.10** | Fixed SHA-256 parsing in the Android in-app updater. |
+| **1.0.9** | Android backup import and export. |
+| **1.0.8** | Android release baseline and permanent app signing. |
 | **1.0.7** | Customizable dashboard layout, configurable quick actions, and adjustable reminder lead times. |
 | **1.0.6** | Automatic update checks, release notes preview, download progress, SHA-256 verification, and database backup before updates. |
 | **1.0.5** | Redesigned branded Windows installer and detection of existing installations. |
@@ -159,27 +164,32 @@ Lunora — персональное приложение для Windows, кот�
 ## 🖥️ Установка
 
 1. Открой страницу [последнего стабильного релиза](https://github.com/IbisClamoris/Lunora/releases/latest).
-2. Скачай **Lunora-Setup-1.0.7.exe** из раздела Assets.
-3. При желании скачай файл `.sha256` и проверь контрольную сумму (инструкция: [проверка релиза](docs/RELEASING.md#verify-a-download)).
-4. Запусти установщик и следуй инструкциям.
+2. Для Windows скачай **Lunora-Setup-1.0.12.exe**, для Android — **Lunora-Android-arm64.apk**.
+3. При желании скачай соответствующий файл `.sha256` и проверь контрольную сумму (инструкция: [проверка релиза](docs/RELEASING.md#verify-a-download)).
+4. Запусти установщик Windows или открой APK на телефоне и подтверди установку.
 
 Установщик поддерживает установку поверх существующей версии Lunora. При обновлении не удаляй вручную папку пользовательских данных и храни резервные копии базы данных в надёжном месте.
 
 ## 🔐 Конфиденциальность и данные
 
-Lunora создана как персональное приложение для Windows. Файлы приложения устанавливаются отдельно от пользовательских данных. Перед установкой обновления система создаёт резервную копию базы данных. Рекомендуется также самостоятельно хранить резервные копии в безопасном месте.
+Lunora создана как персональное приложение для Windows и Android. Файлы приложения устанавливаются отдельно от пользовательских данных. Перед установкой обновления система создаёт резервную копию базы данных. Рекомендуется также самостоятельно хранить резервные копии в безопасном месте.
 
 ## 📦 Информация о релизе
 
-- **Текущая версия:** `1.0.7`
+- **Текущая версия:** `1.0.12` (единый релиз готовится)
 - **Канал выпуска:** Stable
-- **Платформа:** Windows x64
+- **Платформы:** Windows x64 и Android ARM64
 - **Загрузки:** [GitHub Releases](https://github.com/IbisClamoris/Lunora/releases)
 
 ### Основные изменения по версиям
 
 | Версия | Основные изменения |
 |---|---|
+| **1.0.12** | Системные Android-напоминания, запрос разрешения и восстановление после перезагрузки; единый выпуск Windows и Android. |
+| **1.0.11** | Добавлен вход в управление резервными копиями в настройках Android. |
+| **1.0.10** | Исправлено чтение SHA-256 при обновлении Android-приложения. |
+| **1.0.9** | Импорт и экспорт резервных копий на Android. |
+| **1.0.8** | Базовый Android-релиз и постоянная подпись приложения. |
 | **1.0.7** | Настраиваемое расположение карточек главной страницы, персонализация быстрых действий и выбор времени напоминаний. |
 | **1.0.6** | Автоматическая проверка обновлений, просмотр описания релиза, прогресс загрузки, проверка SHA-256 и резервное копирование базы данных перед обновлением. |
 | **1.0.5** | Переработанный фирменный установщик Windows и обнаружение ранее установленной версии. |
@@ -189,7 +199,7 @@ Lunora создана как персональное приложение дл�
 | **1.0.1** | Исправления миграций базы данных и повышение совместимости с существующими пользовательскими базами. |
 | **1.0.0** | Первый публичный релиз с основными разделами персональной организации и темами оформления. |
 
-Lunora регулярно получает новые функции, улучшения и исправления. Последнюю версию приложения, описание изменений и установщик Windows можно найти на странице [GitHub Releases](https://github.com/IbisClamoris/Lunora/releases).
+Lunora регулярно получает новые функции, улучшения и исправления. Каждый стабильный релиз будет содержать установщик Windows x64 и APK Android ARM64 на странице [GitHub Releases](https://github.com/IbisClamoris/Lunora/releases).
 
 ## 📜 Открытый исходный код
 
