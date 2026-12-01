@@ -279,6 +279,122 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  normalize-android-release-history:
+    name: Normalize historical Android releases
+    if: github.ref == 'refs/heads/release/1.0.12-cross-platform'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Standardize Android release titles and notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          repository = "IbisClamoris/Lunora"
+          token = os.environ["GH_TOKEN"]
+          releases = {
+              "android-v1.0.8": (
+                  "Lunora 1.0.8 | Android ARM64",
+                  """## English
+
+          First Android release baseline for Lunora. This release provides the Android ARM64 APK. The matching SHA-256 file is attached for download verification.
+
+          **Installation:** Download `Lunora-Android-arm64.apk` below, open it on your Android device, and confirm installation.
+
+          ## Русский
+
+          Первая базовая версия Lunora для Android. Релиз содержит APK для устройств Android ARM64. Рядом приложен файл SHA-256 для проверки загрузки.
+
+          **Установка:** Скачайте `Lunora-Android-arm64.apk`, откройте файл на устройстве Android и подтвердите установку.
+
+          **Платформа:** Android ARM64  
+          **Файлы:** APK и SHA-256  
+          **Полный список изменений:** [сравнение с предыдущей версией](https://github.com/IbisClamoris/Lunora/compare/v1.0.7...android-v1.0.8)
+          """
+              ),
+              "android-v1.0.9": (
+                  "Lunora 1.0.9 | Android ARM64",
+                  """## English
+
+          Added Android backup import and export. The release includes the Android ARM64 APK and its SHA-256 checksum.
+
+          **Installation:** Download `Lunora-Android-arm64.apk`, open it on your Android device, and confirm installation.
+
+          ## Русский
+
+          Добавлены импорт и экспорт резервных копий на Android. Релиз содержит APK для Android ARM64 и контрольную сумму SHA-256.
+
+          **Установка:** Скачайте `Lunora-Android-arm64.apk`, откройте его на устройстве Android и подтвердите установку.
+
+          **Платформа:** Android ARM64  
+          **Файлы:** APK и SHA-256  
+          **Полный список изменений:** [1.0.8 → 1.0.9](https://github.com/IbisClamoris/Lunora/compare/android-v1.0.8...android-v1.0.9)
+          """
+              ),
+              "android-v1.0.10": (
+                  "Lunora 1.0.10 | Android ARM64",
+                  """## English
+
+          Fixed SHA-256 checksum parsing in the Android in-app updater. The release includes the Android ARM64 APK and its checksum.
+
+          **Installation:** Download `Lunora-Android-arm64.apk`, open it on your Android device, and confirm installation.
+
+          ## Русский
+
+          Исправлено чтение контрольной суммы SHA-256 при обновлении Android-приложения из интерфейса Lunora. Релиз содержит APK для Android ARM64 и файл контрольной суммы.
+
+          **Установка:** Скачайте `Lunora-Android-arm64.apk`, откройте его на устройстве Android и подтвердите установку.
+
+          **Платформа:** Android ARM64  
+          **Файлы:** APK и SHA-256  
+          **Полный список изменений:** [1.0.9 → 1.0.10](https://github.com/IbisClamoris/Lunora/compare/android-v1.0.9...android-v1.0.10)
+          """
+              ),
+              "android-v1.0.11": (
+                  "Lunora 1.0.11 | Android ARM64",
+                  """## English
+
+          Added an entry to Android Settings for managing local backups. The release includes the Android ARM64 APK and its SHA-256 checksum.
+
+          **Installation:** Download `Lunora-Android-arm64.apk`, open it on your Android device, and confirm installation.
+
+          ## Русский
+
+          Добавлен пункт управления локальными резервными копиями в настройках Android. Релиз содержит APK для Android ARM64 и контрольную сумму SHA-256.
+
+          **Установка:** Скачайте `Lunora-Android-arm64.apk`, откройте его на устройстве Android и подтвердите установку.
+
+          **Платформа:** Android ARM64  
+          **Файлы:** APK и SHA-256  
+          **Полный список изменений:** [1.0.10 → 1.0.11](https://github.com/IbisClamoris/Lunora/compare/android-v1.0.10...android-v1.0.11)
+          """
+              ),
+          }
+
+          for tag, (name, body) in releases.items():
+              request = urllib.request.Request(
+                  f"https://api.github.com/repos/{repository}/releases/tags/{tag}",
+                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"},
+              )
+              with urllib.request.urlopen(request) as response:
+                  release = json.load(response)
+              payload = json.dumps({"name": name, "body": body}).encode()
+              update = urllib.request.Request(
+                  f"https://api.github.com/repos/{repository}/releases/{release['id']}",
+                  data=payload,
+                  method="PATCH",
+                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28"},
+              )
+              with urllib.request.urlopen(update) as response:
+                  updated = json.load(response)
+              print(f"Updated {updated['tag_name']}: {updated['name']}")
+          PY
+
   publish-release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
