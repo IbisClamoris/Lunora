@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:lunora/core/localization/lunora_localization.dart';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'package:lunora/features/notifications/models/notification_item.dart';
 import 'package:lunora/core/settings/settings_service.dart';
@@ -56,6 +58,7 @@ class SystemNotificationService {
   }
 
   Future<void> _initializeInternal() async {
+    tz_data.initializeTimeZones();
     const initializationSettings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       windows: WindowsInitializationSettings(
@@ -154,6 +157,38 @@ class SystemNotificationService {
     );
 
     return true;
+  }
+
+
+  Future<void> scheduleAt(NotificationItem notification, DateTime scheduledAt) async {
+    await initialize();
+    final settings = SettingsService.instance.settings;
+    if (!settings.notificationsEnabled) return;
+    final audio = settings.soundEnabled ? null : WindowsNotificationAudio.silent();
+    await _plugin.zonedSchedule(
+      id: _notificationId(notification.id),
+      title: LunoraLocalization.text(notification.title),
+      body: LunoraLocalization.text(notification.message),
+      scheduledDate: tz.TZDateTime.from(scheduledAt, tz.UTC),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'lunora_reminders',
+          'Lunora reminders',
+          channelDescription: 'Reminders and updates from Lunora',
+          importance: Importance.high,
+          priority: Priority.high,
+          playSound: settings.soundEnabled,
+        ),
+        windows: WindowsNotificationDetails(audio: audio),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: notification.id,
+    );
+  }
+
+  Future<void> cancel(String notificationId) async {
+    await initialize();
+    await _plugin.cancel(id: _notificationId(notificationId));
   }
 
   bool isQuietHoursNow([DateTime? dateTime]) {
