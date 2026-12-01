@@ -10,6 +10,7 @@ on:
       - feature/android-clean-rebuild
       - android-v1.0.8
       - feature/android-persistent-signing
+      - feature/android-backup-restore
       - 'android-v*'
       - fix/android-startup-update-safety
       - fix/android-render-error-diagnostics
