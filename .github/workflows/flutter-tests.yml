@@ -290,7 +290,7 @@ jobs:
 
   normalize-android-release-history:
     name: Normalize historical Android releases
-    if: github.ref == 'refs/heads/release/1.0.12-cross-platform'
+    if: false
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -403,11 +403,6 @@ jobs:
                   updated = json.load(response)
               print(f"Updated {updated['tag_name']}: {updated['name']}")
           PY
-
-      - name: Standardize all published releases
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 .github/scripts/normalize-release-history.py
 
   publish-release:
     name: Publish GitHub Release
