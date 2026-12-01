@@ -121,7 +121,7 @@ class AndroidUpdateService {
       await _download(update.checksumUrl, checksumFile);
       final expected = (await checksumFile.readAsString())
           .trim()
-          .split(RegExp(r'\\s+'))
+          .split(RegExp(r'\s+'))
           .first
           .toLowerCase();
       if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(expected)) {
