@@ -48,13 +48,37 @@ class AndroidUpdateService {
 
       final payload = jsonDecode(await utf8.decoder.bind(response).join())
           as List<dynamic>;
+      // Accept legacy Android-only tags and unified cross-platform tags.
       final androidReleases = payload
           .whereType<Map<String, dynamic>>()
-          .where((item) =>
-              item['draft'] != true &&
-              item['prerelease'] != true &&
-              ((item['tag_name'] as String?) ?? '').startsWith('android-v'))
-          .toList();
+          .where((item) {
+            final tag = (item['tag_name'] as String?) ?? '';
+            final hasAndroidApk = ((item['assets'] as List<dynamic>?) ?? [])
+                .whereType<Map<String, dynamic>>()
+                .any((asset) =>
+                    (asset['name'] as String?) == 'Lunora-Android-arm64.apk');
+            return item['draft'] != true &&
+                item['prerelease'] != true &&
+                (tag.startsWith('android-v') || tag.startsWith('v')) &&
+                hasAndroidApk;
+          })
+          .toList()
+        ..sort((a, b) {
+          String versionOf(Map<String, dynamic> item) {
+            final tag = (item['tag_name'] as String?) ?? '';
+            return tag.startsWith('android-v')
+                ? tag.substring('android-v'.length)
+                : tag.substring(1);
+          }
+
+          final aParts = _versionParts(versionOf(a));
+          final bParts = _versionParts(versionOf(b));
+          for (var i = 0; i < 3; i++) {
+            final comparison = bParts[i].compareTo(aParts[i]);
+            if (comparison != 0) return comparison;
+          }
+          return 0;
+        });
       if (androidReleases.isEmpty) return null;
       final release = androidReleases.first;
       final tag = (release['tag_name'] as String?) ?? '';
