@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Normalize every published Lunora GitHub release title and description."""
+"""Normalize every published Lunora GitHub release title and description. Keep assets untouched."""
 import json
 import os
 import urllib.request
