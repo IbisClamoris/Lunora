@@ -28,7 +28,7 @@ class AndroidUpdateService {
 
   static final AndroidUpdateService instance = AndroidUpdateService._();
   static const _releaseApi =
-      'https://api.github.com/repos/IbisClamoris/Lunora/releases?per_page=20';
+      'https://api.github.com/repos/IbisClamoris/Lunora/releases?per_page=50';
 
   Future<PackageInfo> getInstalledInfo() => PackageInfo.fromPlatform();
 
@@ -48,48 +48,61 @@ class AndroidUpdateService {
 
       final payload = jsonDecode(await utf8.decoder.bind(response).join())
           as List<dynamic>;
-      final androidReleases = payload
-          .whereType<Map<String, dynamic>>()
-          .where((item) =>
-              item['draft'] != true &&
-              item['prerelease'] != true &&
-              ((item['tag_name'] as String?) ?? '').startsWith('android-v'))
-          .toList();
-      if (androidReleases.isEmpty) return null;
-      final release = androidReleases.first;
-      final tag = (release['tag_name'] as String?) ?? '';
-      final version = tag.startsWith('android-v')
-          ? tag.substring('android-v'.length)
-          : (tag.startsWith('v') ? tag.substring(1) : tag);
-      if (version.isEmpty || !_isNewer(version, installed.version)) {
-        return null;
+      final candidates = <({Map<String, dynamic> release, String version})>[];
+
+      for (final item in payload.whereType<Map<String, dynamic>>()) {
+        if (item['draft'] == true || item['prerelease'] == true) continue;
+
+        final tag = (item['tag_name'] as String?) ?? '';
+        final version = tag.startsWith('android-v')
+            ? tag.substring('android-v'.length)
+            : tag.startsWith('v')
+                ? tag.substring(1)
+                : '';
+        if (version.isEmpty) continue;
+
+        final assets = (item['assets'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+        final hasApk = assets.any((asset) =>
+            asset['name'] == 'Lunora-Android-arm64.apk' &&
+            asset['browser_download_url'] is String);
+        final hasChecksum = assets.any((asset) =>
+            asset['name'] == 'Lunora-Android-arm64.apk.sha256' &&
+            asset['browser_download_url'] is String);
+        if (!hasApk || !hasChecksum) continue;
+
+        try {
+          _versionParts(version);
+          candidates.add((release: item, version: version));
+        } on FormatException {
+          continue;
+        }
       }
 
-      final assets = (release['assets'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .toList();
-      final apk = assets.firstWhere(
-        (asset) => (asset['name'] as String?) == 'Lunora-Android-arm64.apk',
-        orElse: () => <String, dynamic>{},
-      );
-      final checksum = assets.firstWhere(
-        (asset) => (asset['name'] as String?) == 'Lunora-Android-arm64.apk.sha256',
-        orElse: () => <String, dynamic>{},
-      );
-      final apkUrl = apk['browser_download_url'] as String?;
-      final checksumUrl = checksum['browser_download_url'] as String?;
-      if (apkUrl == null || checksumUrl == null) {
-        throw const FormatException(
-          'GitHub Release does not contain the Android APK and SHA-256 file.',
+      candidates.sort((a, b) => _compareVersions(b.version, a.version));
+      for (final candidate in candidates) {
+        if (!_isNewer(candidate.version, installed.version)) continue;
+
+        final release = candidate.release;
+        final assets = (release['assets'] as List<dynamic>)
+            .whereType<Map<String, dynamic>>()
+            .toList();
+        final apk = assets.firstWhere(
+          (asset) => asset['name'] == 'Lunora-Android-arm64.apk',
+        );
+        final checksum = assets.firstWhere(
+          (asset) => asset['name'] == 'Lunora-Android-arm64.apk.sha256',
+        );
+
+        return AndroidAppUpdate(
+          version: candidate.version,
+          notes: (release['body'] as String?) ?? '',
+          apkUrl: apk['browser_download_url'] as String,
+          checksumUrl: checksum['browser_download_url'] as String,
         );
       }
-
-      return AndroidAppUpdate(
-        version: version,
-        notes: (release['body'] as String?) ?? '',
-        apkUrl: apkUrl,
-        checksumUrl: checksumUrl,
-      );
+      return null;
     } finally {
       client.close(force: true);
     }
@@ -108,7 +121,7 @@ class AndroidUpdateService {
       await _download(update.checksumUrl, checksumFile);
       final expected = (await checksumFile.readAsString())
           .trim()
-          .split(RegExp(r'\s+'))
+          .split(RegExp(r'\\s+'))
           .first
           .toLowerCase();
       if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(expected)) {
@@ -122,8 +135,6 @@ class AndroidUpdateService {
         );
       }
 
-      // Android itself verifies that the APK is signed with the same
-      // certificate as the installed app before allowing an update.
       await BackupService.instance.createBackup();
       await OpenFilex.open(apk.path);
     } catch (_) {
@@ -151,9 +162,7 @@ class AndroidUpdateService {
         throw HttpException('Download failed with HTTP ${response.statusCode}');
       }
 
-      final total = response.contentLength >= 0
-          ? response.contentLength
-          : null;
+      final total = response.contentLength >= 0 ? response.contentLength : null;
       var received = 0;
       final sink = destination.openWrite();
       try {
@@ -174,13 +183,16 @@ class AndroidUpdateService {
     }
   }
 
-  bool _isNewer(String candidate, String current) {
-    final next = _versionParts(candidate);
-    final installed = _versionParts(current);
+  bool _isNewer(String candidate, String current) =>
+      _compareVersions(candidate, current) > 0;
+
+  int _compareVersions(String first, String second) {
+    final a = _versionParts(first);
+    final b = _versionParts(second);
     for (var i = 0; i < 3; i++) {
-      if (next[i] != installed[i]) return next[i] > installed[i];
+      if (a[i] != b[i]) return a[i].compareTo(b[i]);
     }
-    return false;
+    return 0;
   }
 
   List<int> _versionParts(String value) {
