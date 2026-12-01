@@ -145,7 +145,7 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
           child: Column(
             children: [
               ListTile(
-                title: const Text(LunoraLocalization.text('Тема оформления', 'Appearance theme')),
+                title: Text(LunoraLocalization.text('Тема оформления', 'Appearance theme')),
                 subtitle: Text(switch (settings.themeMode) { AppThemeMode.light => LunoraLocalization.text('Светлая', 'Light'), AppThemeMode.dark => LunoraLocalization.text('Тёмная', 'Dark'), AppThemeMode.system => LunoraLocalization.text('Как в системе', 'System') }),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
@@ -158,7 +158,7 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
               ),
               const Divider(height: 1),
               ListTile(
-                title: const Text(LunoraLocalization.text('Цветовая палитра', 'Colour palette')),
+                title: Text(LunoraLocalization.text('Цветовая палитра', 'Colour palette')),
                 subtitle: Text(settings.colorTheme.name),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
@@ -171,7 +171,7 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
               ),
               const Divider(height: 1),
               ListTile(
-                title: const Text(LunoraLocalization.text('Язык', 'Language')),
+                title: Text(LunoraLocalization.text('Язык', 'Language')),
                 subtitle: Text(settings.language == AppLanguage.russian ? LunoraLocalization.text('Русский', 'Russian') : 'English'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () async {
@@ -193,7 +193,7 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
             children: [
               ListTile(
                 leading: const Icon(Icons.phone_android),
-                title: const Text(LunoraLocalization.text('Lunora для Android', 'Lunora for Android')),
+                title: Text(LunoraLocalization.text('Lunora для Android', 'Lunora for Android')),
                 subtitle: Text(info == null
                     ? LunoraLocalization.text('Версия загружается…', 'Loading version…')
                     : LunoraLocalization.text('Версия ${info.version} · сборка ${info.buildNumber}', 'Version ${info.version} · build ${info.buildNumber}')),
@@ -201,8 +201,8 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.backup_outlined),
-                title: const Text(LunoraLocalization.text('Резервные копии', 'Backups')),
-                subtitle: const Text(LunoraLocalization.text('Создание, импорт и восстановление данных', 'Create, import and restore data')),
+                title: Text(LunoraLocalization.text('Резервные копии', 'Backups')),
+                subtitle: Text(LunoraLocalization.text('Создание, импорт и восстановление данных', 'Create, import and restore data')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -213,8 +213,8 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.system_update_alt),
-                title: const Text(LunoraLocalization.text('Проверить обновления', 'Check for updates')),
-                subtitle: const Text(LunoraLocalization.text('Обновления из GitHub Releases', 'Updates from GitHub Releases')),
+                title: Text(LunoraLocalization.text('Проверить обновления', 'Check for updates')),
+                subtitle: Text(LunoraLocalization.text('Обновления из GitHub Releases', 'Updates from GitHub Releases')),
                 trailing: _checking || _installing
                     ? const SizedBox(
                         width: 22,
