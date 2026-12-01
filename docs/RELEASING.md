@@ -19,15 +19,15 @@ The workflow rejects a tag if it does not match the semantic version in `pubspec
 
 ## Publish a release
 
-After the tag is pushed, **Flutter CI and Windows release** automatically:
+After the matching tag `v<version>` is pushed, **Flutter CI and Windows release** automatically:
 
 1. Checks out the tagged source.
 2. Installs the pinned Flutter SDK.
 3. Runs `flutter test`.
-4. Builds the Windows x64 release.
-5. Builds `Lunora-Setup-<version>.exe` with Inno Setup.
-6. Calculates the installer SHA-256 digest and writes a sidecar file named `Lunora-Setup-<version>.exe.sha256`.
-7. Publishes a GitHub Release with generated release notes and attaches the installer and checksum.
+4. Builds the Windows x64 release and packages `Lunora-Setup-<version>.exe` with Inno Setup.
+5. Builds the signed Android ARM64 APK from `lib/main_android.dart`.
+6. Calculates SHA-256 checksums for both installers.
+7. Publishes one GitHub Release containing `Lunora-Setup-<version>.exe`, `Lunora-Android-arm64.apk`, and both `.sha256` files.
 
 The release job uses the repository-provided `GITHUB_TOKEN`. Do not add a personal access token or any secret to the Flutter application or installer.
 
@@ -46,7 +46,7 @@ Get-Content .\Lunora-Setup-1.0.2.exe.sha256
 
 Compare the hexadecimal hash from the first command with the hash in the checksum file. They must match exactly. Replace `1.0.2` with the version you downloaded.
 
-The checksum detects accidental corruption or a mismatched download. It is not a digital signature and does not independently prove publisher identity.
+For Android, use the matching APK checksum file in the same way, substituting `Lunora-Android-arm64.apk` in the command. The checksum detects accidental corruption or a mismatched download. It is not a digital signature and does not independently prove publisher identity.
 
 ## Important data-safety rule
 
@@ -57,4 +57,5 @@ The installer must update application binaries without deleting the user's appli
 - **Tag/version mismatch:** confirm that the tag is exactly `v<version>`, matching `pubspec.yaml`.
 - **No release was published:** inspect the failed job in the Actions run. The publish job runs only for tags beginning with `v` and only after the build job succeeds.
 - **Checksum mismatch:** do not run the installer. Download both files again from the same release and compare the hashes.
-- **Installer missing:** inspect the Inno Setup build step and ensure the expected output filename was produced.
+- **Windows installer missing:** inspect the Inno Setup build step and ensure the expected output filename was produced.
+- **Android APK missing:** inspect the Android release build, signing configuration, and APK artifact upload step.
