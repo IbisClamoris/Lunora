@@ -50,7 +50,9 @@ jobs:
           cache: true
 
       - name: Generate Android platform project
-        run: flutter create --platforms=android --org com.ibisclamoris --project-name lunora .
+        run: |
+          flutter create --platforms=android --org com.ibisclamoris --project-name lunora .
+          rm -f test/widget_test.dart
 
       - name: Generate Lunora Android launcher icons
         run: |
