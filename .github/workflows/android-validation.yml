@@ -12,6 +12,7 @@ on:
       - feature/android-persistent-signing
       - feature/android-backup-restore
       - 'android-v*'
+      - 'release/1.0.12-cross-platform'
       - fix/android-startup-update-safety
       - fix/android-render-error-diagnostics
   pull_request:
@@ -83,6 +84,41 @@ jobs:
           for permission in permissions:
               if permission.split('"')[1] not in manifest.read_text(encoding="utf-8"):
                   raise SystemExit(f"Android permission is missing: {permission}")
+          PY
+
+      - name: Configure scheduled notification receivers
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text(encoding="utf-8")
+          permission = '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />'
+          if "android.permission.RECEIVE_BOOT_COMPLETED" not in content:
+              content, count = re.subn(r"<manifest[^>]*>", lambda m: m.group(0) + "\\n" + permission, content, count=1)
+              if count != 1:
+                  raise SystemExit("Could not add RECEIVE_BOOT_COMPLETED permission")
+          receivers = """
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                          <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                          <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                      </intent-filter>
+                  </receiver>
+          """
+          if "ScheduledNotificationReceiver" not in content:
+              content, count = re.subn(r"</application>", receivers + "\\n    </application>", content, count=1)
+              if count != 1:
+                  raise SystemExit("Could not add scheduled notification receivers")
+          manifest.write_text(content, encoding="utf-8")
+          for required in ("RECEIVE_BOOT_COMPLETED", "ScheduledNotificationReceiver", "ScheduledNotificationBootReceiver"):
+              if required not in content:
+                  raise SystemExit(f"Missing Android notification setup: {required}")
+          print("Configured scheduled notification receivers and reboot restoration")
           PY
 
       - name: Enable Android core library desugaring
