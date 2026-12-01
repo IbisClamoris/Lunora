@@ -77,7 +77,13 @@ def main():
         body = "\n".join(en_lines + ["", "---", ""] + ru_lines)
         version = tag.removeprefix("android-").removeprefix("v")
         name = f"Lunora {version} | {platform}"
-        updated = api(f"{API}/releases/{release['id']}", json.dumps({"name": name, "body": body}).encode(), "PATCH")
+        update_payload = {"name": name, "body": body}
+        # Compatibility: older Android clients stop at the first android-v tag
+        # returned by GitHub. Temporarily exclude 1.0.9 from stable candidates
+        # so those clients can discover android-v1.0.12.
+        if tag == "android-v1.0.9":
+            update_payload["prerelease"] = True
+        updated = api(f"{API}/releases/{release['id']}", json.dumps(update_payload).encode(), "PATCH")
         changed.append(tag)
         print(f"UPDATED {updated['tag_name']}: {updated['name']} (kept {len(assets)} assets)")
     print(f"Completed: {len(changed)} release descriptions standardized.")
