@@ -1,8 +1,8 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:excel_community/excel_community.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:path/path.dart' as p;
 
 import '../../../core/storage/storage_service.dart';
 import '../repositories/knowledge_repository.dart';
@@ -74,15 +74,9 @@ class KnowledgeExcelService {
     final dir = await StorageService.instance.exportsDirectory;
     final defaultName =
         'Lunora_Knowledge_${DateTime.now().millisecondsSinceEpoch}.xlsx';
-    final location = await FilePicker.saveFile(
-      dialogTitle: 'Сохранить экспорт базы знаний',
-      fileName: p.basename(defaultName),
-      initialDirectory: dir.path,
-      bytes: Uint8List.fromList(bytes),
-      mimeType:
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    );
-    return location;
+    final file = File(dir.path + Platform.pathSeparator + defaultName);
+    await file.writeAsBytes(Uint8List.fromList(bytes), flush: true);
+    return file.uri;
   }
 
   Future<int> importEntries() async {
