@@ -927,7 +927,10 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                 decoration: InputDecoration(
                   labelText: LunoraLocalization.text('Месячный лимит'),
                   labelStyle: TextStyle(fontSize: 12),
-                  suffixText: switch (SettingsService.instance.settings.currency) { 'RUB' => '₽', 'EUR' => '€', 'USD' => r'
+                  suffixText: switch (SettingsService.instance.settings.currency) {
+                    'RUB' => '₽',
+                    'EUR' => '€',
+                    'USD' => r'
                   hintText: LunoraLocalization.text('Например, 15000'),
                   hintStyle: TextStyle(fontSize: 12),
                   border: OutlineInputBorder(),
@@ -1821,7 +1824,10 @@ class _BudgetDialogState extends State<_BudgetDialog> {
     );
   }
 }
-, 'GBP' => '£', _ => SettingsService.instance.settings.currency },
+,
+                    'GBP' => '£',
+                    _ => SettingsService.instance.settings.currency,
+                  },
                   hintText: LunoraLocalization.text('Например, 15000'),
                   hintStyle: TextStyle(fontSize: 12),
                   border: OutlineInputBorder(),
