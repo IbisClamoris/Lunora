@@ -125,7 +125,8 @@ class _FinancePageState extends State<FinancePage>
     }
   }
 
-  String _money(int minor, [String currency = 'RUB']) {
+  String _money(int minor, [String? currency]) {
+    final selectedCurrency = currency ?? SettingsService.instance.settings.currency;
     final amount = (minor.abs() / 100).toStringAsFixed(2);
     final parts = amount.split('.');
     final whole = parts[0].replaceAllMapped(
@@ -134,7 +135,7 @@ class _FinancePageState extends State<FinancePage>
     );
 
     final sign = minor < 0 ? '−' : '';
-    final symbol = switch (currency) {
+    final symbol = switch (selectedCurrency) {
       'RUB' => '₽',
       'USD' => r'$',
       'EUR' => '€',
