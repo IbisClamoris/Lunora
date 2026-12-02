@@ -93,6 +93,9 @@ class DatabaseMigrations {
         case 27:
           await _migration27(db);
           break;
+        case 28:
+          await _migration28(db);
+          break;
       }
     }
   }
@@ -1477,4 +1480,24 @@ class DatabaseMigrations {
     ''');
   }
 
+  // MIGRATION 28: knowledge attachments and multiple links.
+  static Future<void> _migration28(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS knowledge_attachments (
+        id TEXT PRIMARY KEY, entry_id TEXT NOT NULL, file_name TEXT NOT NULL,
+        stored_name TEXT NOT NULL, file_path TEXT NOT NULL, mime_type TEXT,
+        file_size INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL,
+        FOREIGN KEY (entry_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS knowledge_links (
+        id TEXT PRIMARY KEY, entry_id TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
+        url TEXT NOT NULL, created_at TEXT NOT NULL,
+        FOREIGN KEY (entry_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_knowledge_attachments_entry ON knowledge_attachments(entry_id, created_at)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_knowledge_links_entry ON knowledge_links(entry_id, created_at)');
+  }
 }

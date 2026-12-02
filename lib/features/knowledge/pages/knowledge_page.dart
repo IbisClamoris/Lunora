@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/theme/app_theme.dart';
 import '../models/knowledge_entry.dart';
 import '../repositories/knowledge_repository.dart';
+import '../services/knowledge_excel_service.dart';
 import 'knowledge_detail_page.dart';
 import 'knowledge_editor_page.dart';
 
@@ -188,7 +189,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
       onChanged: (_) => _loadEntries(),
       style: TextStyle(color: palette.text, fontSize: 14),
       decoration: InputDecoration(
-        hintText: LunoraLocalization.text('Поиск по названию, содержимому и тегам'),
+        hintText: LunoraLocalization.text(
+          'Поиск по названию, содержимому и тегам',
+        ),
         hintStyle: TextStyle(color: palette.secondary),
         prefixIcon: Icon(Icons.search, color: palette.secondary),
         suffixIcon: _searchController.text.isNotEmpty
@@ -437,7 +440,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
           ),
           const SizedBox(height: 14),
           Text(
-            hasFilters ? LunoraLocalization.text('Ничего не найдено') : LunoraLocalization.text('Твоя библиотека пока пуста'),
+            hasFilters
+                ? LunoraLocalization.text('Ничего не найдено')
+                : LunoraLocalization.text('Твоя библиотека пока пуста'),
             style: TextStyle(
               color: palette.text,
               fontSize: 16,
@@ -447,9 +452,14 @@ class _KnowledgePageState extends State<KnowledgePage> {
           const SizedBox(height: 7),
           Text(
             hasFilters
-                ? LunoraLocalization.text('Попробуй изменить поисковый запрос или фильтры.')
+                ? LunoraLocalization.text(
+                    'Попробуй изменить поисковый запрос или фильтры.',
+                  )
                 : LunoraLocalization.text(
-                    LunoraLocalization.text('Добавляй материалы, конспекты, идеи и всё, что захочется сохранить.', 'Add materials, notes, ideas, and anything you want to keep.'),
+                    LunoraLocalization.text(
+                      'Добавляй материалы, конспекты, идеи и всё, что захочется сохранить.',
+                      'Add materials, notes, ideas, and anything you want to keep.',
+                    ),
                   ),
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -532,7 +542,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  LunoraLocalization.text('Материалы, заметки и идеи, которые хочется сохранить.'),
+                  LunoraLocalization.text(
+                    'Материалы, заметки и идеи, которые хочется сохранить.',
+                  ),
                   style: TextStyle(color: palette.secondary, fontSize: 12),
                 ),
               ],
@@ -599,7 +611,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
             const SizedBox(width: 4),
             _buildSortMenu(palette),
             IconButton(
-              tooltip: _descending ? LunoraLocalization.text('Сначала новые') : LunoraLocalization.text('Сначала старые'),
+              tooltip: _descending
+                  ? LunoraLocalization.text('Сначала новые')
+                  : LunoraLocalization.text('Сначала старые'),
               onPressed: () {
                 setState(() => _descending = !_descending);
                 _loadEntries();
@@ -659,6 +673,61 @@ class _KnowledgePageState extends State<KnowledgePage> {
                       border: Border.all(color: palette.border),
                     ),
                     child: _buildToolbar(palette, compact),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          try {
+                            final file = await KnowledgeExcelService.instance
+                                .exportEntries();
+                            if (mounted && file != null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Экспорт сохранён: ${file.toString()}',
+                                  ),
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (mounted)
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Ошибка экспорта: $e')),
+                              );
+                          }
+                        },
+                        icon: const Icon(Icons.file_upload_outlined),
+                        label: const Text('Экспорт Excel'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          try {
+                            final count = await KnowledgeExcelService.instance
+                                .importEntries();
+                            await _loadEntries();
+                            if (mounted)
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Импортировано записей: $count',
+                                  ),
+                                ),
+                              );
+                          } catch (e) {
+                            if (mounted)
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Ошибка импорта: $e')),
+                              );
+                          }
+                        },
+                        icon: const Icon(Icons.file_download_outlined),
+                        label: const Text('Импорт Excel'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 22),
                   Row(
