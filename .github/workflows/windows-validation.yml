@@ -7,6 +7,7 @@ on:
       - feature/knowledge-base-attachments-excel
     paths:
       - '.github/workflows/windows-validation.yml'
+      - 'lib/features/knowledge/services/knowledge_excel_service.dart'
 
 permissions:
   contents: read
