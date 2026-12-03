@@ -576,6 +576,11 @@ class _CalendarPageState extends State<CalendarPage> {
                             LunoraSectionToolbar(
                               filters: [_buildFilters()],
                               actions: [
+                                FilledButton.icon(
+                                  onPressed: () => _openTaskEditor(),
+                                  icon: const Icon(Icons.add),
+                                  label: Text(LunoraLocalization.text('Задача')),
+                                ),
                                 OutlinedButton.icon(
                                   onPressed: _goToToday,
                                   icon: const Icon(Icons.today_outlined),
@@ -641,13 +646,6 @@ class _CalendarPageState extends State<CalendarPage> {
       title: LunoraLocalization.text('Календарь'),
       subtitle: LunoraLocalization.text('Все планы и события в одном месте'),
       icon: Icons.calendar_month_outlined,
-      actions: [
-        FilledButton.icon(
-          onPressed: () => _openTaskEditor(),
-          icon: const Icon(Icons.add),
-          label: Text(LunoraLocalization.text('Задача')),
-        ),
-      ],
     );
   }
 
