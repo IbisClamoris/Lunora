@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../shared/widgets/lunora_section_field_decoration.dart';
 import '../../../core/storage/storage_service.dart';
 import '../models/book_entry.dart';
 import '../repositories/book_repository.dart';
@@ -377,10 +378,10 @@ class _BookEditorPageState extends State<BookEditorPage> {
 
                   DropdownButtonFormField<String>(
                     initialValue: _status,
-                    decoration: InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
                       labelText: LunoraLocalization.text('Статус'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                     items: [
                       DropdownMenuItem(
                         value: 'planned',
@@ -459,10 +460,10 @@ class _BookEditorPageState extends State<BookEditorPage> {
 
                   DropdownButtonFormField<double?>(
                     initialValue: _rating,
-                    decoration: InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
                       labelText: LunoraLocalization.text('Оценка'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                     items: [
                       DropdownMenuItem<double?>(
                         value: null,
@@ -613,12 +614,12 @@ class _BookEditorPageState extends State<BookEditorPage> {
       controller: controller,
       maxLines: maxLines,
       keyboardType: keyboardType,
-      decoration: InputDecoration(
+      decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
         labelText: label,
         hintText: hint,
         border: const OutlineInputBorder(),
         alignLabelWithHint: maxLines > 1,
-      ),
+      )),
       validator: required
           ? (value) {
               if (value == null || value.trim().isEmpty) {
