@@ -246,7 +246,7 @@ class _BooksPageState extends State<BooksPage> {
                 const SizedBox(height: 30),
                 _buildLibraryHeader(palette),
                 const SizedBox(height: 16),
-                _buildSearch(palette),
+                _buildSearch(),
                 const SizedBox(height: 16),
                 _buildFilters(),
                 const SizedBox(height: 20),
@@ -507,7 +507,7 @@ class _BooksPageState extends State<BooksPage> {
     );
   }
 
-  Widget _buildSearch(LunoraPalette palette) {
+  Widget _buildSearch() {
     return LunoraSectionSearchField(
       controller: _searchController,
       hintText: LunoraLocalization.text('Найти книгу, автора или жанр...'),
