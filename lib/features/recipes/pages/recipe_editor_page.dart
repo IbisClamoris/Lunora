@@ -350,7 +350,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
         hintText: hint,
         border: const OutlineInputBorder(),
         alignLabelWithHint: maxLines > 1,
-      ),
+      )),
     );
   }
 
@@ -446,7 +446,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                     decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Название продукта'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -460,7 +460,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                           decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                             labelText: LunoraLocalization.text('Количество'),
                             border: OutlineInputBorder(),
-                          ),
+                          )),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -471,7 +471,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                             labelText: LunoraLocalization.text('Единица'),
                             hintText: LunoraLocalization.text('г, мл, шт.'),
                             border: OutlineInputBorder(),
-                          ),
+                          )),
                         ),
                       ),
                     ],
@@ -482,7 +482,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                     decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Примечание'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                   ),
                 ],
               ),
