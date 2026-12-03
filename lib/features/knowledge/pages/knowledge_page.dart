@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_surface.dart';
 import '../../../shared/widgets/lunora_section_search_field.dart';
 import '../models/knowledge_entry.dart';
 import '../repositories/knowledge_repository.dart';
@@ -265,13 +266,11 @@ class _KnowledgePageState extends State<KnowledgePage> {
       child: InkWell(
         onTap: () => _openDetails(entry),
         borderRadius: BorderRadius.circular(14),
-        child: Container(
+        child: LunoraSectionSurface(
           padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.border),
-          ),
+          radius: 16,
+          backgroundColor: palette.surface,
+          borderColor: palette.border,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -400,14 +399,11 @@ class _KnowledgePageState extends State<KnowledgePage> {
         _selectedCategory != null ||
         _favoritesOnly;
 
-    return Container(
-      width: double.infinity,
+    return LunoraSectionSurface(
       padding: const EdgeInsets.all(30),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: palette.border),
-      ),
+      radius: 16,
+      backgroundColor: palette.surface,
+      borderColor: palette.border,
       child: Column(
         children: [
           Icon(
