@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -209,10 +210,10 @@ class _WishlistPageState extends State<WishlistPage> {
       ),
       icon: Icons.auto_awesome_rounded,
       actions: [
-        FilledButton.icon(
+        LunoraSectionAction(
           onPressed: _openEditor,
-          icon: const Icon(Icons.add),
-          label: Text(LunoraLocalization.text('Добавить желание')),
+          icon: Icons.add,
+          label: LunoraLocalization.text('Добавить желание', 'Add wish'),
         ),
       ],
     );
