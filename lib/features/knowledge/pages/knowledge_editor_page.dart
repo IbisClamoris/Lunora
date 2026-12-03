@@ -142,7 +142,7 @@ class _KnowledgeEditorPageState extends State<KnowledgeEditorPage> {
         borderSide: BorderSide(color: colors.primary, width: 1.5),
       ),
       contentPadding: const EdgeInsets.all(15),
-    );
+    ));
   }
 
   @override
