@@ -378,10 +378,10 @@ class _BookEditorPageState extends State<BookEditorPage> {
 
                   DropdownButtonFormField<String>(
                     initialValue: _status,
-                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Статус'),
                       border: OutlineInputBorder(),
-                    )),
+                    ),
                     items: [
                       DropdownMenuItem(
                         value: 'planned',
@@ -460,10 +460,10 @@ class _BookEditorPageState extends State<BookEditorPage> {
 
                   DropdownButtonFormField<double?>(
                     initialValue: _rating,
-                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Оценка'),
                       border: OutlineInputBorder(),
-                    )),
+                    ),
                     items: [
                       DropdownMenuItem<double?>(
                         value: null,
@@ -614,12 +614,12 @@ class _BookEditorPageState extends State<BookEditorPage> {
       controller: controller,
       maxLines: maxLines,
       keyboardType: keyboardType,
-      decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+      decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
         labelText: label,
         hintText: hint,
         border: const OutlineInputBorder(),
         alignLabelWithHint: maxLines > 1,
-      )),
+      ),
       validator: required
           ? (value) {
               if (value == null || value.trim().isEmpty) {
