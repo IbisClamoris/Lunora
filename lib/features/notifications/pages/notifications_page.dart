@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
+import 'package:lunora/shared/widgets/lunora_section_toolbar.dart';
 
 import 'package:lunora/features/notifications/models/notification_item.dart';
 import 'package:lunora/features/notifications/services/notification_service.dart';
