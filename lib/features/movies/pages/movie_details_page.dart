@@ -1,4 +1,5 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/shared/widgets/lunora_confirm_dialog.dart';
 
 import 'dart:io';
 
@@ -62,31 +63,12 @@ class _MovieDetailsPageState extends State<MovieDetailsPage> {
   }
 
   Future<void> _deleteMovie() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(LunoraLocalization.text('Удалить запись?')),
-          content: Text(
-            LunoraLocalization.text(
-              LunoraLocalization.text('«${_movie.title}» будет удалён из твоей коллекции.', '“${_movie.title}” will be removed from your collection.'),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(LunoraLocalization.text('Отмена')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red.shade400,
-              ),
-              child: Text(LunoraLocalization.text('Удалить')),
-            ),
-          ],
-        );
-      },
+      title: LunoraLocalization.text('Удалить запись?'),
+      message: LunoraLocalization.text('«${_movie.title}» будет удалён из твоей коллекции.', '“${_movie.title}” will be removed from your collection.'),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
 
     if (confirmed != true || !mounted) return;
