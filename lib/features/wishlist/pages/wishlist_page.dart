@@ -209,13 +209,6 @@ class _WishlistPageState extends State<WishlistPage> {
         LunoraLocalization.text('Всё, что хочется сохранить и однажды приобрести.', 'Everything you want to save and eventually buy.'),
       ),
       icon: Icons.auto_awesome_rounded,
-      actions: [
-        LunoraSectionAction(
-          onPressed: _openEditor,
-          icon: Icons.add,
-          label: LunoraLocalization.text('Добавить желание', 'Add wish'),
-        ),
-      ],
     );
   }
 
