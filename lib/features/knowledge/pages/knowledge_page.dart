@@ -471,7 +471,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
     return '$day.$month.${date.year}';
   }
 
-  Widget _buildHeader(LunoraPalette palette, bool compact) {
+  Widget _buildHeader() {
     return LunoraSectionHeader(
       title: LunoraLocalization.text('Библиотека знаний', 'Knowledge library'),
       subtitle: LunoraLocalization.text(
@@ -561,7 +561,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildHeader(palette, compact),
+                  _buildHeader(),
                   const SizedBox(height: 10),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
