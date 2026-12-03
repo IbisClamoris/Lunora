@@ -11,6 +11,7 @@ import '../../../core/theme/lunora_theme_assets.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_search_field.dart';
+import '../../../shared/widgets/lunora_section_filters.dart';
 
 import 'package:file_picker/file_picker.dart';
 
@@ -247,7 +248,7 @@ class _BooksPageState extends State<BooksPage> {
                 const SizedBox(height: 16),
                 _buildSearch(palette),
                 const SizedBox(height: 16),
-                _buildFilters(palette),
+                _buildFilters(),
                 const SizedBox(height: 20),
                 if (filteredBooks.isEmpty)
                   _buildEmptyState(palette)
@@ -514,46 +515,18 @@ class _BooksPageState extends State<BooksPage> {
     );
   }
 
-  Widget _buildFilters(LunoraPalette palette) {
-    final filters = [
-      ('all', LunoraLocalization.text('Все', 'All')), 
-      ('reading', LunoraLocalization.text('Читаю', 'Reading')), 
-      ('completed', LunoraLocalization.text('Прочитано', 'Read')), 
-      ('planned', LunoraLocalization.text('В планах', 'Planned')), 
-      ('favorites', LunoraLocalization.text('Избранное', 'Favorites')), 
+  Widget _buildFilters() {
+    final filters = <(String, String)>[
+      ('all', LunoraLocalization.text('Все', 'All')),
+      ('reading', LunoraLocalization.text('Читаю', 'Reading')),
+      ('completed', LunoraLocalization.text('Прочитано', 'Read')),
+      ('planned', LunoraLocalization.text('В планах', 'Planned')),
+      ('favorites', LunoraLocalization.text('Избранное', 'Favorites')),
     ];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: filters.map((filter) {
-          final selected = _selectedFilter == filter.$1;
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilterChip(
-              label: Text(filter.$2),
-              selected: selected,
-              onSelected: (_) {
-                setState(() {
-                  _selectedFilter = filter.$1;
-                });
-              },
-              selectedColor: palette.sagePanel,
-              backgroundColor: palette.surface,
-              checkmarkColor: palette.accent,
-              side: BorderSide(
-                color: selected ? palette.accent : palette.border,
-              ),
-              labelStyle: TextStyle(
-                color: selected ? palette.accent : palette.secondary,
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-              ),
-            ),
-          );
-        }).toList(),
-      ),
+    return LunoraSectionFilters(
+      items: filters,
+      selected: _selectedFilter,
+      onSelected: (value) => setState(() => _selectedFilter = value),
     );
   }
 
