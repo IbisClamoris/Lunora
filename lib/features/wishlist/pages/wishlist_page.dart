@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_toolbar.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../models/wishlist_entry.dart';
@@ -191,7 +192,17 @@ class _WishlistPageState extends State<WishlistPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeader(palette),
-          const SizedBox(height: 22),
+          const SizedBox(height: 12),
+          LunoraSectionToolbar(
+            actions: [
+              LunoraSectionAction(
+                onPressed: _openEditor,
+                icon: Icons.add,
+                label: LunoraLocalization.text('Добавить желание', 'Add wish'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
           _buildStatistics(palette),
           const SizedBox(height: 22),
           _buildControls(palette),
