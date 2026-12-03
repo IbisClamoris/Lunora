@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../core/localization/lunora_localization.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import '../models/habit_entry.dart';
 import '../repositories/habit_repository.dart';
 
@@ -203,22 +204,16 @@ class _HabitsPageState extends State<HabitsPage> {
   }
 
   Future<void> _deleteHabit(HabitEntry habit) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(_english ? 'Delete habit?' : 'Удалить привычку?'),
-        content: Text(_english
-            ? 'Its completion history will also be deleted.'
-            : 'История выполнения этой привычки тоже будет удалена.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(_english ? 'Cancel' : 'Отмена')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(_english ? 'Delete' : 'Удалить')),
-        ],
-      ),
+      title: _english ? 'Delete habit?' : 'Удалить привычку?',
+      message: _english
+          ? 'Its completion history will also be deleted.'
+          : 'История выполнения этой привычки тоже будет удалена.',
+      cancelLabel: _english ? 'Cancel' : 'Отмена',
+      confirmLabel: _english ? 'Delete' : 'Удалить',
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await _repository.delete(habit.id);
       await _load();
     }
