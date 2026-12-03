@@ -456,6 +456,12 @@ class _KnowledgePageState extends State<KnowledgePage> {
         'Materials, notes and ideas worth keeping.',
       ),
       icon: Icons.auto_stories_rounded,
+    );
+  }
+
+  Widget _buildToolbar(LunoraPalette palette, bool compact) {
+    return LunoraSectionToolbar(
+      search: _buildSearchField(palette),
       actions: [
         LunoraSectionAction(
           onPressed: () => _openEditor(),
@@ -463,12 +469,6 @@ class _KnowledgePageState extends State<KnowledgePage> {
           label: LunoraLocalization.text('Добавить', 'Add'),
         ),
       ],
-    );
-  }
-
-  Widget _buildToolbar(LunoraPalette palette, bool compact) {
-    return LunoraSectionToolbar(
-      search: _buildSearchField(palette),
       filters: [
         SizedBox(
           width: compact ? 145 : 210,
