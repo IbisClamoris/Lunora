@@ -10,6 +10,7 @@ import '../../../core/theme/lunora_theme_assets.dart';
 
 import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_search_field.dart';
 
 import '../models/movie_entry.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
@@ -388,34 +389,10 @@ class _MoviesPageState extends State<MoviesPage> {
   }
 
   Widget _buildSearch(ColorScheme colors) {
-    return TextField(
+    return LunoraSectionSearchField(
       controller: _searchController,
-      onChanged: (value) {
-        setState(() => _searchQuery = value.trim());
-      },
-      decoration: InputDecoration(
-        hintText: LunoraLocalization.text('Найти фильм, сериал или жанр...'),
-        prefixIcon: const Icon(Icons.search_rounded),
-        suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() => _searchQuery = '');
-                },
-                icon: const Icon(Icons.close_rounded),
-              )
-            : null,
-        filled: true,
-        fillColor: colors.surfaceContainerLow,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: colors.outlineVariant),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: colors.outlineVariant),
-        ),
-      ),
+      hintText: LunoraLocalization.text('Найти фильм, сериал или жанр...'),
+      onChanged: (value) => setState(() => _searchQuery = value.trim()),
     );
   }
 
