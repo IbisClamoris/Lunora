@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_surface.dart';
+import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import '../models/collection_entry.dart';
 import '../repositories/collection_repository.dart';
 
@@ -237,23 +238,17 @@ class _CollectionsPageState extends State<CollectionsPage> {
   }
 
   Future<void> _deleteCollection(CollectionEntry entry) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(LunoraLocalization.text('Удалить коллекцию?', 'Delete collection?')),
-        content: Text(LunoraLocalization.text(
-          'Коллекция «${entry.name}» и её список будут удалены. Исходные записи останутся.',
-          '“${entry.name}” and its collection list will be deleted. Original records will remain.',
-        )),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(LunoraLocalization.text('Отмена', 'Cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(LunoraLocalization.text('Удалить', 'Delete'))),
-        ],
+      title: LunoraLocalization.text('Удалить коллекцию?', 'Delete collection?'),
+      message: LunoraLocalization.text(
+        'Коллекция «${entry.name}» и её список будут удалены. Исходные записи останутся.',
+        '“${entry.name}” and its collection list will be deleted. Original records will remain.',
       ),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await _repository.delete(entry.id);
     await _load();
   }
