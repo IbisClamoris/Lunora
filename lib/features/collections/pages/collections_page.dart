@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_surface.dart';
+import '../../../shared/widgets/lunora_section_empty_state.dart';
 import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import '../models/collection_entry.dart';
 import '../repositories/collection_repository.dart';
@@ -475,23 +476,18 @@ class _CollectionsPageState extends State<CollectionsPage> {
     );
   }
 
-  Widget _emptyState(LunoraPalette palette) => Container(
-    width: double.infinity, padding: const EdgeInsets.all(42),
-    decoration: BoxDecoration(color: palette.surface, borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: palette.border)),
-    child: Column(children: [
-      Icon(Icons.collections_bookmark_outlined, size: 42, color: palette.accent),
-      const SizedBox(height: 14),
-      Text(LunoraLocalization.text('Твои коллекции начинаются здесь', 'Your collections start here'),
-        style: TextStyle(color: palette.text, fontWeight: FontWeight.w700, fontSize: 18)),
-      const SizedBox(height: 8),
-      Text(LunoraLocalization.text('Создай подборку для книг, фильмов, рецептов или идей.',
-        'Create a collection for books, films, recipes or ideas.'),
-        textAlign: TextAlign.center, style: TextStyle(color: palette.secondary)),
-      const SizedBox(height: 18),
-      FilledButton.icon(onPressed: _createCollection, icon: const Icon(Icons.add),
-        label: Text(LunoraLocalization.text('Создать коллекцию', 'Create collection'))),
-    ]),
+  Widget _emptyState(LunoraPalette palette) => LunoraSectionEmptyState(
+    icon: Icons.collections_bookmark_outlined,
+    title: LunoraLocalization.text('Твои коллекции начинаются здесь', 'Your collections start here'),
+    description: LunoraLocalization.text(
+      'Создай подборку для книг, фильмов, рецептов или идей.',
+      'Create a collection for books, films, recipes or ideas.',
+    ),
+    action: FilledButton.icon(
+      onPressed: _createCollection,
+      icon: const Icon(Icons.add),
+      label: Text(LunoraLocalization.text('Создать коллекцию', 'Create collection')),
+    ),
   );
 
   Widget _selectHint(LunoraPalette palette) => LunoraSectionSurface(
