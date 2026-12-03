@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../shared/widgets/lunora_section_field_decoration.dart';
 import '../../../core/storage/storage_service.dart';
 import '../models/movie_entry.dart';
 import '../repositories/movie_repository.dart';
@@ -483,10 +484,10 @@ class _MovieEditorPageState extends State<MovieEditorPage> {
 
                   DropdownButtonFormField<String>(
                     initialValue: _status,
-                    decoration: InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
                       labelText: LunoraLocalization.text('Статус'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                     items: [
                       DropdownMenuItem(
                         value: 'planned',
@@ -575,10 +576,10 @@ class _MovieEditorPageState extends State<MovieEditorPage> {
 
                   DropdownButtonFormField<double?>(
                     initialValue: _rating,
-                    decoration: InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
                       labelText: LunoraLocalization.text('Оценка'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                     items: [
                       DropdownMenuItem<double?>(
                         value: null,
@@ -740,12 +741,12 @@ class _MovieEditorPageState extends State<MovieEditorPage> {
       controller: controller,
       maxLines: maxLines,
       keyboardType: keyboardType,
-      decoration: InputDecoration(
+      decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
         labelText: label,
         hintText: hint,
         border: const OutlineInputBorder(),
         alignLabelWithHint: maxLines > 1,
-      ),
+      )),
       validator: required
           ? (value) {
               if (value == null || value.trim().isEmpty) {
