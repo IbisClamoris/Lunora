@@ -198,7 +198,7 @@ class _MoviesPageState extends State<MoviesPage> {
 
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 10),
-                  sliver: SliverToBoxAdapter(child: _buildSearch(colors)),
+                  sliver: SliverToBoxAdapter(child: _buildSearch()),
                 ),
 
                 SliverPadding(
@@ -389,7 +389,7 @@ class _MoviesPageState extends State<MoviesPage> {
     );
   }
 
-  Widget _buildSearch(ColorScheme colors) {
+  Widget _buildSearch() {
     return LunoraSectionSearchField(
       controller: _searchController,
       hintText: LunoraLocalization.text('Найти фильм, сериал или жанр...'),
