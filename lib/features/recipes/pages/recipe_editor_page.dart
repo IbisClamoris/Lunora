@@ -7,6 +7,7 @@ import '../../../core/localization/lunora_localization.dart';
 
 import 'package:uuid/uuid.dart';
 
+import '../../../shared/widgets/lunora_section_field_decoration.dart';
 import '../../../core/storage/storage_service.dart';
 import '../models/recipe_entry.dart';
 import '../models/recipe_ingredient.dart';
@@ -344,12 +345,12 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
       maxLines: maxLines,
       keyboardType: keyboardType,
       validator: validator,
-      decoration: InputDecoration(
+      decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
         labelText: label,
         hintText: hint,
         border: const OutlineInputBorder(),
         alignLabelWithHint: maxLines > 1,
-      ),
+      )),
     );
   }
 
@@ -442,10 +443,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                   ),
                   TextField(
                     controller: ingredient.nameController,
-                    decoration: InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
                       labelText: LunoraLocalization.text('Название продукта'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -456,21 +457,21 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          decoration: InputDecoration(
+                          decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
                             labelText: LunoraLocalization.text('Количество'),
                             border: OutlineInputBorder(),
-                          ),
+                          )),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: TextField(
                           controller: ingredient.unitController,
-                          decoration: InputDecoration(
+                          decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
                             labelText: LunoraLocalization.text('Единица'),
                             hintText: LunoraLocalization.text('г, мл, шт.'),
                             border: OutlineInputBorder(),
-                          ),
+                          )),
                         ),
                       ),
                     ],
@@ -478,10 +479,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: ingredient.notesController,
-                    decoration: InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
                       labelText: LunoraLocalization.text('Примечание'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                   ),
                 ],
               ),
