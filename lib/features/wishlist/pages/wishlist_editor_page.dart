@@ -248,12 +248,12 @@ class _WishlistEditorPageState extends State<WishlistEditorPage> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _titleController,
-              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                 labelText: LunoraLocalization.text('Название *'),
                 hintText: LunoraLocalization.text(
                   LunoraLocalization.text('Что хочется добавить в свою жизнь?', 'What would you like to add to your life?'),
                 ),
-              )),
+              ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
                   return LunoraLocalization.text('Введите название', 'Enter a name');
@@ -266,27 +266,27 @@ class _WishlistEditorPageState extends State<WishlistEditorPage> {
               controller: _descriptionController,
               minLines: 2,
               maxLines: 4,
-              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                 labelText: LunoraLocalization.text('Описание'),
-              )),
+              ),
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _categoryController,
-              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                 labelText: LunoraLocalization.text('Категория'),
                 hintText: LunoraLocalization.text(
                   LunoraLocalization.text('Например, Техника, Книги, Дом', 'For example, Tech, Books, Home'),
                 ),
-              )),
+              ),
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _tagsController,
-              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                 labelText: LunoraLocalization.text('Теги'),
                 hintText: LunoraLocalization.text('Через запятую'),
-              )),
+              ),
             ),
             const SizedBox(height: 28),
             _buildSectionTitle(LunoraLocalization.text('Стоимость и приоритет')),
@@ -300,9 +300,9 @@ class _WishlistEditorPageState extends State<WishlistEditorPage> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Цена'),
-                    )),
+                    ),
                     validator: (value) {
                       final text = value?.trim() ?? '';
                       if (text.isEmpty) return null;
@@ -321,10 +321,10 @@ class _WishlistEditorPageState extends State<WishlistEditorPage> {
                 Expanded(
                   child: TextFormField(
                     controller: _currencyController,
-                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Валюта'),
                       hintText: 'EUR',
-                    )),
+                    ),
                   ),
                 ),
               ],
@@ -332,9 +332,9 @@ class _WishlistEditorPageState extends State<WishlistEditorPage> {
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _priority,
-              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                 labelText: LunoraLocalization.text('Приоритет'),
-              )),
+              ),
               items: [
                 DropdownMenuItem(
                   value: 'high',
@@ -384,21 +384,21 @@ class _WishlistEditorPageState extends State<WishlistEditorPage> {
             TextFormField(
               controller: _sourceUrlController,
               keyboardType: TextInputType.url,
-              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                 labelText: LunoraLocalization.text(
                   LunoraLocalization.text('Ссылка на товар или источник', 'Product or source link'),
                 ),
                 hintText: 'https://...',
-              )),
+              ),
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _notesController,
               minLines: 3,
               maxLines: 6,
-              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
+              decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                 labelText: LunoraLocalization.text('Заметки'),
-              )),
+              ),
             ),
             const SizedBox(height: 32),
             Row(
