@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../core/localization/lunora_localization.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_empty_state.dart';
 import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import '../models/habit_entry.dart';
 import '../repositories/habit_repository.dart';
@@ -525,27 +526,20 @@ class _EmptyHabits extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(34),
-        child: Center(
-          child: Column(
-            children: [
-              Icon(Icons.spa_outlined, size: 44, color: colors.primary),
-              const SizedBox(height: 12),
-              Text(english ? 'A little habit can change a lot.' : 'Даже маленькая привычка может многое изменить.',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              Text(english ? 'Add your first habit to begin.' : 'Добавь первую привычку, чтобы начать.',
-                  style: TextStyle(color: colors.onSurfaceVariant)),
-              const SizedBox(height: 16),
-              FilledButton.icon(onPressed: onAdd, icon: const Icon(Icons.add),
-                  label: Text(english ? 'Create a habit' : 'Создать привычку')),
-            ],
-          ),
-        ),
+    return LunoraSectionEmptyState(
+      icon: Icons.spa_outlined,
+      title: english
+          ? 'A little habit can change a lot.'
+          : 'Даже маленькая привычка может многое изменить.',
+      description: english
+          ? 'Add your first habit to begin.'
+          : 'Добавь первую привычку, чтобы начать.',
+      action: FilledButton.icon(
+        onPressed: onAdd,
+        icon: const Icon(Icons.add),
+        label: Text(english ? 'Create a habit' : 'Создать привычку'),
       ),
+      padding: const EdgeInsets.all(34),
     );
   }
 }
