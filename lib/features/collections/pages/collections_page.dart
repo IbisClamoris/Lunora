@@ -8,6 +8,7 @@ import '../../../core/localization/lunora_localization.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_toolbar.dart';
 import '../../../shared/widgets/lunora_section_surface.dart';
 import '../../../shared/widgets/lunora_section_empty_state.dart';
 import '../../../shared/widgets/lunora_confirm_dialog.dart';
@@ -368,6 +369,9 @@ class _CollectionsPageState extends State<CollectionsPage> {
                   'Gather books, films, ideas and everything you want to revisit.',
                 ),
                 icon: Icons.collections_bookmark_outlined,
+              ),
+              const SizedBox(height: 12),
+              LunoraSectionToolbar(
                 actions: [
                   LunoraSectionAction(
                     onPressed: _createCollection,
@@ -376,7 +380,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
               if (_loading) const Center(child: Padding(
                 padding: EdgeInsets.all(40), child: CircularProgressIndicator()))
               else if (_error != null) Center(child: Text(_error!))
