@@ -952,6 +952,12 @@ class _PlannerPageState extends State<PlannerPage> {
         LunoraLocalization.text('Место для планов, маленьких шагов и больших задумок.', 'A space for plans, small steps, and big ideas.'),
       ),
       icon: Icons.event_note_outlined,
+    );
+  }
+
+  Widget _buildPlannerToolbar(bool compact) {
+    return LunoraSectionToolbar(
+      filters: [_buildViewSwitcher()],
       actions: [
         Tooltip(
           message: LunoraLocalization.text('Импортировать планер из Excel'),
@@ -973,12 +979,6 @@ class _PlannerPageState extends State<PlannerPage> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildPlannerToolbar(bool compact) {
-    return LunoraSectionToolbar(
-      filters: [_buildViewSwitcher()],
     );
   }
 
