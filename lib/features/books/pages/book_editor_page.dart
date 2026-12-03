@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_section_save_action.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../shared/widgets/lunora_section_field_decoration.dart';
@@ -300,11 +301,7 @@ class _BookEditorPageState extends State<BookEditorPage> {
       appBar: AppBar(
         title: Text(_isEditing ? LunoraLocalization.text('Редактирование книги') : LunoraLocalization.text('Новая книга')),
         actions: [
-          IconButton(
-            tooltip: LunoraLocalization.text('Сохранить'),
-            onPressed: _isSaving ? null : _save,
-            icon: const Icon(Icons.check),
-          ),
+          LunoraSectionSaveAction(onPressed: _save, isLoading: _isSaving),
         ],
       ),
       body: Form(
