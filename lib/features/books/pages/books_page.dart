@@ -252,6 +252,12 @@ class _BooksPageState extends State<BooksPage> {
                   filters: [_buildFilters()],
                   actions: [
                     LunoraSectionAction(
+                      label: LunoraLocalization.text('Добавить'),
+                      tooltip: LunoraLocalization.text('Добавить книгу'),
+                      icon: Icons.add_rounded,
+                      onPressed: () => _openEditor(),
+                    ),
+                    LunoraSectionAction(
                       label: LunoraLocalization.text('Найти в интернете'),
                       tooltip: LunoraLocalization.text('Найти книги в интернете'),
                       icon: Icons.travel_explore_rounded,
@@ -290,14 +296,6 @@ class _BooksPageState extends State<BooksPage> {
         LunoraLocalization.text('Твоя личная библиотека и история чтения', 'Your personal library and reading history'),
       ),
       icon: Icons.auto_stories_rounded,
-      actions: [
-        LunoraSectionAction(
-          label: LunoraLocalization.text('Добавить'),
-          tooltip: LunoraLocalization.text('Добавить книгу'),
-          icon: Icons.add_rounded,
-          onPressed: () => _openEditor(),
-        ),
-      ],
     );
   }
 
