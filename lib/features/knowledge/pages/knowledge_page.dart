@@ -1,3 +1,4 @@
+import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
@@ -122,33 +123,12 @@ class _KnowledgePageState extends State<KnowledgePage> {
   }
 
   Future<void> _deleteEntry(KnowledgeEntry entry) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) {
-        final palette = Theme.of(dialogContext).extension<LunoraPalette>()!;
-
-        return AlertDialog(
-          backgroundColor: palette.surface,
-          title: Text(
-            LunoraLocalization.text('Удалить запись?'),
-            style: TextStyle(color: palette.text),
-          ),
-          content: Text(
-            LunoraLocalization.text('Запись «${entry.title}» будет удалена.'),
-            style: TextStyle(color: palette.secondary),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(LunoraLocalization.text('Отмена')),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(LunoraLocalization.text('Удалить')),
-            ),
-          ],
-        );
-      },
+      title: LunoraLocalization.text('Удалить запись?'),
+      message: LunoraLocalization.text('Запись «${entry.title}» будет удалена.'),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
 
     if (confirmed != true) return;
