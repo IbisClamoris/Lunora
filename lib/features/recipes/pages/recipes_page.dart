@@ -12,6 +12,7 @@ import '../../collections/widgets/add_to_collection_button.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_search_field.dart';
+import '../../../shared/widgets/lunora_section_toolbar.dart';
 
 import 'recipe_web_search_page.dart';
 import '../models/recipe_entry.dart';
@@ -483,6 +484,14 @@ class _RecipesPageState extends State<RecipesPage> {
                         'A collection of dishes worth making again',
                       ),
                       icon: Icons.restaurant_menu_rounded,
+                    ),
+                    const SizedBox(height: 16),
+                    LunoraSectionToolbar(
+                      search: LunoraSectionSearchField(
+                        controller: _searchController,
+                        hintText: LunoraLocalization.text('Найти рецепт...'),
+                        onChanged: (_) => _loadRecipes(),
+                      ),
                       actions: [
                         LunoraSectionAction(
                           label: LunoraLocalization.text('Найти в интернете', 'Find online'),
@@ -497,24 +506,18 @@ class _RecipesPageState extends State<RecipesPage> {
                           onPressed: _openImport,
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 20),
-                    LunoraSectionSearchField(
-                      controller: _searchController,
-                      hintText: LunoraLocalization.text('Найти рецепт...'),
-                      onChanged: (_) => _loadRecipes(),
-                    ),
-                    const SizedBox(height: 16),
-                    _buildCategorySelector(),
-                    const SizedBox(height: 12),
-                    FilterChip(
-                      label: Text(LunoraLocalization.text('Только избранное')),
-                      selected: _favoritesOnly,
-                      avatar: const Icon(Icons.favorite_border, size: 18),
-                      onSelected: (value) {
-                        setState(() => _favoritesOnly = value);
-                        _loadRecipes();
-                      },
+                      filters: [
+                        _buildCategorySelector(),
+                        FilterChip(
+                          label: Text(LunoraLocalization.text('Только избранное')),
+                          selected: _favoritesOnly,
+                          avatar: const Icon(Icons.favorite_border, size: 18),
+                          onSelected: (value) {
+                            setState(() => _favoritesOnly = value);
+                            _loadRecipes();
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),
