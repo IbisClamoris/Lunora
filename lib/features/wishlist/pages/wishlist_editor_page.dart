@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_section_save_action.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
@@ -236,6 +237,10 @@ class _WishlistEditorPageState extends State<WishlistEditorPage> {
       appBar: AppBar(
         title: Text(_isEditing ? LunoraLocalization.text('Редактировать желание') : LunoraLocalization.text('Новое желание')),
         backgroundColor: palette.background,
+        actions: [
+          LunoraSectionSaveAction(onPressed: _save, isLoading: _saving),
+          const SizedBox(width: 8),
+        ],
       ),
       body: Form(
         key: _formKey,
