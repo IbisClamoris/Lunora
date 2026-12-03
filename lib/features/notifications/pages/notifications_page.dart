@@ -889,18 +889,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     children: [
                       _buildHeader(context, palette, compact),
                       SizedBox(height: compact ? 14 : 18),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(child: _buildFilters(palette)),
-                          const SizedBox(width: 12),
-                          Flexible(
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: _buildActions(palette),
-                            ),
-                          ),
-                        ],
+                      LunoraSectionToolbar(
+                        filters: [_buildFilters(palette)],
+                        actions: [_buildActions(palette)],
                       ),
                       const SizedBox(height: 10),
                       if (_isLoading)

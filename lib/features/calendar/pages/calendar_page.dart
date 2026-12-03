@@ -572,7 +572,21 @@ class _CalendarPageState extends State<CalendarPage> {
                               height: 20,
                             ),
                             const SizedBox(height: 12),
-                            _buildFilters(),
+                            LunoraSectionToolbar(
+                              filters: [_buildFilters()],
+                              actions: [
+                                OutlinedButton.icon(
+                                  onPressed: _goToToday,
+                                  icon: const Icon(Icons.today_outlined),
+                                  label: Text(LunoraLocalization.text('Сегодня')),
+                                ),
+                                IconButton(
+                                  tooltip: LunoraLocalization.text('Обновить'),
+                                  onPressed: _loadData,
+                                  icon: const Icon(Icons.refresh),
+                                ),
+                              ],
+                            ),
                             const SizedBox(height: 14),
                             if (wide)
                               Row(
@@ -627,20 +641,10 @@ class _CalendarPageState extends State<CalendarPage> {
       subtitle: LunoraLocalization.text('Все планы и события в одном месте'),
       icon: Icons.calendar_month_outlined,
       actions: [
-        OutlinedButton.icon(
-          onPressed: _goToToday,
-          icon: const Icon(Icons.today_outlined),
-          label: Text(LunoraLocalization.text('Сегодня')),
-        ),
         FilledButton.icon(
           onPressed: () => _openTaskEditor(),
           icon: const Icon(Icons.add),
           label: Text(LunoraLocalization.text('Задача')),
-        ),
-        IconButton(
-          tooltip: LunoraLocalization.text('Обновить'),
-          onPressed: _loadData,
-          icon: const Icon(Icons.refresh),
         ),
       ],
     );
