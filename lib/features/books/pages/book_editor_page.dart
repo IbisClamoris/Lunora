@@ -381,7 +381,7 @@ class _BookEditorPageState extends State<BookEditorPage> {
                     decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Статус'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                     items: [
                       DropdownMenuItem(
                         value: 'planned',
@@ -463,7 +463,7 @@ class _BookEditorPageState extends State<BookEditorPage> {
                     decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Оценка'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                     items: [
                       DropdownMenuItem<double?>(
                         value: null,
@@ -619,7 +619,7 @@ class _BookEditorPageState extends State<BookEditorPage> {
         hintText: hint,
         border: const OutlineInputBorder(),
         alignLabelWithHint: maxLines > 1,
-      ),
+      )),
       validator: required
           ? (value) {
               if (value == null || value.trim().isEmpty) {
