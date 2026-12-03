@@ -423,13 +423,6 @@ class _DiaryPageState extends State<DiaryPage> {
                   LunoraLocalization.text('Мысли, события, чувства и важные моменты.', 'Thoughts, events, feelings, and important moments.'),
                 ),
                 icon: Icons.menu_book_rounded,
-                actions: [
-                  FilledButton.icon(
-                    onPressed: () => _openEditor(),
-                    icon: const Icon(Icons.add),
-                    label: Text(LunoraLocalization.text('Новая запись')),
-                  ),
-                ],
               ),
               const SizedBox(height: 8),
               const LunoraBotanicalDivider(variant: 4, height: 34),
@@ -476,6 +469,11 @@ class _DiaryPageState extends State<DiaryPage> {
                   _buildMoodFilter(palette),
                 ],
                 actions: [
+                  FilledButton.icon(
+                    onPressed: () => _openEditor(),
+                    icon: const Icon(Icons.add),
+                    label: Text(LunoraLocalization.text('Новая запись')),
+                  ),
                   OutlinedButton.icon(
                     onPressed: _importDiary,
                     icon: const Icon(Icons.file_upload_outlined),
