@@ -51,9 +51,10 @@ class _LunoraAndroidHomeState extends State<LunoraAndroidHome> {
       final last = preferences.getInt(key) ?? 0;
       final now = DateTime.now().millisecondsSinceEpoch;
       if (now - last < const Duration(hours: 12).inMilliseconds) return;
-      await preferences.setInt(key, now);
-
       final update = await AndroidUpdateService.instance.checkForUpdate();
+      // Persist only after a successful GitHub response. A network error must
+      // not suppress the next automatic check for another 12 hours.
+      await preferences.setInt(key, DateTime.now().millisecondsSinceEpoch);
       if (!mounted || update == null) return;
       final install = await showDialog<bool>(
         context: context,
