@@ -108,7 +108,13 @@ abstract final class LunoraLocalization {
       return true;
     }
     if (_prefixes.keys.any(russian.startsWith)) return true;
-    if (RegExp(r'^\\d+ пунктов ожидают покупки passed English copy directly to text(). Keep those
+    if (RegExp(r'^\\d+ пунктов ожидают покупки$').hasMatch(russian)) return true;
+    if (RegExp(r'^\\d+ активных обязательств$').hasMatch(russian)) return true;
+    if (RegExp(r'^\\d+ фотограф(?:ия|ии|ий)$').hasMatch(russian)) return true;
+    return false;
+  }
+
+  // Some older screens passed English copy directly to text(). Keep those
   // screens bilingual while they are migrated to Russian source keys.
   static const Map<String, String> _englishToRussian = {
     'Financial overview': 'Финансовая сводка',
