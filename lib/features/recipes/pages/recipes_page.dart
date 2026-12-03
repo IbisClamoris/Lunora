@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_search_field.dart';
 
 import 'recipe_web_search_page.dart';
 import '../models/recipe_entry.dart';
@@ -498,23 +499,10 @@ class _RecipesPageState extends State<RecipesPage> {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    TextField(
+                    LunoraSectionSearchField(
                       controller: _searchController,
+                      hintText: LunoraLocalization.text('Найти рецепт...'),
                       onChanged: (_) => _loadRecipes(),
-                      decoration: InputDecoration(
-                        hintText: LunoraLocalization.text('Найти рецепт...'),
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _loadRecipes();
-                                },
-                                icon: const Icon(Icons.close),
-                              )
-                            : null,
-                        border: const OutlineInputBorder(),
-                      ),
                     ),
                     const SizedBox(height: 16),
                     _buildCategorySelector(),
