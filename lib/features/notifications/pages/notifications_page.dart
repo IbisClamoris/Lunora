@@ -408,13 +408,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
       title: LunoraLocalization.text('Уведомления'),
       subtitle: unreadDescription,
       icon: Icons.mark_email_unread_outlined,
-      actions: [
-        IconButton(
-          tooltip: LunoraLocalization.text('Обновить'),
-          onPressed: _isLoading ? null : _loadNotifications,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-      ],
     );
   }
 
@@ -892,7 +885,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       SizedBox(height: compact ? 14 : 18),
                       LunoraSectionToolbar(
                         filters: [_buildFilters(palette)],
-                        actions: [_buildActions(palette)],
+                        actions: [
+                          _buildActions(palette),
+                          IconButton(
+                            tooltip: LunoraLocalization.text('Обновить'),
+                            onPressed: _isLoading ? null : _loadNotifications,
+                            icon: const Icon(Icons.refresh_rounded),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 10),
                       if (_isLoading)
