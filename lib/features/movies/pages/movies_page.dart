@@ -9,6 +9,7 @@ import '../../../core/settings/settings_service.dart';
 import '../../../core/theme/lunora_theme_assets.dart';
 
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
 
 import '../models/movie_entry.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
@@ -274,10 +275,10 @@ class _MoviesPageState extends State<MoviesPage> {
       ),
       icon: Icons.movie_filter_rounded,
       actions: [
-        OutlinedButton.icon(
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Найти в интернете'),
+          icon: Icons.travel_explore_rounded,
           onPressed: _openExternalSearch,
-          icon: const Icon(Icons.travel_explore_rounded, size: 18),
-          label: Text(LunoraLocalization.text('Найти в интернете')),
         ),
       ],
     );
