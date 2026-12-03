@@ -6,6 +6,8 @@ import '../../movies/repositories/movie_repository.dart';
 
 import '../../../core/localization/lunora_localization.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_header.dart';
 import '../models/collection_entry.dart';
 import '../repositories/collection_repository.dart';
 
@@ -362,19 +364,21 @@ class _CollectionsPageState extends State<CollectionsPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1180),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(LunoraLocalization.text('Личные коллекции', 'Personal collections'),
-                    style: TextStyle(color: palette.text, fontSize: 26, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 5),
-                  Text(LunoraLocalization.text(
-                    'Собирай книги, фильмы, идеи и всё, к чему хочется вернуться.',
-                    'Gather books, films, ideas and everything you want to revisit.',
-                  ), style: TextStyle(color: palette.secondary)),
-                ])),
-                FilledButton.icon(onPressed: _createCollection,
-                  icon: const Icon(Icons.add), label: Text(LunoraLocalization.text('Создать', 'Create'))),
-              ]),
+              LunoraSectionHeader(
+                title: LunoraLocalization.text('Личные коллекции', 'Personal collections'),
+                subtitle: LunoraLocalization.text(
+                  'Собирай книги, фильмы, идеи и всё, к чему хочется вернуться.',
+                  'Gather books, films, ideas and everything you want to revisit.',
+                ),
+                icon: Icons.collections_bookmark_outlined,
+                actions: [
+                  LunoraSectionAction(
+                    onPressed: _createCollection,
+                    icon: Icons.add,
+                    label: LunoraLocalization.text('Создать', 'Create'),
+                  ),
+                ],
+              ),
               const SizedBox(height: 22),
               if (_loading) const Center(child: Padding(
                 padding: EdgeInsets.all(40), child: CircularProgressIndicator()))
