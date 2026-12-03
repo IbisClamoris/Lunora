@@ -237,10 +237,6 @@ class _WishlistEditorPageState extends State<WishlistEditorPage> {
       appBar: AppBar(
         title: Text(_isEditing ? LunoraLocalization.text('Редактировать желание') : LunoraLocalization.text('Новое желание')),
         backgroundColor: palette.background,
-        actions: [
-          LunoraSectionSaveAction(onPressed: _save, isLoading: _saving),
-          const SizedBox(width: 8),
-        ],
       ),
       body: Form(
         key: _formKey,
@@ -418,17 +414,7 @@ class _WishlistEditorPageState extends State<WishlistEditorPage> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton.icon(
-                    onPressed: _saving ? null : _save,
-                    icon: _saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(_saving ? LunoraLocalization.text('Сохранение...') : LunoraLocalization.text('Сохранить')),
-                  ),
+                  child: LunoraSectionSaveAction(onPressed: _save, isLoading: _saving, filled: true),
                 ),
               ],
             ),
