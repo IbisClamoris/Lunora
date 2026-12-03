@@ -205,6 +205,11 @@ class _MoviesPageState extends State<MoviesPage> {
                       filters: [_buildFilters()],
                       actions: [
                         LunoraSectionAction(
+                          label: LunoraLocalization.text('Добавить'),
+                          icon: Icons.add_rounded,
+                          onPressed: () => _openEditor(),
+                        ),
+                        LunoraSectionAction(
                           label: LunoraLocalization.text('Найти в интернете'),
                           icon: Icons.travel_explore_rounded,
                           onPressed: _openExternalSearch,
@@ -284,13 +289,6 @@ class _MoviesPageState extends State<MoviesPage> {
         LunoraLocalization.text('Фильмы, сериалы и истории, к которым хочется возвращаться.', 'Movies, series, and stories worth returning to.'),
       ),
       icon: Icons.movie_filter_rounded,
-      actions: [
-        LunoraSectionAction(
-          label: LunoraLocalization.text('Добавить'),
-          icon: Icons.add_rounded,
-          onPressed: () => _openEditor(),
-        ),
-      ],
     );
   }
 
