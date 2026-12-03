@@ -1,6 +1,7 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/lunora_section_field_decoration.dart';
 import '../models/knowledge_entry.dart';
 import '../repositories/knowledge_repository.dart';
 
@@ -123,7 +124,7 @@ class _KnowledgeEditorPageState extends State<KnowledgeEditorPage> {
   InputDecoration _decoration(String hint, {Widget? prefixIcon}) {
     final colors = Theme.of(context).colorScheme;
 
-    return InputDecoration(
+    return LunoraSectionFieldDecoration.apply(context, InputDecoration(InputDecoration(
       hintText: hint,
       prefixIcon: prefixIcon,
       filled: true,
@@ -141,7 +142,7 @@ class _KnowledgeEditorPageState extends State<KnowledgeEditorPage> {
         borderSide: BorderSide(color: colors.primary, width: 1.5),
       ),
       contentPadding: const EdgeInsets.all(15),
-    );
+    ));
   }
 
   @override
