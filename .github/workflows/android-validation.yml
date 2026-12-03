@@ -269,7 +269,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release --target-platform android-arm64 --target lib/main_android.dart --build-number "$GITHUB_RUN_NUMBER"
+        run: flutter build apk --release --target-platform android-arm64 --target lib/main_android.dart --build-number "$((1000 + GITHUB_RUN_NUMBER))"
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
