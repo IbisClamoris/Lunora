@@ -1,4 +1,5 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/shared/widgets/lunora_confirm_dialog.dart';
 
 import 'dart:convert';
 import 'dart:io';
@@ -194,26 +195,12 @@ class _DiaryPageState extends State<DiaryPage> {
   }
 
   Future<void> _deleteEntry(DiaryEntry entry) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(LunoraLocalization.text('Удалить запись?')),
-        content: Text(
-          LunoraLocalization.text(
-            LunoraLocalization.text('Эта запись будет удалена без возможности восстановления.', 'This entry will be permanently deleted.'),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(LunoraLocalization.text('Отмена')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(LunoraLocalization.text('Удалить')),
-          ),
-        ],
-      ),
+      title: LunoraLocalization.text('Удалить запись?'),
+      message: LunoraLocalization.text('Эта запись будет удалена без возможности восстановления.', 'This entry will be permanently deleted.'),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
 
     if (confirmed != true || !mounted) return;
