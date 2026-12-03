@@ -9,6 +9,8 @@ import '../../../core/theme/lunora_theme_assets.dart';
 import '../../../core/localization/lunora_localization.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
+import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
 
 import 'recipe_web_search_page.dart';
 import '../models/recipe_entry.dart';
@@ -473,30 +475,27 @@ class _RecipesPageState extends State<RecipesPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            LunoraLocalization.text('Моя книга рецептов', 'My recipe book'),
-                            style: Theme.of(context).textTheme.headlineMedium,
-                          ),
-                        ),
-                        IconButton(
+                    LunoraSectionHeader(
+                      title: LunoraLocalization.text('Моя книга рецептов', 'My recipe book'),
+                      subtitle: LunoraLocalization.text(
+                        'Коллекция блюд, которые хочется готовить снова',
+                        'A collection of dishes worth making again',
+                      ),
+                      icon: Icons.restaurant_menu_rounded,
+                      actions: [
+                        LunoraSectionAction(
+                          label: LunoraLocalization.text('Найти в интернете', 'Find online'),
                           tooltip: LunoraLocalization.text('Найти рецепты в интернете', 'Find recipes online'),
+                          icon: Icons.travel_explore_rounded,
                           onPressed: _openExternalSearch,
-                          icon: const Icon(Icons.travel_explore_rounded),
                         ),
-                        IconButton(
+                        LunoraSectionAction(
+                          label: LunoraLocalization.text('Импорт'),
                           tooltip: LunoraLocalization.text('Импортировать из Excel', 'Import from Excel'),
+                          icon: Icons.file_upload_outlined,
                           onPressed: _openImport,
-                          icon: const Icon(Icons.file_upload_outlined),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      LunoraLocalization.text('Коллекция блюд, которые хочется готовить снова', 'A collection of dishes worth making again'),
-                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 20),
                     TextField(
