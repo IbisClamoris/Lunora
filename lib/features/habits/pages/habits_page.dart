@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/localization/lunora_localization.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_header.dart';
 import '../models/habit_entry.dart';
 import '../repositories/habit_repository.dart';
 
@@ -246,26 +248,17 @@ class _HabitsPageState extends State<HabitsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_english ? 'Your habits' : 'Твои привычки',
-                                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-                              const SizedBox(height: 5),
-                              Text(_english
-                                  ? 'Small steps, repeated with care.'
-                                  : 'Маленькие шаги, которые складываются в большие перемены.',
-                                  style: TextStyle(color: colors.onSurfaceVariant)),
-                            ],
-                          ),
-                        ),
-                        FilledButton.icon(
+                    LunoraSectionHeader(
+                      title: _english ? 'Your habits' : 'Твои привычки',
+                      subtitle: _english
+                          ? 'Small steps, repeated with care.'
+                          : 'Маленькие шаги, которые складываются в большие перемены.',
+                      icon: Icons.check_circle_outline_rounded,
+                      actions: [
+                        LunoraSectionAction(
                           onPressed: () => _editHabit(),
-                          icon: const Icon(Icons.add),
-                          label: Text(_english ? 'Add habit' : 'Добавить'),
+                          icon: Icons.add,
+                          label: _english ? 'Add habit' : 'Добавить',
                         ),
                       ],
                     ),
