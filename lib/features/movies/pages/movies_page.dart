@@ -11,6 +11,7 @@ import '../../../core/theme/lunora_theme_assets.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_search_field.dart';
+import '../../../shared/widgets/lunora_section_filters.dart';
 
 import '../models/movie_entry.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
@@ -202,7 +203,7 @@ class _MoviesPageState extends State<MoviesPage> {
 
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
-                  sliver: SliverToBoxAdapter(child: _buildFilters(colors)),
+                  sliver: SliverToBoxAdapter(child: _buildFilters()),
                 ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 20)),
@@ -396,8 +397,8 @@ class _MoviesPageState extends State<MoviesPage> {
     );
   }
 
-  Widget _buildFilters(ColorScheme colors) {
-    final filters = <(String, String)>[
+  Widget _buildFilters() {
+    const filters = <(String, String)>[
       ('all', 'Всё'),
       ('movies', 'Фильмы'),
       ('series', 'Сериалы'),
@@ -407,36 +408,12 @@ class _MoviesPageState extends State<MoviesPage> {
       ('on_hold', 'Отложено'),
       ('dropped', 'Брошено'),
     ];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: filters.map((filter) {
-          final selected = _selectedFilter == filter.$1;
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: Text(LunoraLocalization.text(filter.$2)),
-              selected: selected,
-              onSelected: (_) {
-                setState(() => _selectedFilter = filter.$1);
-              },
-              selectedColor: colors.primaryContainer,
-              backgroundColor: colors.surfaceContainerLow,
-              side: BorderSide(
-                color: selected ? colors.primary : colors.outlineVariant,
-              ),
-              labelStyle: TextStyle(
-                color: selected
-                    ? colors.onPrimaryContainer
-                    : colors.onSurfaceVariant,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          );
-        }).toList(),
-      ),
+    return LunoraSectionFilters(
+      items: filters
+          .map((item) => (item.$1, LunoraLocalization.text(item.$2)))
+          .toList(),
+      selected: _selectedFilter,
+      onSelected: (value) => setState(() => _selectedFilter = value),
     );
   }
 
