@@ -103,34 +103,6 @@ abstract final class LunoraLocalization {
     return russian;
   }
 
-  static bool hasEnglishTranslation(String russian) {
-    if (_catalog.containsKey(russian) || _catalog.containsKey(russian.trim())) {
-      return true;
-    }
-    if (_prefixes.keys.any(russian.startsWith)) return true;
-    if (RegExp(r'^\\d+ пунктов ожидают покупки$').hasMatch(russian) ||
-        RegExp(r'^\\d+ активных обязательств$').hasMatch(russian) ||
-        RegExp(r'^\\d+ фотограф(?:ия|ии|ий)$').hasMatch(russian)) {
-      return true;
-    }
-    return (russian.startsWith('Задача «') &&
-            russian.endsWith('» наступит через 15 минут.')) ||
-        (russian.startsWith('Занятие «') &&
-            russian.endsWith('» начнётся через 15 минут.')) ||
-        (russian.startsWith('Срок выполнения «') &&
-            russian.endsWith('» наступит через 15 минут.')) ||
-        (russian.startsWith('«') &&
-            (russian.endsWith('» будет удалён из твоей коллекции.') ||
-                russian.endsWith('» будет удалён из списка.') ||
-                russian.endsWith('» будет удалена.'))) ||
-        (russian.startsWith('Книга «') &&
-            russian.endsWith('» будет удалена из библиотеки.')) ||
-        (russian.startsWith('Рецепт «') &&
-            russian.endsWith('» будет удалён вместе со списком ингредиентов.')) ||
-        (russian.startsWith('Сезон ') && russian.contains(', серия ')) ||
-        (russian.startsWith('Запись «') && russian.contains('» будет удалена'));
-  }
-
   // Some older screens passed English copy directly to text(). Keep those
   // screens bilingual while they are migrated to Russian source keys.
   static const Map<String, String> _englishToRussian = {
