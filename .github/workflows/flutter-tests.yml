@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - release/1.0.12-cross-platform
+      - ui/unified-cross-platform-sections
     tags:
       - "v*"
   pull_request:
@@ -461,7 +462,7 @@ jobs:
 
   publish-test-prerelease:
     name: Publish test prerelease for installation checks
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_test_prerelease
+    if: (github.event_name == 'workflow_dispatch' && inputs.publish_test_prerelease) || (github.event_name == 'push' && github.ref == 'refs/heads/ui/unified-cross-platform-sections')
     needs: [test-build, android-smoke-build]
     runs-on: ubuntu-latest
     permissions:
