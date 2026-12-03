@@ -8,6 +8,7 @@ import '../../../core/localization/lunora_localization.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_surface.dart';
 import '../models/collection_entry.dart';
 import '../repositories/collection_repository.dart';
 
@@ -453,10 +454,11 @@ class _CollectionsPageState extends State<CollectionsPage> {
 
   Widget _detailPanel(LunoraPalette palette) {
     final entry = _selected!;
-    return Container(
+    return LunoraSectionSurface(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: palette.surface, borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.border)),
+      radius: 18,
+      backgroundColor: palette.surface,
+      borderColor: palette.border,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(entry.name, style: TextStyle(color: palette.text, fontSize: 20, fontWeight: FontWeight.w700))),
@@ -497,10 +499,11 @@ class _CollectionsPageState extends State<CollectionsPage> {
     ]),
   );
 
-  Widget _selectHint(LunoraPalette palette) => Container(
+  Widget _selectHint(LunoraPalette palette) => LunoraSectionSurface(
     padding: const EdgeInsets.all(32),
-    decoration: BoxDecoration(color: palette.surface, borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: palette.border)),
+    radius: 18,
+    backgroundColor: palette.surface,
+    borderColor: palette.border,
     child: Center(child: Text(LunoraLocalization.text(
       'Выбери коллекцию, чтобы посмотреть её содержимое.',
       'Select a collection to view its contents.',
