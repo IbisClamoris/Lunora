@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_section_save_action.dart';
 
 import '../../../core/localization/lunora_localization.dart';
 
@@ -545,11 +546,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
       appBar: AppBar(
         title: Text(_isEditing ? LunoraLocalization.text('Редактирование рецепта') : LunoraLocalization.text('Новый рецепт')),
         actions: [
-          IconButton(
-            tooltip: LunoraLocalization.text('Сохранить'),
-            onPressed: _isSaving || _isLoading ? null : _saveRecipe,
-            icon: const Icon(Icons.check),
-          ),
+          LunoraSectionSaveAction(onPressed: _saveRecipe, isLoading: _isSaving || _isLoading),
         ],
       ),
       body: _isLoading
