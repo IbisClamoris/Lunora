@@ -414,7 +414,7 @@ class _WishlistEditorPageState extends State<WishlistEditorPage> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: LunoraSectionSaveAction(onPressed: _save, isLoading: _saving, filled: true),
+                  child: LunoraSectionSaveAction(onPressed: _save, isLoading: _saving, filled: true, label: _saving ? LunoraLocalization.text('Сохранение...') : LunoraLocalization.text('Сохранить')),
                 ),
               ],
             ),
