@@ -1,5 +1,6 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_section_save_action.dart';
 
 import '../../../shared/widgets/lunora_section_field_decoration.dart';
 import '../models/knowledge_entry.dart';
@@ -153,17 +154,7 @@ class _KnowledgeEditorPageState extends State<KnowledgeEditorPage> {
       appBar: AppBar(
         title: Text(_isEditing ? LunoraLocalization.text('Редактирование записи') : LunoraLocalization.text('Новая запись')),
         actions: [
-          TextButton.icon(
-            onPressed: _isSaving ? null : _saveEntry,
-            icon: _isSaving
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.check),
-            label: Text(LunoraLocalization.text('Сохранить')),
-          ),
+          LunoraSectionSaveAction(onPressed: _saveEntry, isLoading: _isSaving),
           const SizedBox(width: 8),
         ],
       ),
