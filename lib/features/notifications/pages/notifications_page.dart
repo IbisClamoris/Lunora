@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
+import 'package:lunora/shared/widgets/lunora_section_toolbar.dart';
 
 import 'package:lunora/features/notifications/models/notification_item.dart';
 import 'package:lunora/features/notifications/services/notification_service.dart';
@@ -407,13 +408,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
       title: LunoraLocalization.text('Уведомления'),
       subtitle: unreadDescription,
       icon: Icons.mark_email_unread_outlined,
-      actions: [
-        IconButton(
-          tooltip: LunoraLocalization.text('Обновить'),
-          onPressed: _isLoading ? null : _loadNotifications,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-      ],
     );
   }
 
@@ -889,16 +883,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     children: [
                       _buildHeader(context, palette, compact),
                       SizedBox(height: compact ? 14 : 18),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(child: _buildFilters(palette)),
-                          const SizedBox(width: 12),
-                          Flexible(
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: _buildActions(palette),
-                            ),
+                      LunoraSectionToolbar(
+                        filters: [_buildFilters(palette)],
+                        actions: [
+                          _buildActions(palette),
+                          IconButton(
+                            tooltip: LunoraLocalization.text('Обновить'),
+                            onPressed: _isLoading ? null : _loadNotifications,
+                            icon: const Icon(Icons.refresh_rounded),
                           ),
                         ],
                       ),

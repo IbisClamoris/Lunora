@@ -1,3 +1,4 @@
+import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 
 import 'dart:io';
@@ -326,28 +327,12 @@ class _WishlistDetailsPageState extends State<WishlistDetailsPage> {
   }
 
   Future<void> _deleteEntry() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(LunoraLocalization.text('Удалить желание?')),
-          content: Text(
-            LunoraLocalization.text(
-              LunoraLocalization.text('Запись будет удалена из Вишлиста. Это действие нельзя отменить.', 'This entry will be removed from your wishlist. This action cannot be undone.'),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(LunoraLocalization.text('Отмена')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(LunoraLocalization.text('Удалить')),
-            ),
-          ],
-        );
-      },
+      title: LunoraLocalization.text('Удалить желание?'),
+      message: LunoraLocalization.text('Запись будет удалена из Вишлиста. Это действие нельзя отменить.', 'This entry will be removed from your wishlist. This action cannot be undone.'),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
 
     if (confirmed != true || !mounted) return;

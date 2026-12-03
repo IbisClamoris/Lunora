@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:lunora/core/theme/lunora_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
+import 'package:lunora/shared/widgets/lunora_section_toolbar.dart';
 
 import 'package:lunora/features/planner/models/planner_goal.dart';
 import 'package:lunora/features/planner/repositories/planner_repository.dart';
@@ -951,6 +952,12 @@ class _PlannerPageState extends State<PlannerPage> {
         LunoraLocalization.text('Место для планов, маленьких шагов и больших задумок.', 'A space for plans, small steps, and big ideas.'),
       ),
       icon: Icons.event_note_outlined,
+    );
+  }
+
+  Widget _buildPlannerToolbar(bool compact) {
+    return LunoraSectionToolbar(
+      filters: [_buildViewSwitcher()],
       actions: [
         Tooltip(
           message: LunoraLocalization.text('Импортировать планер из Excel'),
@@ -973,10 +980,6 @@ class _PlannerPageState extends State<PlannerPage> {
         ),
       ],
     );
-  }
-
-  Widget _buildPlannerToolbar(bool compact) {
-    return _buildViewSwitcher();
   }
 
   Widget _buildPaperSection({

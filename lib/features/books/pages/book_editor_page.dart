@@ -4,8 +4,10 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_section_save_action.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../shared/widgets/lunora_section_field_decoration.dart';
 import '../../../core/storage/storage_service.dart';
 import '../models/book_entry.dart';
 import '../repositories/book_repository.dart';
@@ -299,11 +301,7 @@ class _BookEditorPageState extends State<BookEditorPage> {
       appBar: AppBar(
         title: Text(_isEditing ? LunoraLocalization.text('Редактирование книги') : LunoraLocalization.text('Новая книга')),
         actions: [
-          IconButton(
-            tooltip: LunoraLocalization.text('Сохранить'),
-            onPressed: _isSaving ? null : _save,
-            icon: const Icon(Icons.check),
-          ),
+          LunoraSectionSaveAction(onPressed: _save, isLoading: _isSaving),
         ],
       ),
       body: Form(
@@ -377,10 +375,10 @@ class _BookEditorPageState extends State<BookEditorPage> {
 
                   DropdownButtonFormField<String>(
                     initialValue: _status,
-                    decoration: InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Статус'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                     items: [
                       DropdownMenuItem(
                         value: 'planned',
@@ -459,10 +457,10 @@ class _BookEditorPageState extends State<BookEditorPage> {
 
                   DropdownButtonFormField<double?>(
                     initialValue: _rating,
-                    decoration: InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Оценка'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                     items: [
                       DropdownMenuItem<double?>(
                         value: null,
@@ -613,12 +611,12 @@ class _BookEditorPageState extends State<BookEditorPage> {
       controller: controller,
       maxLines: maxLines,
       keyboardType: keyboardType,
-      decoration: InputDecoration(
+      decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
         labelText: label,
         hintText: hint,
         border: const OutlineInputBorder(),
         alignLabelWithHint: maxLines > 1,
-      ),
+      )),
       validator: required
           ? (value) {
               if (value == null || value.trim().isEmpty) {

@@ -6,6 +6,12 @@ import '../../movies/repositories/movie_repository.dart';
 
 import '../../../core/localization/lunora_localization.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_toolbar.dart';
+import '../../../shared/widgets/lunora_section_surface.dart';
+import '../../../shared/widgets/lunora_section_empty_state.dart';
+import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import '../models/collection_entry.dart';
 import '../repositories/collection_repository.dart';
 
@@ -234,23 +240,17 @@ class _CollectionsPageState extends State<CollectionsPage> {
   }
 
   Future<void> _deleteCollection(CollectionEntry entry) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(LunoraLocalization.text('Удалить коллекцию?', 'Delete collection?')),
-        content: Text(LunoraLocalization.text(
-          'Коллекция «${entry.name}» и её список будут удалены. Исходные записи останутся.',
-          '“${entry.name}” and its collection list will be deleted. Original records will remain.',
-        )),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(LunoraLocalization.text('Отмена', 'Cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(LunoraLocalization.text('Удалить', 'Delete'))),
-        ],
+      title: LunoraLocalization.text('Удалить коллекцию?', 'Delete collection?'),
+      message: LunoraLocalization.text(
+        'Коллекция «${entry.name}» и её список будут удалены. Исходные записи останутся.',
+        '“${entry.name}” and its collection list will be deleted. Original records will remain.',
       ),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await _repository.delete(entry.id);
     await _load();
   }
@@ -362,20 +362,25 @@ class _CollectionsPageState extends State<CollectionsPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1180),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(LunoraLocalization.text('Личные коллекции', 'Personal collections'),
-                    style: TextStyle(color: palette.text, fontSize: 26, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 5),
-                  Text(LunoraLocalization.text(
-                    'Собирай книги, фильмы, идеи и всё, к чему хочется вернуться.',
-                    'Gather books, films, ideas and everything you want to revisit.',
-                  ), style: TextStyle(color: palette.secondary)),
-                ])),
-                FilledButton.icon(onPressed: _createCollection,
-                  icon: const Icon(Icons.add), label: Text(LunoraLocalization.text('Создать', 'Create'))),
-              ]),
-              const SizedBox(height: 22),
+              LunoraSectionHeader(
+                title: LunoraLocalization.text('Личные коллекции', 'Personal collections'),
+                subtitle: LunoraLocalization.text(
+                  'Собирай книги, фильмы, идеи и всё, к чему хочется вернуться.',
+                  'Gather books, films, ideas and everything you want to revisit.',
+                ),
+                icon: Icons.collections_bookmark_outlined,
+              ),
+              const SizedBox(height: 12),
+              LunoraSectionToolbar(
+                actions: [
+                  LunoraSectionAction(
+                    onPressed: _createCollection,
+                    icon: Icons.add,
+                    label: LunoraLocalization.text('Создать', 'Create'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
               if (_loading) const Center(child: Padding(
                 padding: EdgeInsets.all(40), child: CircularProgressIndicator()))
               else if (_error != null) Center(child: Text(_error!))
@@ -449,10 +454,11 @@ class _CollectionsPageState extends State<CollectionsPage> {
 
   Widget _detailPanel(LunoraPalette palette) {
     final entry = _selected!;
-    return Container(
+    return LunoraSectionSurface(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: palette.surface, borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.border)),
+      radius: 18,
+      backgroundColor: palette.surface,
+      borderColor: palette.border,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(entry.name, style: TextStyle(color: palette.text, fontSize: 20, fontWeight: FontWeight.w700))),
@@ -474,29 +480,25 @@ class _CollectionsPageState extends State<CollectionsPage> {
     );
   }
 
-  Widget _emptyState(LunoraPalette palette) => Container(
-    width: double.infinity, padding: const EdgeInsets.all(42),
-    decoration: BoxDecoration(color: palette.surface, borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: palette.border)),
-    child: Column(children: [
-      Icon(Icons.collections_bookmark_outlined, size: 42, color: palette.accent),
-      const SizedBox(height: 14),
-      Text(LunoraLocalization.text('Твои коллекции начинаются здесь', 'Your collections start here'),
-        style: TextStyle(color: palette.text, fontWeight: FontWeight.w700, fontSize: 18)),
-      const SizedBox(height: 8),
-      Text(LunoraLocalization.text('Создай подборку для книг, фильмов, рецептов или идей.',
-        'Create a collection for books, films, recipes or ideas.'),
-        textAlign: TextAlign.center, style: TextStyle(color: palette.secondary)),
-      const SizedBox(height: 18),
-      FilledButton.icon(onPressed: _createCollection, icon: const Icon(Icons.add),
-        label: Text(LunoraLocalization.text('Создать коллекцию', 'Create collection'))),
-    ]),
+  Widget _emptyState(LunoraPalette palette) => LunoraSectionEmptyState(
+    icon: Icons.collections_bookmark_outlined,
+    title: LunoraLocalization.text('Твои коллекции начинаются здесь', 'Your collections start here'),
+    description: LunoraLocalization.text(
+      'Создай подборку для книг, фильмов, рецептов или идей.',
+      'Create a collection for books, films, recipes or ideas.',
+    ),
+    action: FilledButton.icon(
+      onPressed: _createCollection,
+      icon: const Icon(Icons.add),
+      label: Text(LunoraLocalization.text('Создать коллекцию', 'Create collection')),
+    ),
   );
 
-  Widget _selectHint(LunoraPalette palette) => Container(
+  Widget _selectHint(LunoraPalette palette) => LunoraSectionSurface(
     padding: const EdgeInsets.all(32),
-    decoration: BoxDecoration(color: palette.surface, borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: palette.border)),
+    radius: 18,
+    backgroundColor: palette.surface,
+    borderColor: palette.border,
     child: Center(child: Text(LunoraLocalization.text(
       'Выбери коллекцию, чтобы посмотреть её содержимое.',
       'Select a collection to view its contents.',

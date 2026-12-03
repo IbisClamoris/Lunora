@@ -5,12 +5,19 @@ on:
     branches:
       - main
       - release/1.0.12-cross-platform
+      - ui/unified-cross-platform-sections
     tags:
       - "v*"
   pull_request:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      publish_test_prerelease:
+        description: Publish a separate test release with Windows installer and Android APK
+        required: true
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -100,7 +107,7 @@ jobs:
           retention-days: 14
 
       - name: Upload release bundle
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/ui/unified-cross-platform-sections')
         uses: actions/upload-artifact@v4
         with:
           name: lunora-release-bundle
@@ -274,11 +281,11 @@ jobs:
         run: flutter build apk --release --target-platform android-arm64 --target lib/main_android.dart --build-number "${GITHUB_RUN_NUMBER}"
 
       - name: Generate APK checksum
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/ui/unified-cross-platform-sections')
         run: sha256sum build/app/outputs/flutter-apk/app-release.apk | sed 's#app-release.apk#Lunora-Android-arm64.apk#' > build/app/outputs/flutter-apk/Lunora-Android-arm64.apk.sha256
 
       - name: Upload Android release bundle
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/ui/unified-cross-platform-sections')
         uses: actions/upload-artifact@v4
         with:
           name: lunora-android-release-bundle
@@ -450,5 +457,52 @@ jobs:
             dist/*.sha256
           fail_on_unmatched_files: true
           make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-test-prerelease:
+    name: Publish test prerelease for installation checks
+    if: (github.event_name == 'workflow_dispatch' && inputs.publish_test_prerelease) || (github.event_name == 'push' && github.ref == 'refs/heads/ui/unified-cross-platform-sections')
+    needs: [test-build, android-smoke-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows installer and checksum
+        uses: actions/download-artifact@v4
+        with:
+          name: lunora-release-bundle
+          path: dist
+
+      - name: Download Android APK and checksum
+        uses: actions/download-artifact@v4
+        with:
+          name: lunora-android-release-bundle
+          path: dist
+
+      - name: Rename Android APK
+        run: mv dist/app-release.apk dist/Lunora-Android-arm64.apk
+
+      - name: Publish test prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test-unified-ui-${{ github.run_number }}
+          name: Lunora 1.0.21 | Unified UI test ${{ github.run_number }}
+          prerelease: true
+          draft: false
+          make_latest: false
+          body: |
+            ## English
+
+            Test prerelease for validating the unified section UI on Windows and Android. This is not a stable release.
+
+            ## Русский
+
+            Тестовый предварительный релиз для проверки унифицированного интерфейса разделов на Windows и Android. Это не стабильный релиз.
+          files: |
+            dist/*.exe
+            dist/*.apk
+            dist/*.sha256
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

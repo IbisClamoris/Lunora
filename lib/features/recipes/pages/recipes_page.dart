@@ -9,6 +9,10 @@ import '../../../core/theme/lunora_theme_assets.dart';
 import '../../../core/localization/lunora_localization.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
+import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_search_field.dart';
+import '../../../shared/widgets/lunora_section_toolbar.dart';
 
 import 'recipe_web_search_page.dart';
 import '../models/recipe_entry.dart';
@@ -473,61 +477,47 @@ class _RecipesPageState extends State<RecipesPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            LunoraLocalization.text('Моя книга рецептов', 'My recipe book'),
-                            style: Theme.of(context).textTheme.headlineMedium,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: LunoraLocalization.text('Найти рецепты в интернете', 'Find recipes online'),
-                          onPressed: _openExternalSearch,
-                          icon: const Icon(Icons.travel_explore_rounded),
-                        ),
-                        IconButton(
-                          tooltip: LunoraLocalization.text('Импортировать из Excel', 'Import from Excel'),
-                          onPressed: _openImport,
-                          icon: const Icon(Icons.file_upload_outlined),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      LunoraLocalization.text('Коллекция блюд, которые хочется готовить снова', 'A collection of dishes worth making again'),
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 20),
-                    TextField(
-                      controller: _searchController,
-                      onChanged: (_) => _loadRecipes(),
-                      decoration: InputDecoration(
-                        hintText: LunoraLocalization.text('Найти рецепт...'),
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _loadRecipes();
-                                },
-                                icon: const Icon(Icons.close),
-                              )
-                            : null,
-                        border: const OutlineInputBorder(),
+                    LunoraSectionHeader(
+                      title: LunoraLocalization.text('Моя книга рецептов', 'My recipe book'),
+                      subtitle: LunoraLocalization.text(
+                        'Коллекция блюд, которые хочется готовить снова',
+                        'A collection of dishes worth making again',
                       ),
+                      icon: Icons.restaurant_menu_rounded,
                     ),
                     const SizedBox(height: 16),
-                    _buildCategorySelector(),
-                    const SizedBox(height: 12),
-                    FilterChip(
-                      label: Text(LunoraLocalization.text('Только избранное')),
-                      selected: _favoritesOnly,
-                      avatar: const Icon(Icons.favorite_border, size: 18),
-                      onSelected: (value) {
-                        setState(() => _favoritesOnly = value);
-                        _loadRecipes();
-                      },
+                    LunoraSectionToolbar(
+                      search: LunoraSectionSearchField(
+                        controller: _searchController,
+                        hintText: LunoraLocalization.text('Найти рецепт...'),
+                        onChanged: (_) => _loadRecipes(),
+                      ),
+                      actions: [
+                        LunoraSectionAction(
+                          label: LunoraLocalization.text('Найти в интернете', 'Find online'),
+                          tooltip: LunoraLocalization.text('Найти рецепты в интернете', 'Find recipes online'),
+                          icon: Icons.travel_explore_rounded,
+                          onPressed: _openExternalSearch,
+                        ),
+                        LunoraSectionAction(
+                          label: LunoraLocalization.text('Импорт'),
+                          tooltip: LunoraLocalization.text('Импортировать из Excel', 'Import from Excel'),
+                          icon: Icons.file_upload_outlined,
+                          onPressed: _openImport,
+                        ),
+                      ],
+                      filters: [
+                        _buildCategorySelector(),
+                        FilterChip(
+                          label: Text(LunoraLocalization.text('Только избранное')),
+                          selected: _favoritesOnly,
+                          avatar: const Icon(Icons.favorite_border, size: 18),
+                          onSelected: (value) {
+                            setState(() => _favoritesOnly = value);
+                            _loadRecipes();
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),

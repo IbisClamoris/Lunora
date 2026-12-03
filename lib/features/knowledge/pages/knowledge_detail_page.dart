@@ -1,3 +1,4 @@
+import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -283,38 +284,12 @@ class _KnowledgeDetailPageState extends State<KnowledgeDetailPage> {
     final entry = _entry;
     if (entry == null) return;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) {
-        final palette = Theme.of(dialogContext).extension<LunoraPalette>()!;
-
-        return AlertDialog(
-          backgroundColor: palette.surface,
-          title: Text(
-            LunoraLocalization.text('Удалить запись?'),
-            style: TextStyle(color: palette.text),
-          ),
-          content: Text(
-            LunoraLocalization.text(
-              LunoraLocalization.text(
-                'Запись «${entry.title}» будет удалена без возможности восстановления.',
-                'Entry “${entry.title}” will be permanently deleted.',
-              ),
-            ),
-            style: TextStyle(color: palette.secondary),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(LunoraLocalization.text('Отмена')),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(LunoraLocalization.text('Удалить')),
-            ),
-          ],
-        );
-      },
+      title: LunoraLocalization.text('Удалить запись?'),
+      message: LunoraLocalization.text('Запись «${entry.title}» будет удалена без возможности восстановления.', 'Entry “${entry.title}” will be permanently deleted.'),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
 
     if (confirmed != true) return;

@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/localization/lunora_localization.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_toolbar.dart';
+import '../../../shared/widgets/lunora_section_empty_state.dart';
+import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import '../models/habit_entry.dart';
 import '../repositories/habit_repository.dart';
 
@@ -201,22 +206,16 @@ class _HabitsPageState extends State<HabitsPage> {
   }
 
   Future<void> _deleteHabit(HabitEntry habit) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(_english ? 'Delete habit?' : 'Удалить привычку?'),
-        content: Text(_english
-            ? 'Its completion history will also be deleted.'
-            : 'История выполнения этой привычки тоже будет удалена.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(_english ? 'Cancel' : 'Отмена')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(_english ? 'Delete' : 'Удалить')),
-        ],
-      ),
+      title: _english ? 'Delete habit?' : 'Удалить привычку?',
+      message: _english
+          ? 'Its completion history will also be deleted.'
+          : 'История выполнения этой привычки тоже будет удалена.',
+      cancelLabel: _english ? 'Cancel' : 'Отмена',
+      confirmLabel: _english ? 'Delete' : 'Удалить',
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await _repository.delete(habit.id);
       await _load();
     }
@@ -246,30 +245,24 @@ class _HabitsPageState extends State<HabitsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_english ? 'Your habits' : 'Твои привычки',
-                                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-                              const SizedBox(height: 5),
-                              Text(_english
-                                  ? 'Small steps, repeated with care.'
-                                  : 'Маленькие шаги, которые складываются в большие перемены.',
-                                  style: TextStyle(color: colors.onSurfaceVariant)),
-                            ],
-                          ),
-                        ),
-                        FilledButton.icon(
+                    LunoraSectionHeader(
+                      title: _english ? 'Your habits' : 'Твои привычки',
+                      subtitle: _english
+                          ? 'Small steps, repeated with care.'
+                          : 'Маленькие шаги, которые складываются в большие перемены.',
+                      icon: Icons.check_circle_outline_rounded,
+                    ),
+                    const SizedBox(height: 12),
+                    LunoraSectionToolbar(
+                      actions: [
+                        LunoraSectionAction(
                           onPressed: () => _editHabit(),
-                          icon: const Icon(Icons.add),
-                          label: Text(_english ? 'Add habit' : 'Добавить'),
+                          icon: Icons.add,
+                          label: _english ? 'Add habit' : 'Добавить',
                         ),
                       ],
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 14),
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
@@ -537,27 +530,20 @@ class _EmptyHabits extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(34),
-        child: Center(
-          child: Column(
-            children: [
-              Icon(Icons.spa_outlined, size: 44, color: colors.primary),
-              const SizedBox(height: 12),
-              Text(english ? 'A little habit can change a lot.' : 'Даже маленькая привычка может многое изменить.',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              Text(english ? 'Add your first habit to begin.' : 'Добавь первую привычку, чтобы начать.',
-                  style: TextStyle(color: colors.onSurfaceVariant)),
-              const SizedBox(height: 16),
-              FilledButton.icon(onPressed: onAdd, icon: const Icon(Icons.add),
-                  label: Text(english ? 'Create a habit' : 'Создать привычку')),
-            ],
-          ),
-        ),
+    return LunoraSectionEmptyState(
+      icon: Icons.spa_outlined,
+      title: english
+          ? 'A little habit can change a lot.'
+          : 'Даже маленькая привычка может многое изменить.',
+      description: english
+          ? 'Add your first habit to begin.'
+          : 'Добавь первую привычку, чтобы начать.',
+      action: FilledButton.icon(
+        onPressed: onAdd,
+        icon: const Icon(Icons.add),
+        label: Text(english ? 'Create a habit' : 'Создать привычку'),
       ),
+      padding: const EdgeInsets.all(34),
     );
   }
 }

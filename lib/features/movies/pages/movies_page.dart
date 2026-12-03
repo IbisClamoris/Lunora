@@ -9,6 +9,10 @@ import '../../../core/settings/settings_service.dart';
 import '../../../core/theme/lunora_theme_assets.dart';
 
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_search_field.dart';
+import '../../../shared/widgets/lunora_section_filters.dart';
+import '../../../shared/widgets/lunora_section_toolbar.dart';
 
 import '../models/movie_entry.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
@@ -195,12 +199,24 @@ class _MoviesPageState extends State<MoviesPage> {
 
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 10),
-                  sliver: SliverToBoxAdapter(child: _buildSearch(colors)),
-                ),
-
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  sliver: SliverToBoxAdapter(child: _buildFilters(colors)),
+                  sliver: SliverToBoxAdapter(
+                    child: LunoraSectionToolbar(
+                      search: _buildSearch(),
+                      filters: [_buildFilters()],
+                      actions: [
+                        LunoraSectionAction(
+                          label: LunoraLocalization.text('Добавить'),
+                          icon: Icons.add_rounded,
+                          onPressed: () => _openEditor(),
+                        ),
+                        LunoraSectionAction(
+                          label: LunoraLocalization.text('Найти в интернете'),
+                          icon: Icons.travel_explore_rounded,
+                          onPressed: _openExternalSearch,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 20)),
@@ -273,13 +289,6 @@ class _MoviesPageState extends State<MoviesPage> {
         LunoraLocalization.text('Фильмы, сериалы и истории, к которым хочется возвращаться.', 'Movies, series, and stories worth returning to.'),
       ),
       icon: Icons.movie_filter_rounded,
-      actions: [
-        OutlinedButton.icon(
-          onPressed: _openExternalSearch,
-          icon: const Icon(Icons.travel_explore_rounded, size: 18),
-          label: Text(LunoraLocalization.text('Найти в интернете')),
-        ),
-      ],
     );
   }
 
@@ -386,40 +395,16 @@ class _MoviesPageState extends State<MoviesPage> {
     );
   }
 
-  Widget _buildSearch(ColorScheme colors) {
-    return TextField(
+  Widget _buildSearch() {
+    return LunoraSectionSearchField(
       controller: _searchController,
-      onChanged: (value) {
-        setState(() => _searchQuery = value.trim());
-      },
-      decoration: InputDecoration(
-        hintText: LunoraLocalization.text('Найти фильм, сериал или жанр...'),
-        prefixIcon: const Icon(Icons.search_rounded),
-        suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() => _searchQuery = '');
-                },
-                icon: const Icon(Icons.close_rounded),
-              )
-            : null,
-        filled: true,
-        fillColor: colors.surfaceContainerLow,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: colors.outlineVariant),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: colors.outlineVariant),
-        ),
-      ),
+      hintText: LunoraLocalization.text('Найти фильм, сериал или жанр...'),
+      onChanged: (value) => setState(() => _searchQuery = value.trim()),
     );
   }
 
-  Widget _buildFilters(ColorScheme colors) {
-    final filters = <(String, String)>[
+  Widget _buildFilters() {
+    const filters = <(String, String)>[
       ('all', 'Всё'),
       ('movies', 'Фильмы'),
       ('series', 'Сериалы'),
@@ -429,36 +414,12 @@ class _MoviesPageState extends State<MoviesPage> {
       ('on_hold', 'Отложено'),
       ('dropped', 'Брошено'),
     ];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: filters.map((filter) {
-          final selected = _selectedFilter == filter.$1;
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: Text(LunoraLocalization.text(filter.$2)),
-              selected: selected,
-              onSelected: (_) {
-                setState(() => _selectedFilter = filter.$1);
-              },
-              selectedColor: colors.primaryContainer,
-              backgroundColor: colors.surfaceContainerLow,
-              side: BorderSide(
-                color: selected ? colors.primary : colors.outlineVariant,
-              ),
-              labelStyle: TextStyle(
-                color: selected
-                    ? colors.onPrimaryContainer
-                    : colors.onSurfaceVariant,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          );
-        }).toList(),
-      ),
+    return LunoraSectionFilters(
+      items: filters
+          .map((item) => (item.$1, LunoraLocalization.text(item.$2)))
+          .toList(),
+      selected: _selectedFilter,
+      onSelected: (value) => setState(() => _selectedFilter = value),
     );
   }
 
