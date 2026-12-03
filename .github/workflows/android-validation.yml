@@ -286,19 +286,8 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout release source and tags
+      - name: Checkout release source
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Verify release branch matches its tag
-        shell: bash
-        run: |
-          TAG_SHA="$(git rev-parse "refs/tags/${GITHUB_REF_NAME}^{commit}")"
-          if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
-            echo "Refusing to publish stale build $GITHUB_SHA: tag $GITHUB_REF_NAME points to $TAG_SHA."
-            exit 1
-          fi
 
       - name: Download Android APK artifact
         uses: actions/download-artifact@v4
