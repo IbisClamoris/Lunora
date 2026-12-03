@@ -487,7 +487,7 @@ class _MovieEditorPageState extends State<MovieEditorPage> {
                     decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Статус'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                     items: [
                       DropdownMenuItem(
                         value: 'planned',
@@ -579,7 +579,7 @@ class _MovieEditorPageState extends State<MovieEditorPage> {
                     decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Оценка'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                     items: [
                       DropdownMenuItem<double?>(
                         value: null,
@@ -746,7 +746,7 @@ class _MovieEditorPageState extends State<MovieEditorPage> {
         hintText: hint,
         border: const OutlineInputBorder(),
         alignLabelWithHint: maxLines > 1,
-      ),
+      )),
       validator: required
           ? (value) {
               if (value == null || value.trim().isEmpty) {
