@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_search_field.dart';
 import '../models/knowledge_entry.dart';
 import '../repositories/knowledge_repository.dart';
 import '../services/knowledge_excel_service.dart';
@@ -184,40 +187,14 @@ class _KnowledgePageState extends State<KnowledgePage> {
   }
 
   Widget _buildSearchField(LunoraPalette palette) {
-    return TextField(
+    return LunoraSectionSearchField(
       controller: _searchController,
-      onChanged: (_) => _loadEntries(),
-      style: TextStyle(color: palette.text, fontSize: 14),
-      decoration: InputDecoration(
-        hintText: LunoraLocalization.text(
-          'Поиск по названию, содержимому и тегам',
-        ),
-        hintStyle: TextStyle(color: palette.secondary),
-        prefixIcon: Icon(Icons.search, color: palette.secondary),
-        suffixIcon: _searchController.text.isNotEmpty
-            ? IconButton(
-                onPressed: () {
-                  _searchController.clear();
-                  _loadEntries();
-                },
-                icon: Icon(Icons.close, color: palette.secondary),
-              )
-            : null,
-        filled: true,
-        fillColor: palette.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(color: palette.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(color: palette.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(color: palette.accent),
-        ),
+      hintText: LunoraLocalization.text(
+        'Поиск по названию, содержимому и тегам',
+        'Search titles, content and tags',
       ),
+      onChanged: (_) => _loadEntries(),
+      onCleared: () => setState(() {}),
     );
   }
 
@@ -495,84 +472,20 @@ class _KnowledgePageState extends State<KnowledgePage> {
   }
 
   Widget _buildHeader(LunoraPalette palette, bool compact) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 18, 16, 18),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: palette.border),
+    return LunoraSectionHeader(
+      title: LunoraLocalization.text('Библиотека знаний', 'Knowledge library'),
+      subtitle: LunoraLocalization.text(
+        'Материалы, заметки и идеи, которые хочется сохранить.',
+        'Materials, notes and ideas worth keeping.',
       ),
-      child: Row(
-        children: [
-          Container(
-            width: compact ? 46 : 54,
-            height: compact ? 46 : 54,
-            decoration: BoxDecoration(
-              color: palette.sagePanel,
-              borderRadius: BorderRadius.circular(17),
-            ),
-            child: Icon(
-              Icons.auto_stories_rounded,
-              color: palette.text,
-              size: compact ? 24 : 28,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  LunoraLocalization.text('МОЁ ПРОСТРАНСТВО'),
-                  style: TextStyle(
-                    color: palette.accent,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.8,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  LunoraLocalization.text('Библиотека знаний'),
-                  style: TextStyle(
-                    color: palette.text,
-                    fontSize: compact ? 20 : 25,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  LunoraLocalization.text(
-                    'Материалы, заметки и идеи, которые хочется сохранить.',
-                  ),
-                  style: TextStyle(color: palette.secondary, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (!compact)
-            FilledButton.icon(
-              onPressed: () => _openEditor(),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(LunoraLocalization.text('Добавить')),
-              style: FilledButton.styleFrom(
-                backgroundColor: palette.accent,
-                foregroundColor: Colors.white,
-              ),
-            )
-          else
-            IconButton.filled(
-              tooltip: LunoraLocalization.text('Добавить запись'),
-              onPressed: () => _openEditor(),
-              style: IconButton.styleFrom(
-                backgroundColor: palette.accent,
-                foregroundColor: Colors.white,
-              ),
-              icon: const Icon(Icons.add),
-            ),
-        ],
-      ),
+      icon: Icons.auto_stories_rounded,
+      actions: [
+        LunoraSectionAction(
+          onPressed: () => _openEditor(),
+          icon: Icons.add,
+          label: LunoraLocalization.text('Добавить', 'Add'),
+        ),
+      ],
     );
   }
 
