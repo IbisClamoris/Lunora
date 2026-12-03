@@ -9,6 +9,7 @@ import '../../../core/settings/settings_service.dart';
 import '../../../core/theme/lunora_theme_assets.dart';
 
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
 
 import 'package:file_picker/file_picker.dart';
 
@@ -267,25 +268,28 @@ class _BooksPageState extends State<BooksPage> {
       ),
       icon: Icons.auto_stories_rounded,
       actions: [
-        IconButton(
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Найти в интернете'),
           tooltip: LunoraLocalization.text('Найти книги в интернете'),
+          icon: Icons.travel_explore_rounded,
           onPressed: _openWebSearch,
-          icon: const Icon(Icons.travel_explore_rounded),
         ),
-        IconButton(
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Добавить'),
           tooltip: LunoraLocalization.text('Добавить книгу'),
+          icon: Icons.add_rounded,
           onPressed: () => _openEditor(),
-          icon: const Icon(Icons.add_rounded),
         ),
-        IconButton(
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Импорт'),
           tooltip: LunoraLocalization.text('Импортировать из Excel'),
+          icon: Icons.file_upload_outlined,
           onPressed: _importBooks,
-          icon: const Icon(Icons.file_upload_outlined),
         ),
-        IconButton(
-          tooltip: LunoraLocalization.text('Обновить'),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Обновить'),
+          icon: Icons.refresh_rounded,
           onPressed: _refresh,
-          icon: const Icon(Icons.refresh_rounded),
         ),
       ],
     );
