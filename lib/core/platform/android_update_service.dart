@@ -136,7 +136,12 @@ class AndroidUpdateService {
       }
 
       await BackupService.instance.createBackup();
-      await OpenFilex.open(apk.path);
+      final openResult = await OpenFilex.open(apk.path);
+      if (openResult.type != ResultType.done) {
+        throw StateError(
+          'Android could not open the APK installer: ${openResult.message}',
+        );
+      }
     } catch (_) {
       if (await apk.exists()) await apk.delete();
       rethrow;
