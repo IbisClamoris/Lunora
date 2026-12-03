@@ -10,6 +10,7 @@ import '../../../core/theme/lunora_theme_assets.dart';
 
 import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_search_field.dart';
 
 import 'package:file_picker/file_picker.dart';
 
@@ -506,44 +507,10 @@ class _BooksPageState extends State<BooksPage> {
   }
 
   Widget _buildSearch(LunoraPalette palette) {
-    return TextField(
+    return LunoraSectionSearchField(
       controller: _searchController,
-      onChanged: (value) {
-        setState(() {
-          _searchQuery = value.trim();
-        });
-      },
-      style: TextStyle(color: palette.text),
-      decoration: InputDecoration(
-        hintText: LunoraLocalization.text('Найти книгу, автора или жанр...'),
-        hintStyle: TextStyle(color: palette.secondary),
-        prefixIcon: Icon(Icons.search_rounded, color: palette.secondary),
-        suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() {
-                    _searchQuery = '';
-                  });
-                },
-                icon: Icon(Icons.close_rounded, color: palette.secondary),
-              )
-            : null,
-        filled: true,
-        fillColor: palette.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: palette.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: palette.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: palette.accent),
-        ),
-      ),
+      hintText: LunoraLocalization.text('Найти книгу, автора или жанр...'),
+      onChanged: (value) => setState(() => _searchQuery = value.trim()),
     );
   }
 
