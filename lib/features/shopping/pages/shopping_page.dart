@@ -450,6 +450,11 @@ class _ShoppingPageState extends State<ShoppingPage> {
                         search: _buildShoppingSearch(),
                         filters: [_buildShoppingCategoryFilter(palette)],
                         actions: [
+                          FilledButton.icon(
+                            onPressed: () => _openEditor(),
+                            icon: const Icon(Icons.add),
+                            label: Text(LunoraLocalization.text('Добавить')),
+                          ),
                           IconButton.filledTonal(
                             tooltip: LunoraLocalization.text('Экспортировать список'),
                             onPressed: _isExporting ? null : _showExportDialog,
@@ -489,13 +494,6 @@ class _ShoppingPageState extends State<ShoppingPage> {
       title: LunoraLocalization.text('Список покупок'),
       subtitle: LunoraLocalization.text('Маленькие запасы большого уюта'),
       icon: Icons.shopping_basket_outlined,
-      actions: [
-        FilledButton.icon(
-          onPressed: () => _openEditor(),
-          icon: const Icon(Icons.add),
-          label: Text(LunoraLocalization.text('Добавить')),
-        ),
-      ],
     );
   }
 
