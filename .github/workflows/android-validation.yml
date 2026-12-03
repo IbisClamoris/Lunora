@@ -16,6 +16,7 @@ on:
       - 'feature/knowledge-base-attachments-excel'
       - fix/android-startup-update-safety
       - fix/android-render-error-diagnostics
+      - fix/reliable-cross-platform-updates
   pull_request:
     branches:
       - main
