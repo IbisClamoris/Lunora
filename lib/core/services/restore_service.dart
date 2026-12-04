@@ -53,6 +53,7 @@ class RestoreService {
       }
 
 
+      final dataDirectory = await StorageService.instance.dataDirectory;
       temporaryFile = File(
         p.join(dataDirectory.path, 'lunora_restore_${_uuid.v4()}.tmp.db'),
       );
@@ -205,7 +206,6 @@ class RestoreService {
         throw Exception('Не удалось создать страховочную копию текущей базы.');
       }
 
-      final dataDirectory = await StorageService.instance.dataDirectory;
       final attachments = await StorageService.instance.attachmentsDirectory;
       final covers = await StorageService.instance.coversDirectory;
       final savedAttachments = Directory(p.join(safetyRoot.path, 'Attachments'));
