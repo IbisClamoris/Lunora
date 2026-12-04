@@ -314,6 +314,51 @@ jobs:
           fi
           echo "Signing certificate matches the published Android 1.0.21 release."
 
+      - name: Compare Android package and SDK metadata
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          OLD_APK="$RUNNER_TEMP/lunora-1.0.21.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging "$OLD_APK" > "$RUNNER_TEMP/old-badging.txt"
+          "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/new-badging.txt"
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          def metadata(path):
+              text = Path(path).read_text(encoding="utf-8")
+              package = re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'", text, re.M)
+              min_sdk = re.search(r"^sdkVersion:'([^']+)'", text, re.M)
+              target_sdk = re.search(r"^targetSdkVersion:'([^']+)'", text, re.M)
+              native = re.findall(r"^native-code: (.+)$", text, re.M)
+              if not package or not min_sdk or not target_sdk:
+                  raise SystemExit(f"Could not read required APK metadata from {path}")
+              return {
+                  "applicationId": package.group(1),
+                  "versionCode": package.group(2),
+                  "versionName": package.group(3),
+                  "minSdk": min_sdk.group(1),
+                  "targetSdk": target_sdk.group(1),
+                  "nativeAbi": " ".join(native),
+              }
+
+          old = metadata(Path(__import__("os").environ["RUNNER_TEMP"]) / "old-badging.txt")
+          new = metadata(Path(__import__("os").environ["RUNNER_TEMP"]) / "new-badging.txt")
+          for key in old:
+              print(f"{key}: installed={old[key]} | new={new[key]}")
+          for key in ("applicationId", "minSdk", "targetSdk"):
+              if old[key] != new[key]:
+                  raise SystemExit(f"APK {key} mismatch: installed={old[key]}, new={new[key]}")
+          for label, item in (("installed", old), ("new", new)):
+              if "arm64-v8a" not in item["nativeAbi"]:
+                  raise SystemExit(f"{label} APK does not contain ARM64 native libraries")
+          if int(new["versionCode"]) <= int(old["versionCode"]):
+              raise SystemExit("New APK versionCode must be greater than installed versionCode")
+          print("Package ID, SDK requirements, ARM64 ABI and upgrade versionCode are compatible.")
+          PY
+
       - name: Generate APK checksum
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/ui/unified-cross-platform-sections' || github.ref == 'refs/heads/release/1.0.22'))
         run: sha256sum build/app/outputs/flutter-apk/app-release.apk | sed 's#app-release.apk#Lunora-Android-arm64.apk#' > build/app/outputs/flutter-apk/Lunora-Android-arm64.apk.sha256
