@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
-import '../../core/localization/lunora_localization.dart';
-
 /// Cloud account management screen. Provider adapters are added independently;
 /// this page intentionally does not simulate successful connections.
 class CloudSyncPage extends StatelessWidget {
   const CloudSyncPage({super.key});
 
-  static const _providers = <({String name, IconData icon, String note})>[
-    (name: 'Google Drive', icon: Icons.cloud_outlined, note: 'Google account authorization'),
-    (name: 'Dropbox', icon: Icons.cloud_circle_outlined, note: 'Dropbox account authorization'),
-    (name: 'Microsoft OneDrive', icon: Icons.cloud_queue_outlined, note: 'Microsoft account authorization'),
-    (name: 'MEGA', icon: Icons.shield_outlined, note: 'MEGA API compatibility validation'),
+  static const _providers = <({String name, IconData icon})>[
+    (name: 'Google Drive', icon: Icons.cloud_outlined),
+    (name: 'Dropbox', icon: Icons.cloud_circle_outlined),
+    (name: 'Microsoft OneDrive', icon: Icons.cloud_queue_outlined),
+    (name: 'MEGA', icon: Icons.shield_outlined),
   ];
 
   @override
