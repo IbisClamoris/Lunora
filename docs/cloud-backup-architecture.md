@@ -15,12 +15,12 @@ Users may connect multiple accounts, including multiple accounts from the same p
 ## Backup archive
 
 Use a versioned archive rather than uploading the raw SQLite file:
-- `manifest.json`: archive format version, Lunora app version, database schema version, creation timestamp, platform, file inventory and SHA-256 checksums.
+- `manifest.json`: archive format version, database schema version, creation timestamp, source platform, file inventory and SHA-256 checksums.
 - SQLite database snapshot, created after a WAL checkpoint and with the database closed.
 - App-owned user files that are required to restore the user's content.
 - Encryption envelope metadata.
 
-The archive is encrypted locally before upload. Encryption keys/passwords are never sent to cloud providers. Use an authenticated encryption format and a memory-hard password KDF; never invent or silently rotate a user's recovery password.
+The current archive writer uses the archive package's WinZip AES-256 (AE-1) password-protected ZIP implementation. File contents are encrypted; ZIP entry names, sizes and directory structure remain visible to a cloud provider. The password is supplied only for archive creation and is never persisted. Before production cloud upload, add a privacy review and consider an outer authenticated-encryption envelope if hiding file names and metadata is required. Never invent or silently rotate a user's recovery password.
 
 ## Restore safety
 
@@ -45,7 +45,7 @@ Provider-specific constraints:
 - OneDrive: use Microsoft identity platform authorization code + PKCE and Microsoft Graph app-folder access.
 - MEGA: implement only after validating the supported SDK/API, licensing, Windows and Android compatibility, and account-security behavior.
 
-## Rollout
+## Current implementation status\n\n- Added a password-protected `.lunora` archive writer with streaming file hashing and ZIP AES-256 encryption.\n- The archive includes the SQLite snapshot, app attachments, covers and a manifest.\n- Archive restore/import, password confirmation UI, cross-device round-trip tests and provider upload are not implemented yet.\n\n## Rollout
 
 1. Establish the shared archive format and provider adapter contract.
 2. Implement and test Google Drive, Dropbox and OneDrive adapters independently on Windows and Android.
