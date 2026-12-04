@@ -16,7 +16,6 @@ import 'core/database/database.dart';
 import 'core/settings/app_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/platform/lunora_tray_service.dart';
-import 'core/cloud/lunora_cloud_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -191,8 +190,6 @@ class _StartupGateState extends State<_StartupGate> {
       _setStartupStage('Открытие базы данных и настроек…');
       LunoraDatabase.instance.onStartupStage = _setStartupStage;
       await SettingsService.instance.load().timeout(const Duration(seconds: 25));
-      // Cloud startup is deliberately non-blocking: local SQLite remains available offline.
-      unawaited(LunoraCloudService.instance.initialize());
 
       if (!mounted) return;
       setState(() => _isLoading = false);
