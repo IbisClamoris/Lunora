@@ -3,6 +3,8 @@ import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lunora/shared/widgets/lunora_section_header.dart';
+import 'package:lunora/shared/widgets/lunora_section_action.dart';
 
 import 'package:lunora/features/study/models/study_item.dart';
 
@@ -1718,90 +1720,29 @@ class _StudyPageState extends State<StudyPage> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 22, 20, 22),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: .55)),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow.withValues(alpha: .045),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
-          ),
-        ],
+    return LunoraSectionHeader(
+      title: LunoraLocalization.text('Мой учебный мир'),
+      subtitle: LunoraLocalization.text(
+        'Предметы, открытия и маленькие шаги к большим целям.',
+        'Subjects, discoveries, and small steps toward big goals.',
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: colors.primaryContainer.withValues(alpha: .7),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Icon(
-              Icons.auto_stories_rounded,
-              color: colors.onPrimaryContainer,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  LunoraLocalization.text('МОЁ ПРОСТРАНСТВО'),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    letterSpacing: 2.0,
-                    fontWeight: FontWeight.w800,
-                    color: colors.primary,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  LunoraLocalization.text('Мой учебный мир'),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: colors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  LunoraLocalization.text(
-                    LunoraLocalization.text('Предметы, открытия и маленькие шаги к большим целям.'),
-                  ),
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: colors.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Wrap(
-            spacing: 4,
-            children: [
-              IconButton(
-                tooltip: LunoraLocalization.text('Импорт из Excel'),
-                onPressed: _openExcelImport,
-                icon: const Icon(Icons.file_upload_outlined),
-              ),
-              IconButton(
-                tooltip: LunoraLocalization.text('Обновить'),
-                onPressed: _loadData,
-                icon: const Icon(Icons.refresh_rounded),
-              ),
-            ],
-          ),
-        ],
-      ),
+      icon: Icons.auto_stories_rounded,
+      actions: [
+        LunoraSectionAction(
+          tooltip: LunoraLocalization.text('Импорт из Excel'),
+          onPressed: _openExcelImport,
+          icon: Icons.file_upload_outlined,
+          label: LunoraLocalization.text('Импорт Excel'),
+        ),
+        LunoraSectionAction(
+          tooltip: LunoraLocalization.text('Обновить'),
+          onPressed: _loadData,
+          icon: Icons.refresh_rounded,
+          label: LunoraLocalization.text('Обновить'),
+        ),
+      ],
     );
   }
-
   Widget _buildAcademicSelectors(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(

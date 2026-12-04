@@ -30,21 +30,19 @@ class LunoraSectionAction extends StatelessWidget {
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         style: OutlinedButton.styleFrom(
           minimumSize: Size(0, isAndroid ? 48 : LunoraControlSize.standard),
+          tapTargetSize: isAndroid ? MaterialTapTargetSize.padded : MaterialTapTargetSize.shrinkWrap,
           padding: EdgeInsets.symmetric(
             horizontal: isAndroid ? 12 : 13,
             vertical: isAndroid ? 8 : 9,
           ),
-          visualDensity: isAndroid
-              ? VisualDensity.standard
-              : VisualDensity.compact,
+          visualDensity: isAndroid ? VisualDensity.standard : VisualDensity.compact,
           foregroundColor: colors.primary,
           backgroundColor: colors.surface.withValues(alpha: 0.55),
           side: BorderSide(color: colors.outlineVariant),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(LunoraRadius.md),
           ),
-          textStyle: Theme.of(context).textTheme.labelLarge
-              ?.copyWith(fontWeight: FontWeight.w600),
+          textStyle: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
     );

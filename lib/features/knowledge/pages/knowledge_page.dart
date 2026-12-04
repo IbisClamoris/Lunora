@@ -10,7 +10,6 @@ import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_surface.dart';
 import '../../../shared/widgets/lunora_section_search_field.dart';
-import '../../../shared/widgets/lunora_section_toolbar.dart';
 import '../models/knowledge_entry.dart';
 import '../repositories/knowledge_repository.dart';
 import '../services/knowledge_excel_service.dart';
@@ -456,12 +455,6 @@ class _KnowledgePageState extends State<KnowledgePage> {
         'Materials, notes and ideas worth keeping.',
       ),
       icon: Icons.auto_stories_rounded,
-    );
-  }
-
-  Widget _buildToolbar(LunoraPalette palette, bool compact) {
-    return LunoraSectionToolbar(
-      search: _buildSearchField(palette),
       actions: [
         LunoraSectionAction(
           onPressed: () => _openEditor(),
@@ -469,49 +462,62 @@ class _KnowledgePageState extends State<KnowledgePage> {
           label: LunoraLocalization.text('Добавить', 'Add'),
         ),
       ],
-      filters: [
-        SizedBox(
-          width: compact ? 145 : 210,
-          child: _buildCategoryFilter(palette),
+    );
+  }
+
+  Widget _buildToolbar(LunoraPalette palette, bool compact) {
+    return Column(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _buildSearchField(palette)),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: compact ? 145 : 210,
+              child: _buildCategoryFilter(palette),
+            ),
+          ],
         ),
-        FilterChip(
-          selected: _favoritesOnly,
-          label: Text(LunoraLocalization.text('Избранное')),
-          avatar: const Icon(Icons.star_outline_rounded, size: 17),
-          onSelected: (value) {
-            setState(() => _favoritesOnly = value);
-            _loadEntries();
-          },
-          selectedColor: palette.lavender,
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            FilterChip(
+              selected: _favoritesOnly,
+              label: Text(LunoraLocalization.text('Избранное')),
+              avatar: const Icon(Icons.star_outline_rounded, size: 17),
+              onSelected: (value) {
+                setState(() => _favoritesOnly = value);
+                _loadEntries();
+              },
+              selectedColor: palette.lavender,
+            ),
+            const Spacer(),
+            Text(
+              LunoraLocalization.text('Сортировка'),
+              style: TextStyle(color: palette.secondary, fontSize: 12),
+            ),
+            const SizedBox(width: 4),
+            _buildSortMenu(palette),
+            IconButton(
+              tooltip: _descending
+                  ? LunoraLocalization.text('Сначала новые')
+                  : LunoraLocalization.text('Сначала старые'),
+              onPressed: () {
+                setState(() => _descending = !_descending);
+                _loadEntries();
+              },
+              icon: Icon(
+                _descending
+                    ? Icons.arrow_downward_rounded
+                    : Icons.arrow_upward_rounded,
+                color: palette.accent,
+                size: 19,
+              ),
+            ),
+          ],
         ),
       ],
-      sorting: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            LunoraLocalization.text('Сортировка'),
-            style: TextStyle(color: palette.secondary, fontSize: 12),
-          ),
-          const SizedBox(width: 4),
-          _buildSortMenu(palette),
-          IconButton(
-            tooltip: _descending
-                ? LunoraLocalization.text('Сначала новые')
-                : LunoraLocalization.text('Сначала старые'),
-            onPressed: () {
-              setState(() => _descending = !_descending);
-              _loadEntries();
-            },
-            icon: Icon(
-              _descending
-                  ? Icons.arrow_downward_rounded
-                  : Icons.arrow_upward_rounded,
-              color: palette.accent,
-              size: 19,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

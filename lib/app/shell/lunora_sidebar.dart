@@ -118,7 +118,7 @@ class LunoraSidebar extends StatelessWidget {
                           fit: BoxFit.contain,
                           errorBuilder: (context, error, stackTrace) =>
                               SvgPicture.asset(
-                            'assets/branding/app_icon.svg',
+                            'assets/branding/lunora_icon.svg',
                             fit: BoxFit.contain,
                           ),
                         );

@@ -20,6 +20,7 @@ class LunoraSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isAndroid = theme.platform == TargetPlatform.android;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -102,11 +103,54 @@ class LunoraSectionHeader extends StatelessWidget {
                     ),
                     if (actions.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.start,
-                        children: actions,
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: constraints.maxWidth - 56),
+                          child: Theme(
+                          data: theme.copyWith(
+                            outlinedButtonTheme: OutlinedButtonThemeData(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: Size(0, isAndroid ? 48 : 40),
+                                padding: EdgeInsets.symmetric(horizontal: isAndroid ? 12 : 14),
+                                visualDensity: isAndroid ? VisualDensity.standard : VisualDensity.compact,
+                                foregroundColor: colors.primary,
+                                backgroundColor: colors.surface.withValues(alpha: 0.55),
+                                side: BorderSide(color: colors.outlineVariant),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                            filledButtonTheme: FilledButtonThemeData(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: Size(0, isAndroid ? 48 : 40),
+                                padding: EdgeInsets.symmetric(horizontal: isAndroid ? 12 : 14),
+                                visualDensity: isAndroid ? VisualDensity.standard : VisualDensity.compact,
+                                foregroundColor: colors.primary,
+                                backgroundColor: colors.surface.withValues(alpha: 0.55),
+                                side: BorderSide(color: colors.outlineVariant),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                            iconButtonTheme: IconButtonThemeData(
+                              style: IconButton.styleFrom(
+                                minimumSize: Size(isAndroid ? 48 : 40, isAndroid ? 48 : 40),
+                                maximumSize: Size(isAndroid ? 48 : 40, isAndroid ? 48 : 40),
+                                foregroundColor: colors.primary,
+                                backgroundColor: colors.surface.withValues(alpha: 0.55),
+                                side: BorderSide(color: colors.outlineVariant),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.end,
+                            runAlignment: WrapAlignment.end,
+                            children: actions,
+                          ),
+                        ),
+                        ),
                       ),
                     ],
                   ],
@@ -117,13 +161,51 @@ class LunoraSectionHeader extends StatelessWidget {
                     const SizedBox(width: 15),
                     titleBlock,
                     if (actions.isNotEmpty) ...[
-                      const SizedBox(width: 12),
-                      Flexible(
-                        child: Wrap(
-                          spacing: 4,
-                          runSpacing: 4,
-                          alignment: WrapAlignment.end,
-                          children: actions,
+                      const SizedBox(width: 16),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.58),
+                        child: Theme(
+                          data: theme.copyWith(
+                            outlinedButtonTheme: OutlinedButtonThemeData(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: Size(0, isAndroid ? 48 : 40),
+                                padding: EdgeInsets.symmetric(horizontal: isAndroid ? 12 : 14),
+                                visualDensity: isAndroid ? VisualDensity.standard : VisualDensity.compact,
+                                foregroundColor: colors.primary,
+                                backgroundColor: colors.surface.withValues(alpha: 0.55),
+                                side: BorderSide(color: colors.outlineVariant),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                            filledButtonTheme: FilledButtonThemeData(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: Size(0, isAndroid ? 48 : 40),
+                                padding: EdgeInsets.symmetric(horizontal: isAndroid ? 12 : 14),
+                                visualDensity: isAndroid ? VisualDensity.standard : VisualDensity.compact,
+                                foregroundColor: colors.primary,
+                                backgroundColor: colors.surface.withValues(alpha: 0.55),
+                                side: BorderSide(color: colors.outlineVariant),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                            iconButtonTheme: IconButtonThemeData(
+                              style: IconButton.styleFrom(
+                                minimumSize: Size(isAndroid ? 48 : 40, isAndroid ? 48 : 40),
+                                maximumSize: Size(isAndroid ? 48 : 40, isAndroid ? 48 : 40),
+                                foregroundColor: colors.primary,
+                                backgroundColor: colors.surface.withValues(alpha: 0.55),
+                                side: BorderSide(color: colors.outlineVariant),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.end,
+                            runAlignment: WrapAlignment.end,
+                            children: actions,
+                          ),
                         ),
                       ),
                     ],

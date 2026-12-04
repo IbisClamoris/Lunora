@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../../../core/localization/lunora_localization.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
-import '../../../shared/widgets/lunora_section_toolbar.dart';
 import '../../../shared/widgets/lunora_section_empty_state.dart';
 import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import '../models/habit_entry.dart';
@@ -251,9 +250,6 @@ class _HabitsPageState extends State<HabitsPage> {
                           ? 'Small steps, repeated with care.'
                           : 'Маленькие шаги, которые складываются в большие перемены.',
                       icon: Icons.check_circle_outline_rounded,
-                    ),
-                    const SizedBox(height: 12),
-                    LunoraSectionToolbar(
                       actions: [
                         LunoraSectionAction(
                           onPressed: () => _editHabit(),
@@ -262,7 +258,7 @@ class _HabitsPageState extends State<HabitsPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 22),
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(16),

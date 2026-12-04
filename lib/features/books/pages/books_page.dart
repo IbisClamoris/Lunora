@@ -12,7 +12,6 @@ import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_search_field.dart';
 import '../../../shared/widgets/lunora_section_filters.dart';
-import '../../../shared/widgets/lunora_section_toolbar.dart';
 
 import 'package:file_picker/file_picker.dart';
 
@@ -247,35 +246,9 @@ class _BooksPageState extends State<BooksPage> {
                 const SizedBox(height: 30),
                 _buildLibraryHeader(palette),
                 const SizedBox(height: 16),
-                LunoraSectionToolbar(
-                  search: _buildSearch(),
-                  filters: [_buildFilters()],
-                  actions: [
-                    LunoraSectionAction(
-                      label: LunoraLocalization.text('Добавить'),
-                      tooltip: LunoraLocalization.text('Добавить книгу'),
-                      icon: Icons.add_rounded,
-                      onPressed: () => _openEditor(),
-                    ),
-                    LunoraSectionAction(
-                      label: LunoraLocalization.text('Найти в интернете'),
-                      tooltip: LunoraLocalization.text('Найти книги в интернете'),
-                      icon: Icons.travel_explore_rounded,
-                      onPressed: _openWebSearch,
-                    ),
-                    LunoraSectionAction(
-                      label: LunoraLocalization.text('Импорт'),
-                      tooltip: LunoraLocalization.text('Импортировать из Excel'),
-                      icon: Icons.file_upload_outlined,
-                      onPressed: _importBooks,
-                    ),
-                    LunoraSectionAction(
-                      label: LunoraLocalization.text('Обновить'),
-                      icon: Icons.refresh_rounded,
-                      onPressed: _refresh,
-                    ),
-                  ],
-                ),
+                _buildSearch(),
+                const SizedBox(height: 16),
+                _buildFilters(),
                 const SizedBox(height: 20),
                 if (filteredBooks.isEmpty)
                   _buildEmptyState(palette)
@@ -296,6 +269,31 @@ class _BooksPageState extends State<BooksPage> {
         LunoraLocalization.text('Твоя личная библиотека и история чтения', 'Your personal library and reading history'),
       ),
       icon: Icons.auto_stories_rounded,
+      actions: [
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Найти в интернете'),
+          tooltip: LunoraLocalization.text('Найти книги в интернете'),
+          icon: Icons.travel_explore_rounded,
+          onPressed: _openWebSearch,
+        ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Добавить'),
+          tooltip: LunoraLocalization.text('Добавить книгу'),
+          icon: Icons.add_rounded,
+          onPressed: () => _openEditor(),
+        ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Импорт'),
+          tooltip: LunoraLocalization.text('Импортировать из Excel'),
+          icon: Icons.file_upload_outlined,
+          onPressed: _importBooks,
+        ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Обновить'),
+          icon: Icons.refresh_rounded,
+          onPressed: _refresh,
+        ),
+      ],
     );
   }
 

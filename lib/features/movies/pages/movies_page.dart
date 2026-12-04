@@ -12,7 +12,6 @@ import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_search_field.dart';
 import '../../../shared/widgets/lunora_section_filters.dart';
-import '../../../shared/widgets/lunora_section_toolbar.dart';
 
 import '../models/movie_entry.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
@@ -199,24 +198,12 @@ class _MoviesPageState extends State<MoviesPage> {
 
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 10),
-                  sliver: SliverToBoxAdapter(
-                    child: LunoraSectionToolbar(
-                      search: _buildSearch(),
-                      filters: [_buildFilters()],
-                      actions: [
-                        LunoraSectionAction(
-                          label: LunoraLocalization.text('Добавить'),
-                          icon: Icons.add_rounded,
-                          onPressed: () => _openEditor(),
-                        ),
-                        LunoraSectionAction(
-                          label: LunoraLocalization.text('Найти в интернете'),
-                          icon: Icons.travel_explore_rounded,
-                          onPressed: _openExternalSearch,
-                        ),
-                      ],
-                    ),
-                  ),
+                  sliver: SliverToBoxAdapter(child: _buildSearch()),
+                ),
+
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  sliver: SliverToBoxAdapter(child: _buildFilters()),
                 ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 20)),
@@ -268,17 +255,6 @@ class _MoviesPageState extends State<MoviesPage> {
           );
         },
       ),
-      floatingActionButton: compact
-          ? FloatingActionButton(
-              tooltip: LunoraLocalization.text('Добавить'),
-              onPressed: () => _openEditor(),
-              child: const Icon(Icons.add_rounded),
-            )
-          : FloatingActionButton.extended(
-              onPressed: () => _openEditor(),
-              icon: const Icon(Icons.add_rounded),
-              label: Text(LunoraLocalization.text('Добавить')),
-            ),
     );
   }
 
@@ -289,6 +265,18 @@ class _MoviesPageState extends State<MoviesPage> {
         LunoraLocalization.text('Фильмы, сериалы и истории, к которым хочется возвращаться.', 'Movies, series, and stories worth returning to.'),
       ),
       icon: Icons.movie_filter_rounded,
+      actions: [
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Найти в интернете'),
+          icon: Icons.travel_explore_rounded,
+          onPressed: _openExternalSearch,
+        ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Добавить', 'Add'),
+          icon: Icons.add_rounded,
+          onPressed: () => _openEditor(),
+        ),
+      ],
     );
   }
 

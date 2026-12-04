@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:lunora/core/theme/lunora_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
-import 'package:lunora/shared/widgets/lunora_section_toolbar.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../wishlist/repositories/wishlist_repository.dart';
@@ -446,34 +445,7 @@ class _ShoppingPageState extends State<ShoppingPage> {
                       const SizedBox(height: 18),
                       _buildStatistics(palette),
                       const SizedBox(height: 18),
-                      LunoraSectionToolbar(
-                        search: _buildShoppingSearch(),
-                        filters: [_buildShoppingCategoryFilter(palette)],
-                        actions: [
-                          FilledButton.icon(
-                            onPressed: () => _openEditor(),
-                            icon: const Icon(Icons.add),
-                            label: Text(LunoraLocalization.text('Добавить')),
-                          ),
-                          IconButton.filledTonal(
-                            tooltip: LunoraLocalization.text('Экспортировать список'),
-                            onPressed: _isExporting ? null : _showExportDialog,
-                            icon: _isExporting
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : const Icon(Icons.file_download_outlined),
-                          ),
-                          if (_showPurchased)
-                            IconButton(
-                              tooltip: LunoraLocalization.text('Очистить купленное'),
-                              onPressed: _items.isEmpty ? null : _clearPurchased,
-                              icon: const Icon(Icons.delete_sweep_outlined),
-                            ),
-                        ],
-                      ),
+                      _buildSearchAndFilters(palette),
                       const SizedBox(height: 14),
                       _buildTabs(),
                       const SizedBox(height: 14),
@@ -494,6 +466,30 @@ class _ShoppingPageState extends State<ShoppingPage> {
       title: LunoraLocalization.text('Список покупок'),
       subtitle: LunoraLocalization.text('Маленькие запасы большого уюта'),
       icon: Icons.shopping_basket_outlined,
+      actions: [
+        IconButton.filledTonal(
+          tooltip: LunoraLocalization.text('Экспортировать список'),
+          onPressed: _isExporting ? null : _showExportDialog,
+          icon: _isExporting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.file_download_outlined),
+        ),
+        if (_showPurchased)
+          IconButton(
+            tooltip: LunoraLocalization.text('Очистить купленное'),
+            onPressed: _items.isEmpty ? null : _clearPurchased,
+            icon: const Icon(Icons.delete_sweep_outlined),
+          ),
+        FilledButton.icon(
+          onPressed: () => _openEditor(),
+          icon: const Icon(Icons.add),
+          label: Text(LunoraLocalization.text('Добавить')),
+        ),
+      ],
     );
   }
 
@@ -573,56 +569,67 @@ class _ShoppingPageState extends State<ShoppingPage> {
     );
   }
 
-  Widget _buildShoppingSearch() {
-    return TextField(
-      controller: _searchController,
-      onChanged: _onSearchChanged,
-      decoration: InputDecoration(
-        hintText: LunoraLocalization.text('Найти товар...'),
-        prefixIcon: const Icon(Icons.search),
-        suffixIcon: _searchController.text.isEmpty
-            ? null
-            : IconButton(
-                onPressed: () {
-                  _searchController.clear();
-                  _loadData();
-                },
-                icon: const Icon(Icons.close),
+  Widget _buildSearchAndFilters(LunoraPalette? palette) {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _searchController,
+            onChanged: _onSearchChanged,
+            decoration: InputDecoration(
+              hintText: LunoraLocalization.text('Найти товар...'),
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _searchController.text.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        _searchController.clear();
+                        _loadData();
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      ),
-    );
-  }
-
-  Widget _buildShoppingCategoryFilter(LunoraPalette? palette) {
-    return PopupMenuButton<String?>(
-      tooltip: LunoraLocalization.text('Фильтр по категории'),
-      initialValue: _selectedCategory,
-      onSelected: (value) {
-        setState(() => _selectedCategory = value);
-        _loadData();
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem<String?>(
-          value: null,
-          child: Text(LunoraLocalization.text('Все категории')),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
+            ),
+          ),
         ),
-        ..._categories.map(
-          (category) => PopupMenuItem<String?>(
-            value: category,
-            child: Text(category),
+        const SizedBox(width: 12),
+        PopupMenuButton<String?>(
+          tooltip: LunoraLocalization.text('Фильтр по категории'),
+          initialValue: _selectedCategory,
+          onSelected: (value) {
+            setState(() => _selectedCategory = value);
+            _loadData();
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem<String?>(
+              value: null,
+              child: Text(LunoraLocalization.text('Все категории')),
+            ),
+            ..._categories.map(
+              (category) => PopupMenuItem<String?>(
+                value: category,
+                child: Text(category),
+              ),
+            ),
+          ],
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: palette?.secondary ?? Colors.grey.shade400,
+              ),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(Icons.filter_list),
           ),
         ),
       ],
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          border: Border.all(color: palette?.secondary ?? Colors.grey.shade400),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: const Icon(Icons.filter_list),
-      ),
     );
   }
 

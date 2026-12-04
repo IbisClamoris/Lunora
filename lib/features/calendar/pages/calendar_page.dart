@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:lunora/core/theme/lunora_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
-import 'package:lunora/shared/widgets/lunora_section_toolbar.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:uuid/uuid.dart';
@@ -573,26 +572,7 @@ class _CalendarPageState extends State<CalendarPage> {
                               height: 20,
                             ),
                             const SizedBox(height: 12),
-                            LunoraSectionToolbar(
-                              filters: [_buildFilters()],
-                              actions: [
-                                FilledButton.icon(
-                                  onPressed: () => _openTaskEditor(),
-                                  icon: const Icon(Icons.add),
-                                  label: Text(LunoraLocalization.text('Задача')),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: _goToToday,
-                                  icon: const Icon(Icons.today_outlined),
-                                  label: Text(LunoraLocalization.text('Сегодня')),
-                                ),
-                                IconButton(
-                                  tooltip: LunoraLocalization.text('Обновить'),
-                                  onPressed: _loadData,
-                                  icon: const Icon(Icons.refresh),
-                                ),
-                              ],
-                            ),
+                            _buildFilters(),
                             const SizedBox(height: 14),
                             if (wide)
                               Row(
@@ -646,6 +626,23 @@ class _CalendarPageState extends State<CalendarPage> {
       title: LunoraLocalization.text('Календарь'),
       subtitle: LunoraLocalization.text('Все планы и события в одном месте'),
       icon: Icons.calendar_month_outlined,
+      actions: [
+        OutlinedButton.icon(
+          onPressed: _goToToday,
+          icon: const Icon(Icons.today_outlined),
+          label: Text(LunoraLocalization.text('Сегодня')),
+        ),
+        FilledButton.icon(
+          onPressed: () => _openTaskEditor(),
+          icon: const Icon(Icons.add),
+          label: Text(LunoraLocalization.text('Задача')),
+        ),
+        IconButton(
+          tooltip: LunoraLocalization.text('Обновить'),
+          onPressed: _loadData,
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
     );
   }
 

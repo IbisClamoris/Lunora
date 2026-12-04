@@ -14,6 +14,7 @@ on:
       - feature/android-backup-restore
       - 'android-v*'
       - 'release/1.0.12-cross-platform'
+      - 'release/1.0.22-ui-sync'
       - 'feature/knowledge-base-attachments-excel'
       - fix/android-startup-update-safety
       - fix/android-render-error-diagnostics

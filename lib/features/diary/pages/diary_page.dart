@@ -17,7 +17,6 @@ import '../services/diary_excel_import_service.dart';
 import '../models/diary_entry.dart';
 import '../repositories/diary_repository.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
-import '../../../shared/widgets/lunora_section_toolbar.dart';
 import '../../../shared/widgets/lunora_visuals.dart';
 import 'diary_editor_page.dart';
 import 'diary_preview_page.dart';
@@ -423,63 +422,93 @@ class _DiaryPageState extends State<DiaryPage> {
                   LunoraLocalization.text('Мысли, события, чувства и важные моменты.', 'Thoughts, events, feelings, and important moments.'),
                 ),
                 icon: Icons.menu_book_rounded,
+                actions: [
+                  OutlinedButton.icon(
+                    onPressed: _importDiary,
+                    icon: const Icon(Icons.file_upload_outlined),
+                    label: Text(LunoraLocalization.text('Импорт Excel')),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () => _openEditor(),
+                    icon: const Icon(Icons.add),
+                    label: Text(LunoraLocalization.text('Новая запись')),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               const LunoraBotanicalDivider(variant: 4, height: 34),
 
               const SizedBox(height: 24),
 
-              LunoraSectionToolbar(
-                search: TextField(
-                  controller: _searchController,
-                  onChanged: _onSearchChanged,
-                  decoration: InputDecoration(
-                    hintText: LunoraLocalization.text('Поиск по записям...', 'Search entries...'),
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              _onSearchChanged('');
-                            },
-                            icon: const Icon(Icons.close),
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: palette.surface,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
+              Card(
+                color: palette.surface,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(color: palette.border),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextField(
+                        controller: _searchController,
+                        onChanged: _onSearchChanged,
+                        decoration: InputDecoration(
+                          hintText: LunoraLocalization.text(
+                            LunoraLocalization.text('Поиск по записям...', 'Search entries...'),
+                          ),
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    _onSearchChanged('');
+                                  },
+                                  icon: const Icon(Icons.close),
+                                )
+                              : null,
+                          filled: true,
+                          fillColor: palette.surface,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          FilterChip(
+                            avatar: Icon(
+                              _showFavoritesOnly
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              size: 18,
+                              color: _showFavoritesOnly
+                                  ? Colors.pinkAccent
+                                  : palette.secondary,
+                            ),
+                            label: Text(
+                              LunoraLocalization.text('Любимые моменты'),
+                            ),
+                            selected: _showFavoritesOnly,
+                            onSelected: (_) => _toggleFavoritesFilter(),
+                            showCheckmark: false,
+                          ),
+                          _buildCategoryFilter(palette),
+                          _buildMoodFilter(palette),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                filters: [
-                  FilterChip(
-                    avatar: Icon(
-                      _showFavoritesOnly ? Icons.favorite : Icons.favorite_border,
-                      size: 18,
-                      color: _showFavoritesOnly ? Colors.pinkAccent : palette.secondary,
-                    ),
-                    label: Text(LunoraLocalization.text('Любимые моменты')),
-                    selected: _showFavoritesOnly,
-                    onSelected: (_) => _toggleFavoritesFilter(),
-                    showCheckmark: false,
-                  ),
-                  _buildCategoryFilter(palette),
-                  _buildMoodFilter(palette),
-                ],
-                actions: [
-                  FilledButton.icon(
-                    onPressed: () => _openEditor(),
-                    icon: const Icon(Icons.add),
-                    label: Text(LunoraLocalization.text('Новая запись')),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _importDiary,
-                    icon: const Icon(Icons.file_upload_outlined),
-                    label: Text(LunoraLocalization.text('Импорт Excel')),
-                  ),
-                ],
               ),
               const SizedBox(height: 14),
               Expanded(child: _buildContent(palette)),

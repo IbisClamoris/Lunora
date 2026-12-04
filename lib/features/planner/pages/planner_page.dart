@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:lunora/core/theme/lunora_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
-import 'package:lunora/shared/widgets/lunora_section_toolbar.dart';
+import 'package:lunora/shared/widgets/lunora_section_action.dart';
 
 import 'package:lunora/features/planner/models/planner_goal.dart';
 import 'package:lunora/features/planner/repositories/planner_repository.dart';
@@ -952,34 +952,19 @@ class _PlannerPageState extends State<PlannerPage> {
         LunoraLocalization.text('Место для планов, маленьких шагов и больших задумок.', 'A space for plans, small steps, and big ideas.'),
       ),
       icon: Icons.event_note_outlined,
+      actions: [
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Импорт Excel'),
+          tooltip: LunoraLocalization.text('Импортировать планер из Excel'),
+          icon: Icons.file_upload_outlined,
+          onPressed: _importPlanner,
+        ),
+      ],
     );
   }
 
   Widget _buildPlannerToolbar(bool compact) {
-    return LunoraSectionToolbar(
-      filters: [_buildViewSwitcher()],
-      actions: [
-        Tooltip(
-          message: LunoraLocalization.text('Импортировать планер из Excel'),
-          child: OutlinedButton.icon(
-            onPressed: _importPlanner,
-            icon: const Icon(Icons.file_upload_outlined, size: 18),
-            label: Text(compact ? 'Excel' : LunoraLocalization.text('Импорт Excel')),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _palette.text,
-              side: BorderSide(color: _palette.border),
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 10 : 16,
-                vertical: 12,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    return _buildViewSwitcher();
   }
 
   Widget _buildPaperSection({

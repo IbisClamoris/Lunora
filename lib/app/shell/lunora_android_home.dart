@@ -4,12 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/platform/android_update_service.dart';
 
 import '../../core/navigation/lunora_navigation.dart';
-import '../../core/settings/settings_service.dart';
 import '../../core/localization/lunora_localization.dart';
 import '../../core/theme/app_theme.dart';
 import '../config/menu_entries.dart';
 import '../pages/android_settings_page.dart';
-import 'lunora_section_page.dart';
 
 import '../../features/calendar/pages/calendar_page.dart';
 import '../../features/notifications/pages/notifications_page.dart';
