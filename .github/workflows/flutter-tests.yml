@@ -440,7 +440,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          release_id=$(gh api "repos/IbisClamoris/Lunora/releases/tags/${GITHUB_REF_NAME}" --jq .id)
+          release_id=$(gh api "repos/IbisClamoris/Lunora/releases/tags/v1.0.22" --jq .id)
           for asset_id in $(gh api "repos/IbisClamoris/Lunora/releases/${release_id}/assets" --jq '.[] | select(.name == "Lunora-Android-arm64.apk" or .name == "Lunora-Android-arm64.apk.sha256" or .name == "Lunora-Setup-1.0.22.exe" or .name == "Lunora-Setup-1.0.22.exe.sha256") | .id'); do
             gh api --method DELETE "repos/IbisClamoris/Lunora/releases/assets/${asset_id}"
           done
