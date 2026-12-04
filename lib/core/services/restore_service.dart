@@ -8,6 +8,7 @@ import 'package:sqflite_common/sqlite_api.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:lunora/core/database/database.dart';
+import 'package:lunora/core/services/lunora_backup_archive_service.dart';
 import 'package:lunora/core/storage/storage_service.dart';
 import 'package:lunora/features/notifications/models/notification_item.dart';
 import 'package:lunora/features/notifications/services/notification_service.dart';
@@ -153,6 +154,165 @@ class RestoreService {
           _isRestoring = false;
         }
       }
+    }
+  }
+
+
+  /// Restores a validated portable .lunora archive. Existing .db restore
+  /// remains unchanged and available for older backups.
+  Future<void> restoreArchive({
+    required File archiveFile,
+    required String password,
+  }) async {
+    if (_isRestoring) {
+      throw Exception('Восстановление уже выполняется.');
+    }
+    _isRestoring = true;
+
+    Directory? staging;
+    Directory? safetyData;
+    File? safetyDatabase;
+    var databaseClosed = false;
+    var dataDirectoriesMoved = false;
+
+    final fileName = p.basename(archiveFile.path);
+    try {
+      staging = await LunoraBackupArchiveService.instance.extractAndValidateArchive(
+        archiveFile: archiveFile,
+        password: password,
+      );
+
+      final database = await LunoraDatabase.instance.database;
+      final databasePath = database.path;
+      final currentDatabase = File(databasePath);
+      final checkpoint = await database.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      if (checkpoint.isEmpty || checkpoint.first['busy'] != 0) {
+        throw Exception('Не удалось подготовить базу к восстановлению.');
+      }
+      await LunoraDatabase.instance.close();
+      databaseClosed = true;
+
+      final backupDirectory = await StorageService.instance.backupsDirectory;
+      final safetyRoot = Directory(
+        p.join(backupDirectory.path, 'lunora_before_restore_${_uuid.v4()}'),
+      );
+      await safetyRoot.create(recursive: true);
+      safetyData = safetyRoot;
+
+      safetyDatabase = File(p.join(safetyRoot.path, 'lunora.db'));
+      await currentDatabase.copy(safetyDatabase.path);
+      if (!await safetyDatabase.exists() || await safetyDatabase.length() == 0) {
+        throw Exception('Не удалось создать страховочную копию текущей базы.');
+      }
+
+      final dataDirectory = await StorageService.instance.dataDirectory;
+      final attachments = await StorageService.instance.attachmentsDirectory;
+      final covers = await StorageService.instance.coversDirectory;
+      final savedAttachments = Directory(p.join(safetyRoot.path, 'Attachments'));
+      final savedCovers = Directory(p.join(safetyRoot.path, 'Covers'));
+
+      if (await attachments.exists()) await attachments.rename(savedAttachments.path);
+      if (await covers.exists()) await covers.rename(savedCovers.path);
+      dataDirectoriesMoved = true;
+
+      await _deleteSidecars(databasePath);
+      final restoredDatabase = File(p.join(staging.path, 'database', 'lunora.db'));
+      await restoredDatabase.copy(databasePath);
+
+      final archiveAttachments = Directory(p.join(staging.path, 'attachments'));
+      final archiveCovers = Directory(p.join(staging.path, 'covers'));
+      if (await archiveAttachments.exists()) {
+        await _copyDirectory(archiveAttachments, attachments);
+      } else {
+        await attachments.create(recursive: true);
+      }
+      if (await archiveCovers.exists()) {
+        await _copyDirectory(archiveCovers, covers);
+      } else {
+        await covers.create(recursive: true);
+      }
+
+      await _validateDatabase(databasePath);
+      await _notify(
+        type: NotificationType.success,
+        eventType: 'backup_restored',
+        title: LunoraLocalization.text('Данные восстановлены', 'Data restored'),
+        message: '${LunoraLocalization.text('Резервная копия восстановлена: ')}$fileName',
+        metadata: {
+          'fileName': fileName,
+          'filePath': archiveFile.path,
+          'safetyCopy': safetyRoot.path,
+        },
+      );
+    } catch (restoreError) {
+      if (databaseClosed && safetyDatabase != null &&
+          await safetyDatabase.exists()) {
+        try {
+          final database = await LunoraDatabase.instance.database;
+          await database.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+          await LunoraDatabase.instance.close();
+          await _deleteSidecars(database.path);
+          await safetyDatabase.copy(database.path);
+        } catch (rollbackError) {
+          throw Exception(
+            'Восстановление не удалось: $restoreError. '
+            'Автоматический откат базы также не удался: $rollbackError. '
+            'Страховочная копия: ${safetyDatabase.path}',
+          );
+        }
+      }
+
+      if (dataDirectoriesMoved && safetyData != null) {
+        try {
+          final attachments = await StorageService.instance.attachmentsDirectory;
+          final covers = await StorageService.instance.coversDirectory;
+          if (await attachments.exists()) await attachments.delete(recursive: true);
+          if (await covers.exists()) await covers.delete(recursive: true);
+          final savedAttachments = Directory(p.join(safetyData.path, 'Attachments'));
+          final savedCovers = Directory(p.join(safetyData.path, 'Covers'));
+          if (await savedAttachments.exists()) {
+            await savedAttachments.rename(attachments.path);
+          }
+          if (await savedCovers.exists()) {
+            await savedCovers.rename(covers.path);
+          }
+        } catch (rollbackError) {
+          throw Exception(
+            'Восстановление не удалось: $restoreError. '
+            'Не удалось вернуть вложения и обложки: $rollbackError. '
+            'Страховочная копия: ${safetyData.path}',
+          );
+        }
+      }
+
+      await _notify(
+        type: NotificationType.error,
+        eventType: 'backup_restore_failed',
+        title: LunoraLocalization.text('Ошибка восстановления', 'Restore error'),
+        message: 'Не удалось восстановить резервную копию.',
+        metadata: {'fileName': fileName, 'error': restoreError.toString()},
+      );
+      rethrow;
+    } finally {
+      if (staging != null && await staging.exists()) {
+        await staging.delete(recursive: true);
+      }
+      try {
+        if (databaseClosed) await LunoraDatabase.instance.database;
+      } finally {
+        _isRestoring = false;
+      }
+    }
+  }
+
+  Future<void> _copyDirectory(Directory source, Directory destination) async {
+    await destination.create(recursive: true);
+    await for (final entity in source.list(recursive: true, followLinks: false)) {
+      if (entity is! File) continue;
+      final relative = p.relative(entity.path, from: source.path);
+      final target = File(p.join(destination.path, relative));
+      await target.parent.create(recursive: true);
+      await entity.copy(target.path);
     }
   }
 
