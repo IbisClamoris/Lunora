@@ -156,6 +156,151 @@ class LunoraBackupArchiveService {
     inventory[relative] = digest.toString();
   }
 
+
+  /// Extracts an encrypted archive into a private staging directory and
+  /// validates its manifest, file hashes, and SQLite database before returning.
+  /// The caller owns the returned directory and must delete it when finished.
+  Future<Directory> extractAndValidateArchive({
+    required File archiveFile,
+    required String password,
+  }) async {
+    if (!await archiveFile.exists() ||
+        p.extension(archiveFile.path).toLowerCase() != '.lunora') {
+      throw ArgumentError('Выбранный файл не является архивом Lunora.');
+    }
+    if (password.isEmpty) {
+      throw ArgumentError('Введите пароль резервной копии.');
+    }
+
+    final backupDirectory = await StorageService.instance.backupsDirectory;
+    final staging = await Directory(
+      p.join(backupDirectory.path, '.lunora_restore_${_uuid.v4()}'),
+    ).create(recursive: true);
+    InputFileStream? input;
+
+    try {
+      input = InputFileStream(archiveFile.path);
+      final archive = ZipDecoder().decodeStream(
+        input,
+        password: password,
+        verify: true,
+      );
+
+      var totalSize = 0;
+      final extracted = <String>{};
+      for (final entry in archive) {
+        if (entry.isSymbolicLink) {
+          throw StateError('Архив содержит недопустимую символическую ссылку.');
+        }
+        final normalizedName = entry.name.replaceAll('\\\\', '/');
+        final segments = normalizedName.split('/');
+        if (normalizedName.isEmpty ||
+            normalizedName.startsWith('/') ||
+            RegExp(r'^[A-Za-z]:').hasMatch(normalizedName) ||
+            segments.any((part) => part == '..' || part == '.' || part.isEmpty)) {
+          throw StateError('Архив содержит небезопасный путь: ${entry.name}');
+        }
+        final relative = p.joinAll(segments);
+        final targetPath = p.normalize(p.join(staging.path, relative));
+        if (!p.isWithin(staging.path, targetPath)) {
+          throw StateError('Обнаружен выход за пределы каталога восстановления.');
+        }
+        if (!extracted.add(normalizedName)) {
+          throw StateError('Архив содержит повторяющиеся пути.');
+        }
+        totalSize += entry.size;
+        if (totalSize > 5 * 1024 * 1024 * 1024) {
+          throw StateError('Размер распакованных данных превышает допустимый предел.');
+        }
+
+        if (entry.isFile) {
+          final output = OutputFileStream(targetPath);
+          try {
+            entry.writeContent(output);
+          } finally {
+            output.closeSync();
+          }
+        } else {
+          await Directory(targetPath).create(recursive: true);
+        }
+      }
+      await input.close();
+      input = null;
+
+      final manifestFile = File(p.join(staging.path, 'manifest.json'));
+      if (!await manifestFile.exists()) {
+        throw StateError('В архиве отсутствует манифест.');
+      }
+      final decodedManifest = jsonDecode(await manifestFile.readAsString());
+      if (decodedManifest is! Map<String, dynamic> ||
+          decodedManifest['format'] != 'lunora-backup' ||
+          decodedManifest['formatVersion'] != archiveFormatVersion) {
+        throw StateError('Формат резервной копии не поддерживается.');
+      }
+
+      final schemaVersion = decodedManifest['databaseSchemaVersion'];
+      if (schemaVersion is! int ||
+          schemaVersion < 1 ||
+          schemaVersion > LunoraDatabase.databaseVersion) {
+        throw StateError('Версия базы данных в архиве не поддерживается.');
+      }
+
+      final files = decodedManifest['files'];
+      if (files is! Map<String, dynamic> || files.isEmpty) {
+        throw StateError('Манифест не содержит списка файлов.');
+      }
+      for (final item in files.entries) {
+        final relativeName = item.key.replaceAll('\\\\', '/');
+        final parts = relativeName.split('/');
+        if (relativeName.startsWith('/') ||
+            RegExp(r'^[A-Za-z]:').hasMatch(relativeName) ||
+            parts.any((part) => part == '..' || part == '.' || part.isEmpty) ||
+            item.value is! String) {
+          throw StateError('Манифест содержит недопустимую запись.');
+        }
+        final file = File(p.join(staging.path, p.joinAll(parts)));
+        if (!await file.exists()) {
+          throw StateError('В архиве отсутствует файл: $relativeName');
+        }
+        final digest = await sha256.bind(file.openRead()).first;
+        if (digest.toString() != item.value) {
+          throw StateError('Контрольная сумма не совпадает: $relativeName');
+        }
+      }
+
+      final databaseFile = File(p.join(staging.path, 'database', 'lunora.db'));
+      if (!await databaseFile.exists() || await databaseFile.length() == 0) {
+        throw StateError('В архиве отсутствует база данных Lunora.');
+      }
+      final validationDatabase = await LunoraDatabase.openDatabaseAtPath(
+        databaseFile.path,
+        options: OpenDatabaseOptions(readOnly: true),
+      );
+      try {
+        final integrity = await validationDatabase.rawQuery('PRAGMA integrity_check');
+        if (integrity.isEmpty ||
+            integrity.first['integrity_check']?.toString().toLowerCase() != 'ok') {
+          throw StateError('База данных в архиве повреждена.');
+        }
+        final settings = await validationDatabase.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'settings'",
+        );
+        if (settings.isEmpty) {
+          throw StateError('Архив не содержит базу данных Lunora.');
+        }
+      } finally {
+        await validationDatabase.close();
+      }
+
+      return staging;
+    } catch (_) {
+      if (await staging.exists()) await staging.delete(recursive: true);
+      rethrow;
+    } finally {
+      if (input != null) await input.close();
+    }
+  }
+
   String _timestamp(DateTime date) {
     String two(int value) => value.toString().padLeft(2, '0');
     return '${date.year}${two(date.month)}${two(date.day)}_'
