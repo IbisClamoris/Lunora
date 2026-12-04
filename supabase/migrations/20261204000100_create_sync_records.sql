@@ -21,6 +21,10 @@ create index if not exists sync_records_owner_entity_updated_idx
 
 alter table public.sync_records enable row level security;
 
+-- RLS controls which rows a signed-in client can access; SQL grants control
+-- which operations the authenticated role may attempt at all.
+grant select, insert, update, delete on public.sync_records to authenticated;
+
 drop policy if exists "Users can read their own sync records" on public.sync_records;
 create policy "Users can read their own sync records"
   on public.sync_records for select
