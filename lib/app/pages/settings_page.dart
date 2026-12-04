@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/settings/settings_service.dart';
 import '../../core/platform/windows_autostart_service.dart';
 import 'backup_management_page.dart';
+import 'cloud_sync_page.dart';
 import '../../core/platform/update_service.dart';
 import '../../features/notifications/services/system_notification_service.dart';
 
@@ -573,6 +574,11 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Future<void> _openCloudSync() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CloudSyncPage()));
+  }
+
   Future<void> _openBackupManagement() async {
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const BackupManagementPage()));
@@ -1019,6 +1025,29 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
 
         ],
+
+        _section(
+          title: 'Lunora Cloud',
+          icon: Icons.cloud_sync_outlined,
+          children: [
+            Text(
+              _settings.language == AppLanguage.english
+                  ? 'Use one account to connect Lunora on Windows and Android. Your local data will remain untouched until the sync migration is ready.'
+                  : 'Подключи один аккаунт Lunora на Windows и Android. Локальные данные останутся нетронутыми до готовности переноса и синхронизации.',
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _saving ? null : _openCloudSync,
+                icon: const Icon(Icons.cloud_outlined),
+                label: Text(_settings.language == AppLanguage.english
+                    ? 'Cloud account'
+                    : 'Аккаунт и синхронизация'),
+              ),
+            ),
+          ],
+        ),
 
         // Данные и резервные копии
         _section(
