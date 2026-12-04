@@ -8,6 +8,7 @@ on:
       - release/1.0.22
       - release/1.0.22-ui-sync
       - ui/unified-cross-platform-sections
+      - feature/1.0.23-cloud-backup
     tags:
       - "v*"
   pull_request:
