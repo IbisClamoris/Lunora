@@ -2,6 +2,13 @@
 
 All notable user-facing changes to Lunora are recorded here.
 
+## [1.0.22] - 2026-12-04
+
+### Improved
+- Improved touch accessibility of shared section actions on Android with a 48 dp minimum target while preserving the desktop layout.
+- Integrated the latest shared UI and release-pipeline updates from the main branch.
+- Prepared a unified Windows x64 and Android ARM64 release build with SHA-256 checksums.
+
 ## [1.0.12] - 2026-12-01
 
 ### Added

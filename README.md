@@ -5,7 +5,7 @@
 
 Lunora is a personal workspace for Windows and Android that brings your plans, thoughts, interests, and everyday activities together in one place. Organize your routines, collect things you love, keep meaningful notes, and shape the app around the way you live.
 
-[**⬇ Download Lunora 1.0.12 for Windows or Android**](https://github.com/IbisClamoris/Lunora/releases/latest)
+[**⬇ Download Lunora 1.0.22 for Windows or Android**](https://github.com/IbisClamoris/Lunora/releases/latest)
 
 ## ✨ Features
 
@@ -57,7 +57,7 @@ Existing reminders are rescheduled when the preference changes. Existing notific
 ## 🖥️ Installation
 
 1. Open the [latest stable release](https://github.com/IbisClamoris/Lunora/releases/latest).
-2. For Windows, download **Lunora-Setup-1.0.12.exe**. For Android, download **Lunora-Android-arm64.apk**.
+2. For Windows, download **Lunora-Setup-1.0.22.exe**. For Android, download **Lunora-Android-arm64.apk**.
 3. Optionally download the matching `.sha256` file and verify the checksum (see [Release verification](docs/RELEASING.md#verify-a-download)).
 4. Run the Windows installer, or open the APK on your Android device and confirm installation.
 
@@ -69,7 +69,7 @@ Lunora is designed as a personal workspace. Application binaries are installed s
 
 ## 📦 Release information
 
-- **Current version:** `1.0.12` (combined release in preparation)
+- **Current version:** `1.0.22`
 - **Release channel:** Stable
 - **Supported platforms:** Windows x64 and Android ARM64
 - **Downloads:** [GitHub Releases](https://github.com/IbisClamoris/Lunora/releases)
@@ -78,6 +78,7 @@ Lunora is designed as a personal workspace. Application binaries are installed s
 
 | Version | Highlights |
 |---|---|
+| **1.0.22** | Updated shared section actions with Android-friendly 48 dp touch targets; unified Windows and Android release pipeline. |
 | **1.0.12** | Android scheduled notifications, notification permission and reboot recovery; combined Windows and Android release pipeline. |
 | **1.0.11** | Android backup management entry added to Settings. |
 | **1.0.10** | Fixed SHA-256 parsing in the Android in-app updater. |
@@ -110,9 +111,9 @@ Lunora is distributed under the **GNU General Public License v3.0 (GPL-3.0)**.
 
 **Личное пространство для повседневной жизни.**
 
-Lunora — персональное приложение для Windows, которое объединяет планы, мысли, интересы и повседневные дела. Организуй привычные занятия, собирай любимые вещи, сохраняй важные заметки и настраивай приложение под себя.
+Lunora — персональное приложение для Windows и Android, которое объединяет планы, мысли, интересы и повседневные дела. Организуй привычные занятия, собирай любимые вещи, сохраняй важные заметки и настраивай приложение под себя.
 
-[**⬇ Скачать Lunora 1.0.7 для Windows**](https://github.com/IbisClamoris/Lunora/releases/latest)
+[**⬇ Скачать Lunora 1.0.22 для Windows или Android**](https://github.com/IbisClamoris/Lunora/releases/latest)
 
 ## ✨ Возможности
 
@@ -164,7 +165,7 @@ Lunora — персональное приложение для Windows, кот�
 ## 🖥️ Установка
 
 1. Открой страницу [последнего стабильного релиза](https://github.com/IbisClamoris/Lunora/releases/latest).
-2. Для Windows скачай **Lunora-Setup-1.0.12.exe**, для Android — **Lunora-Android-arm64.apk**.
+2. Для Windows скачай **Lunora-Setup-1.0.22.exe**, для Android — **Lunora-Android-arm64.apk**.
 3. При желании скачай соответствующий файл `.sha256` и проверь контрольную сумму (инструкция: [проверка релиза](docs/RELEASING.md#verify-a-download)).
 4. Запусти установщик Windows или открой APK на телефоне и подтверди установку.
 
@@ -176,7 +177,7 @@ Lunora создана как персональное приложение дл�
 
 ## 📦 Информация о релизе
 
-- **Текущая версия:** `1.0.12` (единый релиз готовится)
+- **Текущая версия:** `1.0.22`
 - **Канал выпуска:** Stable
 - **Платформы:** Windows x64 и Android ARM64
 - **Загрузки:** [GitHub Releases](https://github.com/IbisClamoris/Lunora/releases)
