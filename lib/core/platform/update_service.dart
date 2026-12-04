@@ -200,8 +200,11 @@ class UpdateService {
     }
   }
 
-  bool _isValidVersion(String value) =>
-      RegExp(r'^\d+\.\d+\.\d+.hasMatch(value);
+  bool _isValidVersion(String value) {
+    final parts = value.split('.');
+    return parts.length == 3 &&
+        parts.every((part) => part.isNotEmpty && int.tryParse(part) != null);
+  }
 
   bool _isNewer(String candidate, String current) =>
       _compareVersions(candidate, current) > 0;
