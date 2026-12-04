@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/android-runner
+      - fix/android-touch-targets
       - fix/android-launcher-branding
       - fix/android-responsive-layout
       - feature/android-sidebar-dashboard-search
@@ -23,6 +24,7 @@ on:
       - feature/android-platform-foundation
       - feature/android-clean-rebuild
       - feature/android-runner
+      - fix/android-touch-targets
       - feature/android-sidebar-dashboard-search
       - fix/android-startup-update-safety
   workflow_dispatch:

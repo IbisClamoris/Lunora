@@ -19,7 +19,9 @@ class LunoraSectionAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isAndroid = theme.platform == TargetPlatform.android;
     return Tooltip(
       message: tooltip ?? label,
       child: OutlinedButton.icon(
@@ -27,18 +29,22 @@ class LunoraSectionAction extends StatelessWidget {
         icon: Icon(icon, size: 18),
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, LunoraControlSize.standard),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-          visualDensity: VisualDensity.compact,
+          minimumSize: Size(0, isAndroid ? 48 : LunoraControlSize.standard),
+          padding: EdgeInsets.symmetric(
+            horizontal: isAndroid ? 12 : 13,
+            vertical: isAndroid ? 8 : 9,
+          ),
+          visualDensity: isAndroid
+              ? VisualDensity.standard
+              : VisualDensity.compact,
           foregroundColor: colors.primary,
           backgroundColor: colors.surface.withValues(alpha: 0.55),
           side: BorderSide(color: colors.outlineVariant),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(LunoraRadius.md),
           ),
-          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
     );
