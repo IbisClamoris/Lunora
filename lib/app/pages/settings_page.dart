@@ -1032,8 +1032,8 @@ class _SettingsPageState extends State<SettingsPage> {
           children: [
             Text(
               _settings.language == AppLanguage.english
-                  ? 'Use one account to connect Lunora on Windows and Android. Your local data will remain untouched until the sync migration is ready.'
-                  : 'Подключи один аккаунт Lunora на Windows и Android. Локальные данные останутся нетронутыми до готовности переноса и синхронизации.',
+                  ? 'Connect Google Drive, Dropbox, OneDrive or MEGA to store encrypted backups. Multiple accounts are supported.'
+                  : 'Подключай Google Drive, Dropbox, OneDrive или MEGA для хранения зашифрованных резервных копий. Можно использовать несколько аккаунтов.',
             ),
             const SizedBox(height: 12),
             SizedBox(
