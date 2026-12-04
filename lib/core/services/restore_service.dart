@@ -52,7 +52,6 @@ class RestoreService {
         throw Exception('Нельзя восстановить базу из её собственного файла.');
       }
 
-      final dataDirectory = await StorageService.instance.dataDirectory;
 
       temporaryFile = File(
         p.join(dataDirectory.path, 'lunora_restore_${_uuid.v4()}.tmp.db'),
@@ -173,7 +172,8 @@ class RestoreService {
     Directory? safetyData;
     File? safetyDatabase;
     var databaseClosed = false;
-    var dataDirectoriesMoved = false;
+    var attachmentsMoved = false;
+    var coversMoved = false;
 
     final fileName = p.basename(archiveFile.path);
     try {
@@ -211,9 +211,14 @@ class RestoreService {
       final savedAttachments = Directory(p.join(safetyRoot.path, 'Attachments'));
       final savedCovers = Directory(p.join(safetyRoot.path, 'Covers'));
 
-      if (await attachments.exists()) await attachments.rename(savedAttachments.path);
-      if (await covers.exists()) await covers.rename(savedCovers.path);
-      dataDirectoriesMoved = true;
+      if (await attachments.exists()) {
+        await attachments.rename(savedAttachments.path);
+        attachmentsMoved = true;
+      }
+      if (await covers.exists()) {
+        await covers.rename(savedCovers.path);
+        coversMoved = true;
+      }
 
       await _deleteSidecars(databasePath);
       final restoredDatabase = File(p.join(staging.path, 'database', 'lunora.db'));
@@ -262,18 +267,22 @@ class RestoreService {
         }
       }
 
-      if (dataDirectoriesMoved && safetyData != null) {
+      if ((attachmentsMoved || coversMoved) && safetyData != null) {
         try {
           final attachments = await StorageService.instance.attachmentsDirectory;
           final covers = await StorageService.instance.coversDirectory;
-          if (await attachments.exists()) await attachments.delete(recursive: true);
-          if (await covers.exists()) await covers.delete(recursive: true);
+          if (attachmentsMoved && await attachments.exists()) {
+            await attachments.delete(recursive: true);
+          }
+          if (coversMoved && await covers.exists()) {
+            await covers.delete(recursive: true);
+          }
           final savedAttachments = Directory(p.join(safetyData.path, 'Attachments'));
           final savedCovers = Directory(p.join(safetyData.path, 'Covers'));
-          if (await savedAttachments.exists()) {
+          if (attachmentsMoved && await savedAttachments.exists()) {
             await savedAttachments.rename(attachments.path);
           }
-          if (await savedCovers.exists()) {
+          if (coversMoved && await savedCovers.exists()) {
             await savedCovers.rename(covers.path);
           }
         } catch (rollbackError) {
