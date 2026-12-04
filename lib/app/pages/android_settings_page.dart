@@ -7,6 +7,7 @@ import '../../core/settings/settings_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/platform/android_update_service.dart';
 import 'backup_management_page.dart';
+import 'cloud_sync_page.dart';
 
 class AndroidSettingsPage extends StatefulWidget {
   const AndroidSettingsPage({super.key});
@@ -260,6 +261,21 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const BackupManagementPage(),
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.cloud_outlined),
+                title: Text(LunoraLocalization.text('Облачные хранилища', 'Cloud storage')),
+                subtitle: Text(LunoraLocalization.text(
+                  'Подключение аккаунтов и хранение резервных копий',
+                  'Connect accounts and store backups',
+                )),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const CloudSyncPage(),
                   ),
                 ),
               ),
