@@ -225,24 +225,3 @@ class UpdateService {
     return value.split('.').map(int.parse).toList();
   }
 }
-).hasMatch(value);
-
-  bool _isNewer(String candidate, String current) =>
-      _compareVersions(candidate, current) > 0;
-
-  int _compareVersions(String first, String second) {
-    final a = _versionParts(first);
-    final b = _versionParts(second);
-    for (var i = 0; i < 3; i++) {
-      if (a[i] != b[i]) return a[i].compareTo(b[i]);
-    }
-    return 0;
-  }
-
-  List<int> _versionParts(String value) {
-    if (!_isValidVersion(value)) {
-      throw FormatException('Invalid application version: $value');
-    }
-    return value.split('.').map(int.parse).toList();
-  }
-}
