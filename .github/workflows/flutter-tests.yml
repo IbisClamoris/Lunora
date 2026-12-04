@@ -120,7 +120,6 @@ jobs:
           retention-days: 1
 
   android-smoke-build:
-    if: github.ref != 'refs/heads/release/1.0.22-ui-sync'
     name: Build signed Android ARM64 release APK
     runs-on: ubuntu-latest
     steps:
