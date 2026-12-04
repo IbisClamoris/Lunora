@@ -418,7 +418,7 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/1.0.22-ui-sync'
     needs: [test-build, android-smoke-build]
     runs-on: ubuntu-latest
     permissions:
@@ -451,8 +451,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Lunora ${{ github.ref_name }} | Windows + Android
+          tag_name: v1.0.22
+          name: Lunora v1.0.22 | Windows + Android
           body: |
             ## English
 
