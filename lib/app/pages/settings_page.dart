@@ -1027,7 +1027,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
 
         _section(
-          title: 'Lunora Cloud',
+          title: _settings.language == AppLanguage.english ? 'Cloud storage' : 'Облачные хранилища',
           icon: Icons.cloud_sync_outlined,
           children: [
             Text(
