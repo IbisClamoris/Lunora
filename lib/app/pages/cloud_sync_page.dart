@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/cloud_storage/cloud_storage_provider.dart';
 import '../../core/cloud_storage/google_drive_provider.dart';
+import '../../core/cloud_storage/dropbox_provider.dart';
 import '../../core/services/lunora_backup_archive_service.dart';
 import '../../core/services/restore_service.dart';
 
@@ -18,6 +19,9 @@ class CloudSyncPage extends StatefulWidget {
 
 class _CloudSyncPageState extends State<CloudSyncPage> {
   final GoogleDriveProvider _googleDrive = GoogleDriveProvider();
+  final DropboxProvider _dropbox = DropboxProvider();
+  CloudStorageAccount? _dropboxAccount;
+  List<CloudBackupFile> _dropboxBackups = const [];
   CloudStorageAccount? _account;
   List<CloudBackupFile> _backups = const [];
   bool _working = false;
@@ -26,6 +30,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
   void initState() {
     super.initState();
     _restoreSavedConnection();
+    _restoreDropboxConnection();
   }
 
   Future<void> _restoreSavedConnection() async {
@@ -88,6 +93,92 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
             'Account connected, but backups could not be loaded: ${_friendlyError(error)}',
           ));
         }
+      }
+    } catch (error) {
+      if (mounted) _message(_friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _restoreDropboxConnection() async {
+    try {
+      final account = await _dropbox.restoreSavedSession();
+      if (account == null || !mounted) return;
+      setState(() => _dropboxAccount = account);
+      final backups = await _dropbox.listBackups(account);
+      if (mounted) setState(() => _dropboxBackups = backups);
+    } catch (error) {
+      if (mounted) _message(_text(
+        'Не удалось восстановить Dropbox: ${_friendlyError(error)}',
+        'Could not restore Dropbox: ${_friendlyError(error)}',
+      ));
+    }
+  }
+
+  Future<void> _connectDropbox() async {
+    setState(() => _working = true);
+    try {
+      final account = await _dropbox.authorize();
+      if (!mounted) return;
+      setState(() => _dropboxAccount = account);
+      final backups = await _dropbox.listBackups(account);
+      if (mounted) {
+        setState(() => _dropboxBackups = backups);
+        _message(_text(
+          'Dropbox подключён: ${account.displayName}',
+          'Dropbox connected: ${account.displayName}',
+        ));
+      }
+    } catch (error) {
+      if (mounted) _message(_friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _createDropboxBackup() async {
+    final account = _dropboxAccount;
+    if (account == null) return;
+    final password = await _askPassword(create: true);
+    if (password == null) return;
+    setState(() => _working = true);
+    try {
+      final archive = await LunoraBackupArchiveService.instance.createArchive(
+        password: password,
+      );
+      final name = archive.uri.pathSegments.last;
+      await _dropbox.uploadBackup(
+        account: account,
+        localFilePath: archive.path,
+        fileName: name,
+      );
+      final backups = await _dropbox.listBackups(account);
+      if (mounted) {
+        setState(() => _dropboxBackups = backups);
+        _message(_text(
+          'Зашифрованная копия загружена в Dropbox.',
+          'Encrypted backup uploaded to Dropbox.',
+        ));
+      }
+    } catch (error) {
+      if (mounted) _message(_friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _disconnectDropbox() async {
+    final account = _dropboxAccount;
+    if (account == null) return;
+    setState(() => _working = true);
+    try {
+      await _dropbox.disconnect(account);
+      if (mounted) {
+        setState(() {
+          _dropboxAccount = null;
+          _dropboxBackups = const [];
+        });
       }
     } catch (error) {
       if (mounted) _message(_friendlyError(error));

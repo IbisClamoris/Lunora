@@ -28,6 +28,7 @@ class DropboxProvider implements CloudStorageProvider {
 
   String? _accessToken;
   DateTime? _accessTokenExpiresAt;
+  String? _cachedAccountId;
 
   @override
   String get providerId => 'dropbox';
@@ -142,11 +143,12 @@ class DropboxProvider implements CloudStorageProvider {
 
       final credentialKey = _credentialKey(accountId);
       await _storage.write(key: credentialKey, value: refreshToken);
+      await _storage.write(key: 'dropbox_account_id', value: accountId);
+      final savedDisplayName = (accountInfo['name'] as Map?)?['display_name'] as String? ?? accountInfo['email'] as String? ?? 'Dropbox';
+      await _storage.write(key: 'dropbox_display_name', value: savedDisplayName);
+      _cachedAccountId = accountId;
 
-      final displayName = (accountInfo['name'] as Map?)?['display_name']
-              as String? ??
-          accountInfo['email'] as String? ??
-          'Dropbox';
+      final displayName = savedDisplayName;
 
       return CloudStorageAccount(
         id: 'dropbox:$accountId',
@@ -192,7 +194,7 @@ class DropboxProvider implements CloudStorageProvider {
     return _decodeResponse(response, 'OAuth token');
   }
 
-  Future<void> _refreshAccessToken(String refreshToken) async {
+  Future<void> _refreshAccessToken(String refreshToken, {required String accountId}) async {
     final data = await _requestToken({
       'grant_type': 'refresh_token',
       'refresh_token': refreshToken,
