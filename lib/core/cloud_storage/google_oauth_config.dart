@@ -16,5 +16,10 @@ abstract final class GoogleOAuthConfig {
   static const windowsClientId =
       '631724650709-e50v6p0gb5mnm6omambp93sgf41023ep.apps.googleusercontent.com';
 
+  /// Desktop client secret is supplied at build time via GitHub Actions secret.
+  /// Google treats installed-app secrets as non-confidential; PKCE remains enabled.
+  static const windowsClientSecret =
+      String.fromEnvironment('GOOGLE_WINDOWS_CLIENT_SECRET');
+
   static const driveScope = 'https://www.googleapis.com/auth/drive.file';
 }
