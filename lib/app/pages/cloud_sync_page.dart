@@ -28,14 +28,6 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
   String _text(String ru, String en) => _english ? en : ru;
 
   Future<void> _connectGoogleDrive() async {
-    if (!Platform.isAndroid) {
-      _message(_text(
-        'Подключение Google Drive пока доступно только на Android. Версию для Windows добавим отдельно.',
-        'Google Drive sign-in is currently available on Android only. Windows support will be added separately.',
-      ));
-      return;
-    }
-
     setState(() => _working = true);
     try {
       final account = await _googleDrive.authorize();
@@ -401,8 +393,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                   const SizedBox(height: 20),
                   Text(
                     _text(
-                      'Dropbox, OneDrive и MEGA пока не подключены. Поддержка Windows для Google Drive также будет добавлена отдельно.',
-                      'Dropbox, OneDrive and MEGA are not connected yet. Google Drive support for Windows will be added separately.',
+                      'Dropbox, OneDrive и MEGA пока не подключены. Google Drive работает на Android и Windows.',
+                      'Dropbox, OneDrive and MEGA are not connected yet. Google Drive is available on Android and Windows.',
                     ),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
