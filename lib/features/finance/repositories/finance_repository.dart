@@ -1467,6 +1467,133 @@ class FinanceRepository {
   // БЮДЖЕТЫ
   // ==================================================
 
+  /// Ensures recurring budget templates exist for the requested month.
+  /// Existing monthly records are never overwritten.
+  Future<void> syncRecurringBudgetsForMonth({
+    required int year,
+    required int month,
+  }) async {
+    _validatePeriod(year: year, month: month);
+    final db = await _db;
+    final templates = await db.query(
+      'finance_budget_templates',
+      where: 'is_active = 1',
+    );
+    await db.transaction((txn) async {
+      for (final template in templates) {
+        final categoryId = template['category_id'] as String;
+        final existing = await txn.query(
+          'finance_budgets',
+          columns: ['id'],
+          where: 'category_id = ? AND year = ? AND month = ?',
+          whereArgs: [categoryId, year, month],
+          limit: 1,
+        );
+        if (existing.isNotEmpty) continue;
+        final now = DateTime.now().toIso8601String();
+        await txn.insert('finance_budgets', {
+          'id': _uuid.v4(),
+          'category_id': categoryId,
+          'year': year,
+          'month': month,
+          'limit_minor': template['limit_minor'],
+          'created_at': now,
+          'updated_at': now,
+        });
+      }
+    });
+  }
+
+  Future<void> createRecurringBudget({
+    required String categoryId,
+    required int year,
+    required int month,
+    required int limitMinor,
+  }) async {
+    _validatePeriod(year: year, month: month);
+    _validateAmount(limitMinor);
+    final db = await _db;
+    await _validateBudgetCategory(db: db, categoryId: categoryId);
+    final now = _now;
+    await db.transaction((txn) async {
+      await txn.insert('finance_budget_templates', {
+        'category_id': categoryId,
+        'limit_minor': limitMinor,
+        'is_active': 1,
+        'created_at': now,
+        'updated_at': now,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      final existing = await txn.query(
+        'finance_budgets',
+        columns: ['id'],
+        where: 'category_id = ? AND year = ? AND month = ?',
+        whereArgs: [categoryId, year, month],
+        limit: 1,
+      );
+      if (existing.isEmpty) {
+        await txn.insert('finance_budgets', {
+          'id': _uuid.v4(),
+          'category_id': categoryId,
+          'year': year,
+          'month': month,
+          'limit_minor': limitMinor,
+          'created_at': now,
+          'updated_at': now,
+        });
+      } else {
+        await txn.update(
+          'finance_budgets',
+          {'limit_minor': limitMinor, 'updated_at': now},
+          where: 'category_id = ? AND year = ? AND month = ?',
+          whereArgs: [categoryId, year, month],
+        );
+      }
+    });
+  }
+
+  /// Changes the recurring limit from the selected month forward.
+  /// Historical months remain untouched.
+  Future<void> updateRecurringBudget({
+    required FinanceBudget budget,
+    required int limitMinor,
+  }) async {
+    _validateAmount(limitMinor);
+    final db = await _db;
+    final now = _now;
+    await db.transaction((txn) async {
+      await txn.update(
+        'finance_budget_templates',
+        {'limit_minor': limitMinor, 'is_active': 1, 'updated_at': now},
+        where: 'category_id = ?',
+        whereArgs: [budget.categoryId],
+      );
+      await txn.update(
+        'finance_budgets',
+        {'limit_minor': limitMinor, 'updated_at': now},
+        where: 'category_id = ? AND (year > ? OR (year = ? AND month >= ?))',
+        whereArgs: [budget.categoryId, budget.year, budget.year, budget.month],
+      );
+    });
+  }
+
+  /// Stops recurrence and removes only this and future monthly limits.
+  Future<void> stopRecurringBudget(FinanceBudget budget) async {
+    final db = await _db;
+    await db.transaction((txn) async {
+      await txn.update(
+        'finance_budget_templates',
+        {'is_active': 0, 'updated_at': _now},
+        where: 'category_id = ?',
+        whereArgs: [budget.categoryId],
+      );
+      await txn.delete(
+        'finance_budgets',
+        where: 'category_id = ? AND (year > ? OR (year = ? AND month >= ?))',
+        whereArgs: [budget.categoryId, budget.year, budget.year, budget.month],
+      );
+    });
+  }
+
   Future<FinanceBudget> createBudget({
     required String categoryId,
     required int year,
