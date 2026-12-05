@@ -617,6 +617,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                           ),
                         ),
                   ],
+                  if (_dropboxAccount != null) const SizedBox(height: 24),
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.cloud_outlined, size: 30),
