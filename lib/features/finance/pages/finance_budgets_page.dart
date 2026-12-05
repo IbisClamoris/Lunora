@@ -250,40 +250,28 @@ class _FinanceBudgetsPageState extends State<FinanceBudgetsPage> {
   }
 
   Future<void> _deleteBudget(FinanceBudget budget) async {
-    final category = _categoryById(budget.categoryId);
-
-    final confirmed = await showDialog<bool>(
+    final action = await showDialog<bool>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(
-            LunoraLocalization.text('Удалить бюджет?'),
-            style: TextStyle(fontSize: 17),
-          ),
-          content: Text(
-            '${LunoraLocalization.text('Бюджет категории ')}«${category?.name ?? 'Неизвестная категория'}» за ${_monthName(_selectedMonth)} будет удалён.',
-            style: const TextStyle(fontSize: 13),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(LunoraLocalization.text('Отмена')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(LunoraLocalization.text('Удалить')),
-            ),
-          ],
-        );
-      },
+      builder: (context) => AlertDialog(
+        title: Text(LunoraLocalization.text('Удалить бюджет?')),
+        content: Text(LunoraLocalization.text(
+          'Удалить лимит только за этот месяц или прекратить его повторение в будущих месяцах?',
+        )),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, null), child: Text(LunoraLocalization.text('Отмена'))),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(LunoraLocalization.text('Только этот месяц'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(LunoraLocalization.text('Этот и будущие'))),
+        ],
+      ),
     );
-
-    if (confirmed != true) return;
-
+    if (action == null) return;
     try {
-      await _repository.deleteBudget(budget.id);
+      if (action) {
+        await _repository.stopRecurringBudget(budget);
+      } else {
+        await _repository.deleteBudget(budget.id);
+      }
       await _loadData();
-
       if (!mounted) return;
       _showMessage('Бюджет удалён.');
     } catch (e) {
