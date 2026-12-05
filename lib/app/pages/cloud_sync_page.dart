@@ -30,17 +30,30 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
   Future<void> _connectGoogleDrive() async {
     setState(() => _working = true);
     try {
+      // Authentication and backup discovery are separate operations. Keep the
+      // account connected even if listing existing backups temporarily fails.
       final account = await _googleDrive.authorize();
-      final backups = await _googleDrive.listBackups(account);
       if (!mounted) return;
       setState(() {
         _account = account;
-        _backups = backups;
+        _backups = const [];
       });
       _message(_text(
         'Google Drive подключён: ${account.displayName}',
         'Google Drive connected: ${account.displayName}',
       ));
+
+      try {
+        final backups = await _googleDrive.listBackups(account);
+        if (mounted) setState(() => _backups = backups);
+      } catch (error) {
+        if (mounted) {
+          _message(_text(
+            'Аккаунт подключён, но список копий пока не загрузился: ${_friendlyError(error)}',
+            'Account connected, but backups could not be loaded: ${_friendlyError(error)}',
+          ));
+        }
+      }
     } catch (error) {
       if (mounted) _message(_friendlyError(error));
     } finally {
