@@ -262,6 +262,18 @@ jobs:
               env.write(f"ANDROID_KEYSTORE_PATH={Path.cwd() / keystore}\n")
           PY
 
+      - name: Print Android signing certificate SHA-1
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          fingerprint=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_STORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk '/SHA1:/{sub(/^.*SHA1:[[:space:]]*/, ""); print; exit}')
+          if [ -z "$fingerprint" ]; then
+            echo "Could not read the Android signing certificate SHA-1 fingerprint."
+            exit 1
+          fi
+          echo "Android signing certificate SHA-1: $fingerprint"
+
       - name: Prepare assets and install dependencies
         run: |
           mkdir -p assets/branding/theme_icons
