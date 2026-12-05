@@ -1523,4 +1523,16 @@ class DatabaseMigrations {
       CREATE INDEX IF NOT EXISTS idx_finance_budget_templates_active
       ON finance_budget_templates(is_active)
     ''');
+    // Preserve the user's existing budget setup as recurring defaults.
+    await db.execute('''
+      INSERT OR IGNORE INTO finance_budget_templates
+        (category_id, limit_minor, is_active, created_at, updated_at)
+      SELECT b.category_id, b.limit_minor, 1, b.created_at, b.updated_at
+      FROM finance_budgets b
+      WHERE (b.year * 100 + b.month) = (
+        SELECT MAX(previous.year * 100 + previous.month)
+        FROM finance_budgets previous
+        WHERE previous.category_id = b.category_id
+      )
+    ''');
   }
