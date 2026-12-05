@@ -8,8 +8,7 @@ import '../../core/cloud_storage/dropbox_provider.dart';
 import '../../core/services/lunora_backup_archive_service.dart';
 import '../../core/services/restore_service.dart';
 
-/// Google Drive backup management. Other providers remain visibly unavailable
-/// until their authentication and transfer flows are implemented.
+/// Cloud backup management for the supported Google Drive and Dropbox providers.
 class CloudSyncPage extends StatefulWidget {
   const CloudSyncPage({super.key});
 
@@ -700,8 +699,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                   const SizedBox(height: 20),
                   Text(
                     _text(
-                      'Dropbox, OneDrive и MEGA пока не подключены. Google Drive работает на Android и Windows.',
-                      'Dropbox, OneDrive and MEGA are not connected yet. Google Drive is available on Android and Windows.',
+                      'Lunora поддерживает резервное копирование в Google Drive и Dropbox.',
+                      'Lunora supports cloud backups with Google Drive and Dropbox.',
                     ),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
