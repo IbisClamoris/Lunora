@@ -71,7 +71,14 @@ jobs:
         run: flutter test
 
       - name: Build Windows release
-        run: flutter build windows --release --dart-define=APP_VERSION=${{ steps.app-version.outputs.version }}
+        env:
+          GOOGLE_WINDOWS_CLIENT_SECRET: ${{ secrets.GOOGLE_WINDOWS_CLIENT_SECRET }}
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GOOGLE_WINDOWS_CLIENT_SECRET)) {
+            throw "Missing repository secret GOOGLE_WINDOWS_CLIENT_SECRET. Add the Windows Desktop OAuth client secret in GitHub Settings > Secrets and variables > Actions."
+          }
+          flutter build windows --release --dart-define=APP_VERSION=${{ steps.app-version.outputs.version }} --dart-define=GOOGLE_WINDOWS_CLIENT_SECRET=$env:GOOGLE_WINDOWS_CLIENT_SECRET
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
