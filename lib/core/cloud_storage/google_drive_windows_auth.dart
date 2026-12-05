@@ -24,7 +24,7 @@ class GoogleDriveWindowsAuth {
   static const _refreshTokenKey = 'google_drive_windows_refresh_token';
 
   final http.Client _client;
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  final FlutterSecureStorage _storage = FlutterSecureStorage();
 
   String? _accessToken;
   DateTime? _accessTokenExpiresAt;
