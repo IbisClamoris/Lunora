@@ -22,6 +22,41 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
   List<CloudBackupFile> _backups = const [];
   bool _working = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _restoreSavedConnection();
+  }
+
+  Future<void> _restoreSavedConnection() async {
+    if (mounted) setState(() => _working = true);
+    try {
+      final account = await _googleDrive.restoreSession();
+      if (account == null || !mounted) return;
+      setState(() => _account = account);
+      try {
+        final backups = await _googleDrive.listBackups(account);
+        if (mounted) setState(() => _backups = backups);
+      } catch (error) {
+        if (mounted) {
+          _message(_text(
+            'Google Drive подключён, но список копий не загрузился: ${_friendlyError(error)}',
+            'Google Drive connected, but backups could not be loaded: ${_friendlyError(error)}',
+          ));
+        }
+      }
+    } catch (error) {
+      if (mounted) {
+        _message(_text(
+          'Не удалось восстановить подключение Google Drive. Подключи аккаунт повторно: ${_friendlyError(error)}',
+          'Could not restore Google Drive connection. Please reconnect: ${_friendlyError(error)}',
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
   bool get _english =>
       Localizations.localeOf(context).languageCode == 'en';
 
