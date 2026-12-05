@@ -44,6 +44,7 @@ class _FinanceBudgetsPageState extends State<FinanceBudgetsPage> {
     });
 
     try {
+      await _repository.syncRecurringBudgetsForMonth(year: _year, month: _month);
       final results = await Future.wait([
         _repository.getBudgets(year: _year, month: _month),
         _repository.getCategories(type: FinanceCategoryType.expense),
@@ -190,20 +191,51 @@ class _FinanceBudgetsPageState extends State<FinanceBudgetsPage> {
 
     try {
       if (budget == null) {
-        await _repository.createBudget(
+        await _repository.createRecurringBudget(
           categoryId: result.categoryId,
           year: _year,
           month: _month,
           limitMinor: result.limitMinor,
         );
       } else {
-        await _repository.updateBudget(
-          budget.copyWith(
-            categoryId: result.categoryId,
-            limitMinor: result.limitMinor,
-            updatedAt: DateTime.now(),
+        final applyFuture = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(LunoraLocalization.text('Применить изменение')),
+            content: Text(LunoraLocalization.text(
+              'Изменить лимит только за этот месяц или за этот и все будущие месяцы?',
+            )),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, null),
+                child: Text(LunoraLocalization.text('Отмена')),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(LunoraLocalization.text('Только этот месяц')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(LunoraLocalization.text('Этот и будущие')),
+              ),
+            ],
           ),
         );
+        if (applyFuture == null) return;
+        if (applyFuture) {
+          await _repository.updateRecurringBudget(
+            budget: budget,
+            limitMinor: result.limitMinor,
+          );
+        } else {
+          await _repository.updateBudget(
+            budget.copyWith(
+              categoryId: result.categoryId,
+              limitMinor: result.limitMinor,
+              updatedAt: DateTime.now(),
+            ),
+          );
+        }
       }
 
       await _loadData();
