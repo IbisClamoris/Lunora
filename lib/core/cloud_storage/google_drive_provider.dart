@@ -120,9 +120,7 @@ class GoogleDriveProvider implements CloudStorageProvider {
 
     do {
       final query = <String, String>{
-        'q': "trashed = false and appProperties has "
-            "{ key='$ _backupPropertyKey' and value='$_backupPropertyValue' }"
-            .replaceFirst("'\$ ", "'"),
+        'q': "trashed = false and appProperties has { key='$_backupPropertyKey' and value='$_backupPropertyValue' }",
         'spaces': 'drive',
         'pageSize': '100',
         'orderBy': 'createdTime desc',
