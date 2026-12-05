@@ -7,12 +7,10 @@ import 'package:http/http.dart' as http;
 
 import 'cloud_storage_provider.dart';
 import 'google_oauth_config.dart';
+import 'google_drive_windows_auth.dart';
 
-/// Google Drive adapter for Android.
-///
-/// The Google Sign-In SDK owns the short-lived access token lifecycle. Lunora
-/// keeps only the selected account in memory and never writes OAuth tokens to
-/// its database, preferences, or files.
+/// Google Drive adapter for Android and Windows.
+/// Android uses Google Sign-In; Windows uses native-app OAuth with PKCE.
 class GoogleDriveProvider implements CloudStorageProvider {
   GoogleDriveProvider({http.Client? client}) : _client = client ?? http.Client();
 
@@ -26,6 +24,7 @@ class GoogleDriveProvider implements CloudStorageProvider {
 
   final http.Client _client;
   GoogleSignInAccount? _signedInAccount;
+  final GoogleDriveWindowsAuth _windowsAuth = GoogleDriveWindowsAuth();
 
   @override
   String get providerId => 'google_drive';
@@ -41,10 +40,18 @@ class GoogleDriveProvider implements CloudStorageProvider {
 
   @override
   Future<CloudStorageAccount> authorize() async {
-    if (!Platform.isAndroid) {
-      throw UnsupportedError(
-        'Google Drive sign-in through this adapter is currently Android-only.',
+    if (Platform.isWindows) {
+      final email = await _windowsAuth.authorize();
+      return CloudStorageAccount(
+        id: 'google_drive:$email',
+        providerId: providerId,
+        providerAccountId: email,
+        displayName: email,
+        secureCredentialKey: 'google_drive_windows_refresh_token',
       );
+    }
+    if (!Platform.isAndroid) {
+      throw UnsupportedError('Google Drive is supported on Android and Windows.');
     }
 
     await _initialize();
@@ -82,6 +89,16 @@ class GoogleDriveProvider implements CloudStorageProvider {
   }
 
   Future<Map<String, String>> _headers(CloudStorageAccount account) async {
+    if (Platform.isWindows) {
+      if (account.providerId != providerId || account.providerAccountId.isEmpty) {
+        throw StateError('Google Drive account is not active. Connect the account again.');
+      }
+      final token = await _windowsAuth.getAccessToken();
+      return {
+        HttpHeaders.authorizationHeader: 'Bearer $token',
+        HttpHeaders.acceptHeader: 'application/json',
+      };
+    }
     final user = _requireAccount(account);
     final authorization = await user.authorizationClient.authorizationForScopes(
       const [GoogleOAuthConfig.driveScope],
@@ -253,6 +270,13 @@ class GoogleDriveProvider implements CloudStorageProvider {
 
   @override
   Future<void> disconnect(CloudStorageAccount account) async {
+    if (Platform.isWindows) {
+      if (account.providerId != providerId) {
+        throw StateError('This is not a Google Drive account.');
+      }
+      await _windowsAuth.disconnect();
+      return;
+    }
     _requireAccount(account);
     await _signIn.signOut();
     _signedInAccount = null;
@@ -261,6 +285,7 @@ class GoogleDriveProvider implements CloudStorageProvider {
   @visibleForTesting
   void dispose() {
     _client.close();
+    _windowsAuth.dispose();
   }
 }
 
