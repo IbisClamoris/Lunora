@@ -33,6 +33,10 @@ dependencies:
   html: ^0.15.6
   flutter_svg: ^2.3.2
   crypto: ^3.0.6
+  google_sign_in: ^7.2.0
+  flutter_secure_storage: ^11.2.0
+  flutter_web_auth_2: ^6.1.0
+  http: ^1.6.0
   package_info_plus: ^10.2.2
   open_filex: ^4.7.0
 
