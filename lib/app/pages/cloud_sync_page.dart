@@ -168,6 +168,96 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
     }
   }
 
+  Future<void> _restoreDropboxBackup(CloudBackupFile backup) async {
+    final account = _dropboxAccount;
+    if (account == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_text('Восстановить данные?', 'Restore data?')),
+        content: Text(_text(
+          'Текущие данные Lunora будут заменены содержимым выбранной копии. Перед восстановлением создаётся страховочная копия.',
+          'Current Lunora data will be replaced by the selected backup. A safety copy is created before restoring.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_text('Отмена', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(_text('Продолжить', 'Continue')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final password = await _askPassword(create: false);
+    if (password == null) return;
+
+    setState(() => _working = true);
+    Directory? temporaryDirectory;
+    try {
+      temporaryDirectory = await Directory.systemTemp.createTemp('lunora_dropbox_restore_');
+      final destination = '${temporaryDirectory.path}/${backup.name}';
+      await _dropbox.downloadBackup(
+        account: account,
+        backup: backup,
+        destinationPath: destination,
+      );
+      await RestoreService.instance.restoreArchive(
+        archiveFile: File(destination),
+        password: password,
+      );
+      if (mounted) {
+        _message(_text(
+          'Данные успешно восстановлены из Dropbox.',
+          'Data successfully restored from Dropbox.',
+        ));
+      }
+    } catch (error) {
+      if (mounted) _message(_friendlyError(error));
+    } finally {
+      if (temporaryDirectory != null && await temporaryDirectory.exists()) {
+        await temporaryDirectory.delete(recursive: true);
+      }
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _deleteDropboxBackup(CloudBackupFile backup) async {
+    final account = _dropboxAccount;
+    if (account == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_text('Удалить копию из Dropbox?', 'Delete Dropbox backup?')),
+        content: Text(backup.name),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_text('Отмена', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(_text('Удалить', 'Delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _working = true);
+    try {
+      await _dropbox.deleteBackup(account: account, backup: backup);
+      final backups = await _dropbox.listBackups(account);
+      if (mounted) setState(() => _dropboxBackups = backups);
+    } catch (error) {
+      if (mounted) _message(_friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
   Future<void> _disconnectDropbox() async {
     final account = _dropboxAccount;
     if (account == null) return;
@@ -444,8 +534,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                   const SizedBox(height: 8),
                   Text(
                     _text(
-                      'Резервные копии шифруются паролем до загрузки. Пароль не отправляется в Google и не сохраняется в Lunora.',
-                      'Backups are encrypted with your password before upload. The password is never sent to Google or stored by Lunora.',
+                      'Резервные копии шифруются паролем до загрузки. Пароль не отправляется в облако и не сохраняется в Lunora.',
+                      'Backups are encrypted with your password before upload. The password is never sent to a cloud provider or stored by Lunora.',
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -506,6 +596,23 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                             title: Text(backup.name),
                             subtitle: Text(
                               '${backup.createdAt.toLocal()} · ${_formatSize(backup.sizeBytes)}',
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              enabled: !_working,
+                              onSelected: (value) {
+                                if (value == 'restore') _restoreDropboxBackup(backup);
+                                if (value == 'delete') _deleteDropboxBackup(backup);
+                              },
+                              itemBuilder: (context) => [
+                                PopupMenuItem(
+                                  value: 'restore',
+                                  child: Text(_text('Восстановить', 'Restore')),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text(_text('Удалить', 'Delete')),
+                                ),
+                              ],
                             ),
                           ),
                         ),

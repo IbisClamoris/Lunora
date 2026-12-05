@@ -239,7 +239,7 @@ class DropboxProvider implements CloudStorageProvider {
         HttpHeaders.authorizationHeader: 'Bearer $_accessToken',
         HttpHeaders.contentTypeHeader: 'application/json',
       },
-      body: jsonEncode(null),
+      body: jsonEncode({}),
     );
     return _decodeResponse(response, 'account lookup');
   }
