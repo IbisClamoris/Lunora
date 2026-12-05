@@ -96,6 +96,9 @@ class DatabaseMigrations {
         case 28:
           await _migration28(db);
           break;
+        case 29:
+          await _migration29(db);
+          break;
       }
     }
   }
@@ -1501,3 +1504,23 @@ class DatabaseMigrations {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_knowledge_links_entry ON knowledge_links(entry_id, created_at)');
   }
 }
+
+
+  // MIGRATION 29: recurring finance budgets.
+  static Future<void> _migration29(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS finance_budget_templates (
+        category_id TEXT PRIMARY KEY,
+        limit_minor INTEGER NOT NULL CHECK (limit_minor > 0),
+        is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (category_id) REFERENCES finance_categories(id)
+          ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_finance_budget_templates_active
+      ON finance_budget_templates(is_active)
+    ''');
+  }
