@@ -101,6 +101,7 @@ class GoogleDriveWindowsAuth {
         headers: {'Content-Type': 'application/x-www-form-urlencoded'},
         body: {
           'client_id': GoogleOAuthConfig.windowsClientId,
+          'client_secret': GoogleOAuthConfig.windowsClientSecret,
           'code': code,
           'code_verifier': verifier,
           'redirect_uri': redirectUri,
