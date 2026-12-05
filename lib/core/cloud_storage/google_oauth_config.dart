@@ -16,5 +16,10 @@ abstract final class GoogleOAuthConfig {
   static const windowsClientId =
       '631724650709-e50v6p0gb5mnm6omambp93sgf41023ep.apps.googleusercontent.com';
 
+  /// Google currently requires this field in the Desktop token exchange.
+  /// Desktop clients are public clients; this value is not a confidential secret.
+  static const windowsClientSecret =
+      String.fromEnvironment('GOOGLE_WINDOWS_CLIENT_SECRET');
+
   static const driveScope = 'https://www.googleapis.com/auth/drive.file';
 }
