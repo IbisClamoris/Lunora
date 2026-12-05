@@ -162,6 +162,17 @@ class DropboxProvider implements CloudStorageProvider {
     }
   }
 
+  /// Restores the last connected Dropbox account without opening a browser.
+  Future<CloudStorageAccount?> restoreSavedSession() async {
+    final accountId = await _storage.read(key: 'dropbox_account_id');
+    final displayName = await _storage.read(key: 'dropbox_display_name');
+    if (accountId == null || accountId.isEmpty) return null;
+    return restoreSession(
+      accountId: accountId,
+      displayName: displayName ?? 'Dropbox',
+    );
+  }
+
   /// Restores a saved account without opening a browser.
   Future<CloudStorageAccount?> restoreSession({
     required String accountId,
@@ -170,7 +181,7 @@ class DropboxProvider implements CloudStorageProvider {
     final key = _credentialKey(accountId);
     final refreshToken = await _storage.read(key: key);
     if (refreshToken == null || refreshToken.isEmpty) return null;
-    await _refreshAccessToken(refreshToken);
+    await _refreshAccessToken(refreshToken, accountId: accountId);
     return CloudStorageAccount(
       id: 'dropbox:$accountId',
       providerId: providerId,
@@ -201,6 +212,7 @@ class DropboxProvider implements CloudStorageProvider {
       'client_id': DropboxOAuthConfig.appKey,
     });
     _setAccessToken(data);
+    _cachedAccountId = accountId;
   }
 
   void _setAccessToken(Map<String, dynamic> data) {
@@ -218,7 +230,8 @@ class DropboxProvider implements CloudStorageProvider {
 
   Future<String> _accessTokenFor(CloudStorageAccount account) async {
     _validateAccount(account);
-    if (_accessToken != null &&
+    if (_cachedAccountId == account.providerAccountId &&
+        _accessToken != null &&
         _accessTokenExpiresAt != null &&
         DateTime.now().isBefore(_accessTokenExpiresAt!)) {
       return _accessToken!;
@@ -228,7 +241,7 @@ class DropboxProvider implements CloudStorageProvider {
     if (refreshToken == null || refreshToken.isEmpty) {
       throw StateError('Dropbox session expired. Connect the account again.');
     }
-    await _refreshAccessToken(refreshToken);
+    await _refreshAccessToken(refreshToken, accountId: account.providerAccountId);
     return _accessToken!;
   }
 
@@ -388,6 +401,9 @@ class DropboxProvider implements CloudStorageProvider {
     await _storage.delete(key: account.secureCredentialKey);
     _accessToken = null;
     _accessTokenExpiresAt = null;
+    _cachedAccountId = null;
+    await _storage.delete(key: 'dropbox_account_id');
+    await _storage.delete(key: 'dropbox_display_name');
   }
 
   void _validateAccount(CloudStorageAccount account) {
