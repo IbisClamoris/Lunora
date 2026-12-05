@@ -38,6 +38,41 @@ class GoogleDriveProvider implements CloudStorageProvider {
     );
   }
 
+  /// Attempts to restore a previously authorized account without showing UI.
+  /// Returns null when no reusable session is available.
+  Future<CloudStorageAccount?> restoreSession() async {
+    if (Platform.isWindows) {
+      final email = await _windowsAuth.restoreSession();
+      if (email == null || email.isEmpty) return null;
+      return CloudStorageAccount(
+        id: 'google_drive:$email',
+        providerId: providerId,
+        providerAccountId: email,
+        displayName: email,
+        secureCredentialKey: 'google_drive_windows_refresh_token',
+      );
+    }
+    if (!Platform.isAndroid) return null;
+
+    await _initialize();
+    final user = await _signIn.attemptLightweightAuthentication();
+    if (user == null) return null;
+    final authorization = await user.authorizationClient.authorizationForScopes(
+      const [GoogleOAuthConfig.driveScope],
+    );
+    if (authorization == null || authorization.accessToken.isEmpty) {
+      return null;
+    }
+    _signedInAccount = user;
+    return CloudStorageAccount(
+      id: 'google_drive:${user.id}',
+      providerId: providerId,
+      providerAccountId: user.id,
+      displayName: user.email,
+      secureCredentialKey: 'google_drive:${user.id}',
+    );
+  }
+
   @override
   Future<CloudStorageAccount> authorize() async {
     if (Platform.isWindows) {
