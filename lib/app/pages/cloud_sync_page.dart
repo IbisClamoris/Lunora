@@ -453,6 +453,66 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.cloud_outlined, size: 30),
+                      title: const Text('Dropbox'),
+                      subtitle: Text(
+                        _dropboxAccount?.displayName ??
+                            _text('Не подключён', 'Not connected'),
+                      ),
+                      trailing: _dropboxAccount == null
+                          ? FilledButton(
+                              onPressed: _working ? null : _connectDropbox,
+                              child: Text(_text('Подключить', 'Connect')),
+                            )
+                          : IconButton(
+                              tooltip: _text('Отключить', 'Disconnect'),
+                              onPressed: _working ? null : _disconnectDropbox,
+                              icon: const Icon(Icons.link_off),
+                            ),
+                    ),
+                  ),
+                  if (_dropboxAccount != null) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _working ? null : _createDropboxBackup,
+                        icon: const Icon(Icons.cloud_upload_outlined),
+                        label: Text(_text(
+                          'Создать и загрузить копию в Dropbox',
+                          'Create and upload backup to Dropbox',
+                        )),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _text('Резервные копии в Dropbox', 'Dropbox backups'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    if (_dropboxBackups.isEmpty)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Text(
+                            _text('В Dropbox пока нет копий Lunora.', 'No Lunora backups in Dropbox yet.'),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      )
+                    else
+                      for (final backup in _dropboxBackups)
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.lock_outline),
+                            title: Text(backup.name),
+                            subtitle: Text(
+                              '${backup.createdAt.toLocal()} · ${_formatSize(backup.sizeBytes)}',
+                            ),
+                          ),
+                        ),
+                  ],
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.cloud_outlined, size: 30),
                       title: const Text('Google Drive'),
                       subtitle: Text(
                         account?.displayName ??
