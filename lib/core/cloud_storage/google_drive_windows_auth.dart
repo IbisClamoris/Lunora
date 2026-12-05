@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -189,7 +188,7 @@ class GoogleDriveWindowsAuth {
     final expiresIn = int.tryParse(data['expires_in']?.toString() ?? '') ?? 3600;
     _accessToken = token;
     _accessTokenExpiresAt = DateTime.now().add(
-      Duration(seconds: max(30, expiresIn - 60)),
+      Duration(seconds: expiresIn > 90 ? expiresIn - 60 : 30),
     );
   }
 
