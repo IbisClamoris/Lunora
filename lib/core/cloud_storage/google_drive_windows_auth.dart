@@ -127,6 +127,16 @@ class GoogleDriveWindowsAuth {
     }
   }
 
+  /// Restores an existing Windows session from the refresh token in secure storage.
+  /// Returns null when the user has never connected or has disconnected.
+  Future<String?> restoreSession() async {
+    final refreshToken = await _storage.read(key: _refreshTokenKey);
+    if (refreshToken == null || refreshToken.isEmpty) return null;
+    await getAccessToken();
+    _accountEmail = await _fetchEmail();
+    return _accountEmail;
+  }
+
   Future<String> getAccessToken() async {
     if (_accessToken != null &&
         _accessTokenExpiresAt != null &&
