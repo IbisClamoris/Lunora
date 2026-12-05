@@ -1503,8 +1503,6 @@ class DatabaseMigrations {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_knowledge_attachments_entry ON knowledge_attachments(entry_id, created_at)');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_knowledge_links_entry ON knowledge_links(entry_id, created_at)');
   }
-}
-
 
   // MIGRATION 29: recurring finance budgets.
   static Future<void> _migration29(Database db) async {
@@ -1536,3 +1534,5 @@ class DatabaseMigrations {
       )
     ''');
   }
+
+}
