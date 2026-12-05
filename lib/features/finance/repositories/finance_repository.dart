@@ -1561,12 +1561,28 @@ class FinanceRepository {
     final db = await _db;
     final now = _now;
     await db.transaction((txn) async {
-      await txn.update(
+      final templates = await txn.query(
         'finance_budget_templates',
-        {'limit_minor': limitMinor, 'is_active': 1, 'updated_at': now},
         where: 'category_id = ?',
         whereArgs: [budget.categoryId],
+        limit: 1,
       );
+      if (templates.isEmpty) {
+        await txn.insert('finance_budget_templates', {
+          'category_id': budget.categoryId,
+          'limit_minor': limitMinor,
+          'is_active': 1,
+          'created_at': now,
+          'updated_at': now,
+        });
+      } else {
+        await txn.update(
+          'finance_budget_templates',
+          {'limit_minor': limitMinor, 'is_active': 1, 'updated_at': now},
+          where: 'category_id = ?',
+          whereArgs: [budget.categoryId],
+        );
+      }
       await txn.update(
         'finance_budgets',
         {'limit_minor': limitMinor, 'updated_at': now},
