@@ -226,7 +226,28 @@ class _HabitsPageState extends State<HabitsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+    Future<void> _openExcelImport() async {
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'habits',
+          workbookImporter: (document, _) =>
+              SectionExcelImportService.instance.importWorkbook(
+                sectionKey: 'habits',
+                document: document,
+              ),
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    await _load();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LunoraLocalization.text(result.message))),
+    );
+  }
+
+Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final locale = _english ? 'en_US' : 'ru_RU';
     final monthTitle = DateFormat('MMMM yyyy', locale).format(_month);
@@ -251,6 +272,12 @@ class _HabitsPageState extends State<HabitsPage> {
                           : 'Маленькие шаги, которые складываются в большие перемены.',
                       icon: Icons.check_circle_outline_rounded,
                       actions: [
+          LunoraSectionAction(
+            label: LunoraLocalization.text('Импорт Excel'),
+            tooltip: LunoraLocalization.text('Предпросмотр и импорт Excel'),
+            icon: Icons.file_upload_outlined,
+            onPressed: _openExcelImport,
+          ),
           LunoraSectionAction(
             label: LunoraLocalization.text('Экспорт Excel'),
             tooltip: LunoraLocalization.text('Экспортировать данные в Excel'),
