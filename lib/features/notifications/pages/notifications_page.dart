@@ -889,7 +889,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildHeader(context, palette, compact),
-                      SizedBox(height: compact ? 14 : 18),
+                      const SizedBox(height: 8),
+                      const LunoraThemeDivider(height: 42, opacity: 0.72),
+                      SizedBox(height: compact ? 10 : 12),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [

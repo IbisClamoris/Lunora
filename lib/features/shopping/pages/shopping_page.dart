@@ -443,7 +443,9 @@ class _ShoppingPageState extends State<ShoppingPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildHeader(palette),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 8),
+                      const LunoraThemeDivider(height: 42, opacity: 0.72),
+                      const SizedBox(height: 12),
                       _buildStatistics(palette),
                       const SizedBox(height: 18),
                       _buildSearchAndFilters(palette),

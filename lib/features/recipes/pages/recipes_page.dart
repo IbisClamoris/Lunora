@@ -495,7 +495,9 @@ class _RecipesPageState extends State<RecipesPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 8),
+                    const LunoraThemeDivider(height: 42, opacity: 0.72),
+                    const SizedBox(height: 12),
                     LunoraSectionSearchField(
                       controller: _searchController,
                       hintText: LunoraLocalization.text('Найти рецепт...'),

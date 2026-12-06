@@ -377,7 +377,9 @@ class _CollectionsPageState extends State<CollectionsPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 8),
+              const LunoraThemeDivider(height: 42, opacity: 0.72),
+              const SizedBox(height: 14),
               if (_loading) const Center(child: Padding(
                 padding: EdgeInsets.all(40), child: CircularProgressIndicator()))
               else if (_error != null) Center(child: Text(_error!))

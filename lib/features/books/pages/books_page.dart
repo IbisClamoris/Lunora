@@ -220,7 +220,9 @@ class _BooksPageState extends State<BooksPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(palette),
-              const SizedBox(height: 28),
+              const SizedBox(height: 8),
+              const LunoraThemeDivider(height: 42, opacity: 0.72),
+              const SizedBox(height: 18),
               if (snapshot.connectionState == ConnectionState.waiting &&
                   !snapshot.hasData)
                 const Center(

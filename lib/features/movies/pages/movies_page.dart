@@ -178,7 +178,16 @@ class _MoviesPageState extends State<MoviesPage> {
               slivers: [
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(horizontalPadding, compact ? 14 : 28, horizontalPadding, 10),
-                  sliver: SliverToBoxAdapter(child: _buildHeader(colors)),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeader(colors),
+                        const SizedBox(height: 8),
+                        const LunoraThemeDivider(height: 42, opacity: 0.72),
+                      ],
+                    ),
+                  ),
                 ),
 
                 SliverPadding(

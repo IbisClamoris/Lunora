@@ -192,7 +192,9 @@ class _WishlistPageState extends State<WishlistPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeader(palette),
-          const SizedBox(height: 22),
+          const SizedBox(height: 8),
+          const LunoraThemeDivider(height: 42, opacity: 0.72),
+          const SizedBox(height: 14),
           _buildStatistics(palette),
           const SizedBox(height: 22),
           _buildControls(palette),

@@ -259,7 +259,9 @@ class _HabitsPageState extends State<HabitsPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 8),
+                    const LunoraThemeDivider(height: 42, opacity: 0.72),
+                    const SizedBox(height: 14),
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
