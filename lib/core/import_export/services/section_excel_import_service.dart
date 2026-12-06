@@ -76,9 +76,10 @@ class SectionExcelImportService {
       if (table == null || !tables.contains(table) || sheet.rows.isEmpty) {
         return false;
       }
-      return sheet.rows.first.any(
-        (cell) => cell?.toString().trim().toLowerCase() == 'id',
-      );
+      final headers = sheet.rows.first
+          .map((cell) => cell?.toString().trim().toLowerCase() ?? '')
+          .toSet();
+      return headers.contains('title') || headers.contains('name');
     });
   }
 
