@@ -1,4 +1,7 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/app/pages/import_preview_page.dart';
+import 'package:lunora/core/import_export/models/import_result.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 import 'package:lunora/app/services/section_excel_export_launcher.dart';
 
 import 'dart:io';
@@ -183,7 +186,28 @@ class _WishlistPageState extends State<WishlistPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+    Future<void> _openExcelImport() async {
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'wishlist',
+          workbookImporter: (document, _) =>
+              SectionExcelImportService.instance.importWorkbook(
+                sectionKey: 'wishlist',
+                document: document,
+              ),
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    await _loadData();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LunoraLocalization.text(result.message))),
+    );
+  }
+
+Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<LunoraPalette>()!;
 
     return Padding(
@@ -211,6 +235,12 @@ class _WishlistPageState extends State<WishlistPage> {
       ),
       icon: Icons.auto_awesome_rounded,
       actions: [
+          LunoraSectionAction(
+            label: LunoraLocalization.text('Импорт Excel'),
+            tooltip: LunoraLocalization.text('Предпросмотр и импорт Excel'),
+            icon: Icons.file_upload_outlined,
+            onPressed: _openExcelImport,
+          ),
           LunoraSectionAction(
             label: LunoraLocalization.text('Экспорт Excel'),
             tooltip: LunoraLocalization.text('Экспортировать данные в Excel'),
