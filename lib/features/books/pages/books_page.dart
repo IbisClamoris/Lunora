@@ -1,4 +1,6 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/app/pages/import_preview_page.dart';
+import 'package:lunora/core/import_export/models/import_result.dart';
 
 import 'dart:io';
 
@@ -63,42 +65,23 @@ class _BooksPageState extends State<BooksPage> {
   }
 
   Future<void> _importBooks() async {
-    try {
-      final result = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['xlsx', 'xlsm'],
-      );
-
-      if (result == null || result.path == null) {
-        return;
-      }
-
-      final file = File(result.path!);
-
-      final document = await ExcelService.instance.readWorkbook(file);
-
-      final importResult = await BookExcelImportService.instance.importWorkbook(
-        document,
-      );
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LunoraLocalization.text(importResult.message))),
-      );
-
-      if (importResult.success) {
-        await _refresh();
-      }
-    } catch (error) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(LunoraLocalization.text('Ошибка импорта: $error')),
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'Книги',
+          workbookImporter: (document, _) =>
+              BookExcelImportService.instance.importWorkbook(document),
         ),
-      );
-    }
+      ),
+    );
+
+    if (!mounted || result == null) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LunoraLocalization.text(result.message))),
+    );
+
+    if (result.success) await _refresh();
   }
 
   Future<void> _openWebSearch() async {
