@@ -1,6 +1,8 @@
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/app/pages/import_preview_page.dart';
+import 'package:lunora/core/import_export/models/import_result.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
@@ -181,187 +183,29 @@ class _StudyPageState extends State<StudyPage> {
   }
 
   Future<void> _openExcelImport() async {
-    final result = await Navigator.of(context).push<StudyExcelImportResult>(
-      MaterialPageRoute(builder: (_) => const StudyExcelImportPage()),
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'Учебный планер',
+          workbookImporter: (document, _) async {
+            final imported = await StudyExcelImportService.instance
+                .importWorkbook(document);
+            return ImportResult.success(
+              importedCount: imported.totalImported,
+              message: 'Импортировано: предметов ${imported.subjects}, '
+                  'периодов ${imported.periods}, событий ${imported.items}. '
+                  'Пропущено: ${imported.totalSkipped}.',
+            );
+          },
+        ),
+      ),
     );
-
     if (!mounted || result == null) return;
-
     await _loadData();
-
     if (!mounted) return;
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(LunoraLocalization.text('Импорт завершён')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                LunoraLocalization.text(
-                  LunoraLocalization.text('Всего импортировано: ${result.totalImported}'),
-                ),
-              ),
-              Text(
-                LunoraLocalization.text(
-                  LunoraLocalization.text('Всего пропущено: ${result.totalSkipped}'),
-                ),
-              ),
-              const Divider(height: 24),
-              Text(
-                '${LunoraLocalization.text('Предметы: ${result.subjects} добавлено, ')}${result.skippedSubjects} пропущено',
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${LunoraLocalization.text('Учебные периоды: ${result.periods} добавлено, ')}${result.skippedPeriods} пропущено',
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${LunoraLocalization.text('События и задания: ${result.items} добавлено, ')}${result.existingItems} уже были в базе, ${result.skippedItems} пропущено',
-              ),
-            ],
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(LunoraLocalization.text('Понятно')),
-            ),
-          ],
-        );
-      },
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LunoraLocalization.text(result.message))),
     );
-  }
-
-  List<StudyItem> get _visibleItems {
-    final subjectIds = _subjects.map((subject) => subject.id).toSet();
-
-    final periodIds = _periods.map((period) => period.id).toSet();
-
-    return _items.where((item) {
-      final belongsToSubject =
-          item.subjectId == null || subjectIds.contains(item.subjectId);
-
-      final belongsToPeriod =
-          item.periodId == null || periodIds.contains(item.periodId);
-
-      return belongsToSubject && belongsToPeriod;
-    }).toList();
-  }
-
-  int get _completedCount {
-    return _visibleItems
-        .where((item) => item.status == StudyItemStatus.completed)
-        .length;
-  }
-
-  int get _activeCount {
-    return _visibleItems.where(_isActive).length;
-  }
-
-  bool _isActive(StudyItem item) {
-    return item.status == StudyItemStatus.planned ||
-        item.status == StudyItemStatus.inProgress;
-  }
-
-  DateTime? _itemDate(StudyItem item) {
-    return item.scheduledAt ?? item.dueAt;
-  }
-
-  DateTime _dateOnly(DateTime date) {
-    return DateTime(date.year, date.month, date.day);
-  }
-
-  // ПРОСРОЧЕННЫЕ ЗАДАНИЯ
-
-  List<StudyItem> get _overdueItems {
-    final today = _dateOnly(DateTime.now());
-
-    return _visibleItems.where((item) {
-      if (!_isActive(item) || item.dueAt == null) return false;
-
-      return _dateOnly(item.dueAt!).isBefore(today);
-    }).toList()..sort((a, b) => a.dueAt!.compareTo(b.dueAt!));
-  }
-
-  // БЛИЖАЙШИЕ ДЕДЛАЙНЫ
-
-  List<StudyItem> get _upcomingDeadlines {
-    final today = _dateOnly(DateTime.now());
-
-    final items = _visibleItems.where((item) {
-      if (!_isActive(item) || item.dueAt == null) return false;
-
-      final isLecture =
-          item.type == StudyItemType.lecture ||
-          item.type == StudyItemType.onlineLecture;
-
-      return !isLecture && !_dateOnly(item.dueAt!).isBefore(today);
-    }).toList();
-
-    items.sort((a, b) => a.dueAt!.compareTo(b.dueAt!));
-
-    return items.take(5).toList();
-  }
-
-  // ПРЕДСТОЯЩИЕ ЗАНЯТИЯ
-
-  List<StudyItem> get _upcomingClasses {
-    final today = _dateOnly(DateTime.now());
-
-    final items = _visibleItems.where((item) {
-      if (!_isActive(item) || item.scheduledAt == null) return false;
-
-      final isLecture =
-          item.type == StudyItemType.lecture ||
-          item.type == StudyItemType.onlineLecture;
-
-      return isLecture && !_dateOnly(item.scheduledAt!).isBefore(today);
-    }).toList();
-
-    items.sort((a, b) => a.scheduledAt!.compareTo(b.scheduledAt!));
-
-    return items.take(5).toList();
-  }
-
-  // ПРЕДСТОЯЩИЕ УЧЕБНЫЕ ПЕРИОДЫ
-
-  List<StudyPeriod> get _upcomingPeriods {
-    final today = _dateOnly(DateTime.now());
-
-    final periods = _periods.where((period) {
-      final endDate = period.endsAt;
-
-      final startDate = period.startsAt;
-
-      if (endDate != null) {
-        return !_dateOnly(endDate).isBefore(today);
-      }
-
-      if (startDate != null) {
-        return !_dateOnly(startDate).isBefore(today);
-      }
-
-      return false;
-    }).toList();
-
-    periods.sort((a, b) {
-      final dateA = a.startsAt ?? a.endsAt;
-
-      final dateB = b.startsAt ?? b.endsAt;
-
-      if (dateA == null && dateB == null) return 0;
-
-      if (dateA == null) return 1;
-
-      if (dateB == null) return -1;
-
-      return dateA.compareTo(dateB);
-    });
-
-    return periods.take(5).toList();
   }
 
   Future<void> _changeSemester(int semester) async {
