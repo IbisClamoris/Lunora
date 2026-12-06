@@ -104,8 +104,9 @@ class SectionExcelExportService {
       final fieldNames = columns
           .map((column) => column['name']?.toString() ?? '')
           .where((name) => name.isNotEmpty)
-          .where((name) => table != 'knowledge_attachments' ||
-              (name != 'file_path' && name != 'stored_name'))
+          .where((name) => !name.endsWith('_path') &&
+              name != 'file_path' &&
+              name != 'stored_name')
           .toList();
       if (fieldNames.isEmpty) continue;
 
