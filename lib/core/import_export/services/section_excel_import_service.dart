@@ -21,7 +21,7 @@ class SectionExcelImportService {
       'finance_debts', 'finance_debt_payments', 'finance_budgets',
       'finance_savings_goals',
     ],
-    'knowledge': ['knowledge_entries', 'knowledge_links', 'knowledge_attachments'],
+    'knowledge': ['knowledge_entries', 'knowledge_links'],
     'movies': ['movie_entries', 'movie_episodes', 'movie_watch_history', 'movie_genres'],
     'recipes': [
       'recipe_entries', 'recipe_ingredients', 'recipe_steps',
@@ -49,7 +49,6 @@ class SectionExcelImportService {
     'Накопления': 'finance_savings_goals',
     'Записи': 'knowledge_entries',
     'Ссылки': 'knowledge_links',
-    'Вложения': 'knowledge_attachments',
     'Коллекция': 'movie_entries',
     'Сезоны и серии': 'movie_episodes',
     'Дневник просмотра': 'movie_watch_history',
