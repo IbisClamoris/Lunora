@@ -4,6 +4,7 @@ import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/app/pages/import_preview_page.dart';
 import 'package:lunora/core/import_export/models/import_result.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
@@ -109,6 +110,16 @@ class _FinancePageState extends State<FinancePage>
         builder: (_) => ImportPreviewPage(
           sourceModule: 'Финансы',
           workbookImporter: (document, dialogContext) async {
+            if (SectionExcelImportService.instance.isSectionExport(
+              sectionKey: 'finance',
+              document: document,
+            )) {
+              return SectionExcelImportService.instance.importWorkbook(
+                sectionKey: 'finance',
+                document: document,
+              );
+            }
+            
             DateTime? budgetPeriod;
             final budgetSheet = document.sheets.where((sheet) {
               final name = sheet.name.trim().toLowerCase().replaceAll('ё', 'е');
