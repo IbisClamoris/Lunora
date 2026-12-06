@@ -2,6 +2,7 @@ import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/app/pages/import_preview_page.dart';
 import 'package:lunora/core/import_export/models/import_result.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 import '../services/movie_excel_import_service.dart';
 
 import 'dart:io';
@@ -68,6 +69,16 @@ class _MoviesPageState extends State<MoviesPage> {
         builder: (_) => ImportPreviewPage(
           sourceModule: 'Фильмы и сериалы',
           workbookImporter: (document, _) async {
+            if (SectionExcelImportService.instance.isSectionExport(
+              sectionKey: 'movies',
+              document: document,
+            )) {
+              return SectionExcelImportService.instance.importWorkbook(
+                sectionKey: 'movies',
+                document: document,
+              );
+            }
+            
             final imported = await MovieExcelImportService.instance
                 .importWorkbook(document);
             return ImportResult.success(
