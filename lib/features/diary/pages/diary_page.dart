@@ -2,6 +2,7 @@ import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/app/pages/import_preview_page.dart';
 import 'package:lunora/core/import_export/models/import_result.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 import 'package:lunora/shared/widgets/lunora_confirm_dialog.dart';
 
 import 'dart:convert';
@@ -91,8 +92,18 @@ class _DiaryPageState extends State<DiaryPage> {
       MaterialPageRoute(
         builder: (_) => ImportPreviewPage(
           sourceModule: 'Дневник',
-          workbookImporter: (document, _) =>
-              DiaryExcelImportService.instance.importWorkbook(document),
+          workbookImporter: (document, _) async {
+            if (SectionExcelImportService.instance.isSectionExport(
+              sectionKey: 'diary',
+              document: document,
+            )) {
+              return SectionExcelImportService.instance.importWorkbook(
+                sectionKey: 'diary',
+                document: document,
+              );
+            }
+            return DiaryExcelImportService.instance.importWorkbook(document);
+          },
         ),
       ),
     );
