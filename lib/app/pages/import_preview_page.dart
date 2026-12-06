@@ -326,6 +326,7 @@ class _ImportPreviewPageState extends State<ImportPreviewPage> {
     setState(() => _isImporting = false);
 
     await _showImportResult(result);
+    if (mounted) Navigator.of(context).pop(result);
   }
 
   Future<void> _showImportResult(ImportResult result) async {
