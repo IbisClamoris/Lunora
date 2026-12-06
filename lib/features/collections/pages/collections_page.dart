@@ -5,6 +5,7 @@ import '../../books/repositories/book_repository.dart';
 import '../../movies/repositories/movie_repository.dart';
 
 import '../../../core/localization/lunora_localization.dart';
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
@@ -390,6 +391,12 @@ Widget build(BuildContext context) {
                 ),
                 icon: Icons.collections_bookmark_outlined,
                 actions: [
+                  LunoraSectionAction(
+                    label: LunoraLocalization.text('Экспорт Excel'),
+                    tooltip: LunoraLocalization.text('Экспортировать данные в Excel'),
+                    icon: Icons.file_download_outlined,
+                    onPressed: () => SectionExcelExportLauncher.open(context, 'collections'),
+                  ),
           LunoraSectionAction(
             label: LunoraLocalization.text('Импорт Excel'),
             tooltip: LunoraLocalization.text('Предпросмотр и импорт Excel'),
