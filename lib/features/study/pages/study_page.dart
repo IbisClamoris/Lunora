@@ -220,6 +220,136 @@ class _StudyPageState extends State<StudyPage> {
     );
   }
 
+  List<StudyItem> get _visibleItems {
+    final subjectIds = _subjects.map((subject) => subject.id).toSet();
+
+    final periodIds = _periods.map((period) => period.id).toSet();
+
+    return _items.where((item) {
+      final belongsToSubject =
+          item.subjectId == null || subjectIds.contains(item.subjectId);
+
+      final belongsToPeriod =
+          item.periodId == null || periodIds.contains(item.periodId);
+
+      return belongsToSubject && belongsToPeriod;
+    }).toList();
+  }
+
+  int get _completedCount {
+    return _visibleItems
+        .where((item) => item.status == StudyItemStatus.completed)
+        .length;
+  }
+
+  int get _activeCount {
+    return _visibleItems.where(_isActive).length;
+  }
+
+  bool _isActive(StudyItem item) {
+    return item.status == StudyItemStatus.planned ||
+        item.status == StudyItemStatus.inProgress;
+  }
+
+  DateTime? _itemDate(StudyItem item) {
+    return item.scheduledAt ?? item.dueAt;
+  }
+
+  DateTime _dateOnly(DateTime date) {
+    return DateTime(date.year, date.month, date.day);
+  }
+
+  // ПРОСРОЧЕННЫЕ ЗАДАНИЯ
+
+  List<StudyItem> get _overdueItems {
+    final today = _dateOnly(DateTime.now());
+
+    return _visibleItems.where((item) {
+      if (!_isActive(item) || item.dueAt == null) return false;
+
+      return _dateOnly(item.dueAt!).isBefore(today);
+    }).toList()..sort((a, b) => a.dueAt!.compareTo(b.dueAt!));
+  }
+
+  // БЛИЖАЙШИЕ ДЕДЛАЙНЫ
+
+  List<StudyItem> get _upcomingDeadlines {
+    final today = _dateOnly(DateTime.now());
+
+    final items = _visibleItems.where((item) {
+      if (!_isActive(item) || item.dueAt == null) return false;
+
+      final isLecture =
+          item.type == StudyItemType.lecture ||
+          item.type == StudyItemType.onlineLecture;
+
+      return !isLecture && !_dateOnly(item.dueAt!).isBefore(today);
+    }).toList();
+
+    items.sort((a, b) => a.dueAt!.compareTo(b.dueAt!));
+
+    return items.take(5).toList();
+  }
+
+  // ПРЕДСТОЯЩИЕ ЗАНЯТИЯ
+
+  List<StudyItem> get _upcomingClasses {
+    final today = _dateOnly(DateTime.now());
+
+    final items = _visibleItems.where((item) {
+      if (!_isActive(item) || item.scheduledAt == null) return false;
+
+      final isLecture =
+          item.type == StudyItemType.lecture ||
+          item.type == StudyItemType.onlineLecture;
+
+      return isLecture && !_dateOnly(item.scheduledAt!).isBefore(today);
+    }).toList();
+
+    items.sort((a, b) => a.scheduledAt!.compareTo(b.scheduledAt!));
+
+    return items.take(5).toList();
+  }
+
+  // ПРЕДСТОЯЩИЕ УЧЕБНЫЕ ПЕРИОДЫ
+
+  List<StudyPeriod> get _upcomingPeriods {
+    final today = _dateOnly(DateTime.now());
+
+    final periods = _periods.where((period) {
+      final endDate = period.endsAt;
+
+      final startDate = period.startsAt;
+
+      if (endDate != null) {
+        return !_dateOnly(endDate).isBefore(today);
+      }
+
+      if (startDate != null) {
+        return !_dateOnly(startDate).isBefore(today);
+      }
+
+      return false;
+    }).toList();
+
+    periods.sort((a, b) {
+      final dateA = a.startsAt ?? a.endsAt;
+
+      final dateB = b.startsAt ?? b.endsAt;
+
+      if (dateA == null && dateB == null) return 0;
+
+      if (dateA == null) return 1;
+
+      if (dateB == null) return -1;
+
+      return dateA.compareTo(dateB);
+    });
+
+    return periods.take(5).toList();
+  }
+
+
   Future<void> _changeSemester(int semester) async {
     if (_semester == semester) return;
 
