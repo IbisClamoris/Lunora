@@ -93,6 +93,16 @@ class _RecipesPageState extends State<RecipesPage> {
         builder: (_) => ImportPreviewPage(
           sourceModule: 'Рецепты',
           workbookImporter: (document, _) async {
+            if (SectionExcelImportService.instance.isSectionExport(
+              sectionKey: 'recipes',
+              document: document,
+            )) {
+              return SectionExcelImportService.instance.importWorkbook(
+                sectionKey: 'recipes',
+                document: document,
+              );
+            }
+            
             final imported = await RecipeExcelImportService.instance
                 .importWorkbook(document);
             return ImportResult.success(
