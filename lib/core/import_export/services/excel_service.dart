@@ -86,7 +86,8 @@ class ExcelService {
       final usedSheetNames = <String>{};
       var isFirstSheet = true;
 
-      for (final sheetData in sheets) {
+      for (var sheetIndex = 0; sheetIndex < sheets.length; sheetIndex++) {
+        final sheetData = sheets[sheetIndex];
         final sheetName = _createUniqueSheetName(
           sheetData.name,
           usedSheetNames,
@@ -104,6 +105,12 @@ class ExcelService {
         for (final row in sheetData.rows) {
           sheet.appendRow(row.map(_createCellValue).toList());
         }
+
+        _formatExportSheet(
+          sheet,
+          sheetData,
+          tableName: 'LunoraExport${sheetIndex + 1}',
+        );
       }
 
       final bytes = workbook.encode();
@@ -182,6 +189,148 @@ class ExcelService {
     } catch (_) {
       // Ошибка истории не должна отменять сам экспорт.
     }
+  }
+
+
+  /// Applies a consistent, editable spreadsheet layout to every export.
+  void _formatExportSheet(
+    Sheet sheet,
+    SpreadsheetSheetData data, {
+    required String tableName,
+  }) {
+    if (data.rows.isEmpty) return;
+
+    final columnCount = data.columnCount;
+    if (columnCount == 0) return;
+
+    final lastColumn = _excelColumnName(columnCount - 1);
+    final lastRow = data.rowCount;
+    final header = data.rows.first;
+
+    final headerStyle = CellStyle(
+      bold: true,
+      fontSize: 11,
+      fontColorHex: '#FFFFFF',
+      backgroundColorHex: '#203B56',
+      horizontalAlign: HorizontalAlign.Left,
+      verticalAlign: VerticalAlign.Center,
+      wrap: TextWrapping.WrapText,
+      bottomBorder: Border(
+        borderStyle: BorderStyle.Medium,
+        borderColorHex: '#9BB7CC',
+      ),
+    );
+
+    final bodyStyle = CellStyle(
+      fontSize: 10,
+      fontColorHex: '#263747',
+      verticalAlign: VerticalAlign.Center,
+      wrap: TextWrapping.WrapText,
+      bottomBorder: Border(
+        borderStyle: BorderStyle.Thin,
+        borderColorHex: '#DCE5EC',
+      ),
+    );
+
+    final alternateBodyStyle = CellStyle(
+      fontSize: 10,
+      fontColorHex: '#263747',
+      backgroundColorHex: '#F1F5F8',
+      verticalAlign: VerticalAlign.Center,
+      wrap: TextWrapping.WrapText,
+      bottomBorder: Border(
+        borderStyle: BorderStyle.Thin,
+        borderColorHex: '#DCE5EC',
+      ),
+    );
+
+    // Keep headings visible and make the sheet comfortable to navigate.
+    sheet.frozenRows = 1;
+    sheet.setTabColorHex('#6F91AE');
+    sheet.setDefaultRowHeight(22);
+    sheet.setRowHeight(0, 34);
+
+    for (var column = 0; column < columnCount; column++) {
+      final heading = column < header.length
+          ? header[column]?.toString().trim() ?? ''
+          : '';
+      var measuredLength = heading.length;
+
+      for (final row in data.rows.skip(1).take(100)) {
+        if (column < row.length) {
+          final valueLength = row[column]?.toString().length ?? 0;
+          if (valueLength > measuredLength) measuredLength = valueLength;
+        }
+      }
+
+      final width = (measuredLength + 3).clamp(14, 38).toDouble();
+      sheet.setColumnWidth(column, width);
+      sheet.cell(CellIndex.indexByColumnRow(
+        columnIndex: column,
+        rowIndex: 0,
+      )).cellStyle = headerStyle;
+    }
+
+    for (var rowIndex = 1; rowIndex < lastRow; rowIndex++) {
+      final row = data.rows[rowIndex];
+      var longestCell = 0;
+      for (var column = 0; column < columnCount; column++) {
+        final valueLength = column < row.length
+            ? row[column]?.toString().length ?? 0
+            : 0;
+        if (valueLength > longestCell) longestCell = valueLength;
+
+        sheet.cell(CellIndex.indexByColumnRow(
+          columnIndex: column,
+          rowIndex: rowIndex,
+        )).cellStyle = rowIndex.isEven ? alternateBodyStyle : bodyStyle;
+      }
+
+      final estimatedLines = (longestCell / 38).ceil().clamp(1, 4);
+      sheet.setRowHeight(rowIndex, 22.0 * estimatedLines);
+    }
+
+    if (lastRow > 1) {
+      final range = 'A1:$lastColumn$lastRow';
+      final normalizedHeaders = header
+          .take(columnCount)
+          .map((value) => value?.toString().trim().toLowerCase() ?? '')
+          .toList();
+      final hasUniqueHeaders = normalizedHeaders.every(
+            (value) => value.isNotEmpty,
+          ) &&
+          normalizedHeaders.toSet().length == normalizedHeaders.length;
+
+      if (hasUniqueHeaders) {
+        // A real Excel table provides filter buttons and grows with new rows.
+        sheet.addTable(
+          range,
+          name: tableName,
+          style: TableStyle.medium(2),
+          showRowStripes: true,
+          showFilterButtons: true,
+        );
+      } else {
+        // Keep filtering available even for source sheets with repeated headers.
+        sheet.setAutoFilterByString(range);
+      }
+    }
+
+    sheet.setPageOrientation(PageOrientation.landscape);
+    sheet.setPaperSize(PaperSize.a4);
+    sheet.fitToPages(width: 1, height: 0);
+    sheet.setPrintGridLines(false);
+  }
+
+  String _excelColumnName(int zeroBasedIndex) {
+    var value = zeroBasedIndex + 1;
+    var result = '';
+    while (value > 0) {
+      final remainder = (value - 1) % 26;
+      result = String.fromCharCode(65 + remainder) + result;
+      value = (value - 1) ~/ 26;
+    }
+    return result;
   }
 
   Object? _readCellValue(dynamic cell) {
