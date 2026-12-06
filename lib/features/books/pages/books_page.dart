@@ -2,6 +2,7 @@ import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/app/pages/import_preview_page.dart';
 import 'package:lunora/core/import_export/models/import_result.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 
 import 'dart:io';
 
@@ -70,8 +71,18 @@ class _BooksPageState extends State<BooksPage> {
       MaterialPageRoute(
         builder: (_) => ImportPreviewPage(
           sourceModule: 'Книги',
-          workbookImporter: (document, _) =>
-              BookExcelImportService.instance.importWorkbook(document),
+          workbookImporter: (document, _) async {
+            if (SectionExcelImportService.instance.isSectionExport(
+              sectionKey: 'books',
+              document: document,
+            )) {
+              return SectionExcelImportService.instance.importWorkbook(
+                sectionKey: 'books',
+                document: document,
+              );
+            }
+            return BookExcelImportService.instance.importWorkbook(document);
+          },
         ),
       ),
     );
