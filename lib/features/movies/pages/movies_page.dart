@@ -81,7 +81,7 @@ class _MoviesPageState extends State<MoviesPage> {
       ),
     );
     if (!mounted || result == null) return;
-    await _loadMovies();
+    await _refresh();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(LunoraLocalization.text(result.message))),
