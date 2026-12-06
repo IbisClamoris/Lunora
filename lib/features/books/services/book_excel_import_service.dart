@@ -1,303 +1,64 @@
+import 'dart:convert';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-
-import 'package:lunora/core/database/database.dart';
-import 'package:lunora/core/import_export/models/spreadsheet_document.dart';
-import 'package:lunora/core/import_export/models/import_result.dart';
+import 'package:uuid/uuid.dart';
 
 class BookExcelImportService {
   BookExcelImportService._();
+  static final instance = BookExcelImportService._();
+  static const _uuid = Uuid();
 
-  static final BookExcelImportService instance = BookExcelImportService._();
+  static const fields = <String>[
+    'ID','Название','Автор','Описание','Жанры','Теги','Статус','Оценка',
+    'Впечатления','Начало чтения','Завершение','Всего страниц',
+    'Текущая страница','Избранное','Дата создания','Дата обновления',
+    'Серия / цикл','№ в серии','Формат','Источник',
+  ];
 
-  Future<ImportResult> importWorkbook(SpreadsheetDocument document) async {
-    try {
-      final sheet = _findSheet(document, 'Библиотека');
-
-      if (sheet == null) {
-        return ImportResult.failure(
-          message: 'В книге не найден лист «Библиотека».',
-        );
-      }
-
-      final rows = _readRows(sheet);
-
-      if (rows.isEmpty) {
-        return ImportResult.failure(
-          message: 'Лист «Библиотека» не содержит книг.',
-        );
-      }
-
-      final db = await LunoraDatabase.instance.database;
-
-      var importedCount = 0;
-      var skippedCount = 0;
-
-      await db.transaction((txn) async {
-        final existingRows = await txn.query('book_entries');
-
-        final existingIds = existingRows
-            .map((row) => row['id']?.toString() ?? '')
-            .where((id) => id.isNotEmpty)
-            .toSet();
-
-        final existingSignatures = existingRows.map((row) {
-          return _signature(
-            row['title']?.toString() ?? '',
-            row['authors']?.toString() ?? '',
-          );
-        }).toSet();
-
-        for (final row in rows) {
-          final title = _string(row, ['Название']);
-
-          if (title.isEmpty) {
-            skippedCount++;
-            continue;
-          }
-
-          final authors = _string(row, ['Автор']);
-          final sourceId = _string(row, ['ID']);
-
-          final signature = _signature(title, authors);
-
-          if ((sourceId.isNotEmpty && existingIds.contains(sourceId)) ||
-              existingSignatures.contains(signature)) {
-            skippedCount++;
-            continue;
-          }
-
-          final now = DateTime.now().toIso8601String();
-
-          final createdAt =
-              _date(_value(row, ['Дата создания', 'Создано']))
-                  ?.toIso8601String() ??
-              now;
-
-          final updatedAt =
-              _date(_value(row, ['Дата обновления', 'Обновлено']))
-                  ?.toIso8601String() ??
-              createdAt;
-
-          final genre = _string(row, ['Жанры']);
-
-          final entry = <String, Object?>{
-            'id': sourceId.isNotEmpty ? sourceId : _newId(),
-            'title': title,
-            'authors': authors,
-            'description': '',
-            'cover_path': null,
-            'genre': genre,
-            'tags': '',
-            'status': _status(_string(row, ['Статус'])),
-            'rating': _rating(_value(row, ['Оценка'])),
-            'review': _string(row, ['Впечатления']),
-            'started_at': _date(_value(row, ['Начало чтения']))
-                ?.toIso8601String(),
-            'finished_at': _date(_value(row, ['Завершение']))
-                ?.toIso8601String(),
-            'page_count': null,
-            'current_page': 0,
-            'is_favorite': _boolean(_value(row, ['Избранное'])) ? 1 : 0,
-            'created_at': createdAt,
-            'updated_at': updatedAt,
-            'series_name': _string(row, ['Серия / цикл']),
-            'series_number': _number(_value(row, ['№ в серии'])),
-            'book_format': _string(row, ['Формат']),
-            'source_name': _string(row, ['Источник']),
-          };
-
-          await txn.insert(
-            'book_entries',
-            entry,
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
-
-          existingIds.add(entry['id'].toString());
-          existingSignatures.add(signature);
-
-          importedCount++;
-        }
-      });
-
-      return ImportResult.success(
-        importedCount: importedCount,
-        message: skippedCount > 0
-            ? 'Импортировано книг: $importedCount. '
-                  'Пропущено: $skippedCount.'
-            : 'Импортировано книг: $importedCount.',
-      );
-    } catch (error) {
-      return ImportResult.failure(
-        message: 'Не удалось импортировать книги.',
-        errors: [error.toString()],
-      );
+  Future<int> importRecords(Transaction txn, List<Map<String,Object?>> records) async {
+    final existing = await txn.query('book_entries');
+    final ids = existing.map((r)=>r['id']?.toString() ?? '').toSet();
+    String sig(String t,String a)=>'${t.trim().toLowerCase().replaceAll('ё','е')}|${a.trim().toLowerCase().replaceAll('ё','е')}';
+    final signatures = existing.map((r)=>sig(r['title']?.toString() ?? '',r['authors']?.toString() ?? '')).toSet();
+    String str(Map<String,Object?> r,String k)=>r[k]?.toString().trim() ?? '';
+    Object? val(Map<String,Object?> r,String k)=>r[k];
+    double? numVal(Object? v)=>v is num?v.toDouble():double.tryParse(v?.toString().replaceAll(',','.').trim() ?? '');
+    int? intVal(Object? v)=>numVal(v)?.round();
+    String? dateVal(Object? v) {
+      if(v==null || v.toString().trim().isEmpty)return null;
+      if(v is DateTime)return v.toIso8601String();
+      if(v is double)return DateTime.fromMillisecondsSinceEpoch(((v-25569)*86400000).round(),isUtc:true).toLocal().toIso8601String();
+      final s=v.toString().trim(), d=DateTime.tryParse(s);
+      if(d!=null)return d.toIso8601String();
+      final m=RegExp(r'^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$').firstMatch(s);
+      return m==null?null:DateTime(int.parse(m.group(3)!),int.parse(m.group(2)!),int.parse(m.group(1)!)).toIso8601String();
     }
-  }
-
-  SpreadsheetSheetData? _findSheet(SpreadsheetDocument document, String name) {
-    final normalizedName = _normalize(name);
-
-    for (final sheet in document.sheets) {
-      if (_normalize(sheet.name) == normalizedName) {
-        return sheet;
-      }
+    bool boolVal(Object? v) {
+      if(v is bool)return v; if(v is num)return v!=0;
+      return const ['да','true','1','yes','избранное','❤️'].contains(v?.toString().trim().toLowerCase() ?? '');
     }
-
-    return null;
-  }
-
-  List<Map<String, Object?>> _readRows(SpreadsheetSheetData sheet) {
-    if (sheet.rows.isEmpty) return [];
-
-    final headers = sheet.rows.first
-        .map((value) => _normalize(value?.toString() ?? ''))
-        .toList();
-
-    final result = <Map<String, Object?>>[];
-
-    for (final row in sheet.rows.skip(1)) {
-      final values = <String, Object?>{};
-
-      for (var i = 0; i < headers.length; i++) {
-        if (headers[i].isEmpty) continue;
-
-        values[headers[i]] = i < row.length ? row[i] : null;
-      }
-
-      if (values.values.every(
-        (value) => value == null || value.toString().trim().isEmpty,
-      )) {
-        continue;
-      }
-
-      result.add(values);
+    var count=0;
+    for(final r in records) {
+      final title=str(r,'Название'); if(title.isEmpty)continue;
+      final author=str(r,'Автор'), signature=sig(title,author), sourceId=str(r,'ID');
+      if((sourceId.isNotEmpty && ids.contains(sourceId)) || signatures.contains(signature))continue;
+      final now=DateTime.now().toIso8601String(), id=sourceId.isNotEmpty?sourceId:_uuid.v4();
+      final rawTags=val(r,'Теги');
+      final tags=rawTags is List?jsonEncode(rawTags):jsonEncode(rawTags==null||rawTags.toString().trim().isEmpty?[]:rawTags.toString().split(RegExp(r'[,;]')).map((e)=>e.trim()).where((e)=>e.isNotEmpty).toList());
+      final status=str(r,'Статус').toLowerCase();
+      await txn.insert('book_entries',{
+        'id':id,'title':title,'authors':author,'description':str(r,'Описание'),
+        'cover_path':null,'genre':str(r,'Жанры'),'tags':tags,
+        'status':status=='reading'||status.contains('читаю')?'reading':status=='completed'||status.contains('прочитан')?'completed':'planned',
+        'rating':numVal(val(r,'Оценка')),'review':str(r,'Впечатления'),
+        'started_at':dateVal(val(r,'Начало чтения')),'finished_at':dateVal(val(r,'Завершение')),
+        'page_count':intVal(val(r,'Всего страниц')),'current_page':intVal(val(r,'Текущая страница'))??0,
+        'is_favorite':boolVal(val(r,'Избранное'))?1:0,
+        'created_at':dateVal(val(r,'Дата создания'))??now,'updated_at':dateVal(val(r,'Дата обновления'))??now,
+        'series_name':str(r,'Серия / цикл'),'series_number':numVal(val(r,'№ в серии')),
+        'book_format':str(r,'Формат'),'source_name':str(r,'Источник'),
+      },conflictAlgorithm:ConflictAlgorithm.ignore);
+      ids.add(id); signatures.add(signature); count++;
     }
-
-    return result;
-  }
-
-  Object? _value(Map<String, Object?> row, List<String> names) {
-    for (final name in names) {
-      final key = _normalize(name);
-
-      if (row.containsKey(key)) {
-        return row[key];
-      }
-    }
-
-    return null;
-  }
-
-  String _string(Map<String, Object?> row, List<String> names) {
-    return _value(row, names)?.toString().trim() ?? '';
-  }
-
-  String _normalize(String value) {
-    return value
-        .trim()
-        .toLowerCase()
-        .replaceAll('ё', 'е')
-        .replaceAll(RegExp(r'\s+'), ' ');
-  }
-
-  String _signature(String title, String authors) {
-    return '${_normalize(title)}|${_normalize(authors)}';
-  }
-
-  String _status(String value) {
-    final normalized = _normalize(value);
-
-    if (normalized.contains('читаю')) return 'reading';
-    if (normalized.contains('прочитан')) return 'completed';
-    if (normalized.contains('план')) return 'planned';
-
-    switch (normalized) {
-      case 'reading':
-        return 'reading';
-      case 'completed':
-        return 'completed';
-      case 'planned':
-        return 'planned';
-      default:
-        return 'planned';
-    }
-  }
-
-  double? _rating(Object? value) {
-    if (value == null) return null;
-
-    if (value is num) {
-      return value.toDouble();
-    }
-
-    final text = value.toString().trim().replaceAll(',', '.');
-    return double.tryParse(text);
-  }
-
-  double? _number(Object? value) {
-    if (value == null) return null;
-
-    if (value is num) {
-      return value.toDouble();
-    }
-
-    return double.tryParse(value.toString().trim().replaceAll(',', '.'));
-  }
-
-  bool _boolean(Object? value) {
-    if (value == null) return false;
-    if (value is bool) return value;
-    if (value is num) return value != 0;
-
-    final text = _normalize(value.toString());
-
-    return text == 'да' ||
-        text == 'true' ||
-        text == '1' ||
-        text == 'избранное' ||
-        text == '❤️';
-  }
-
-  DateTime? _date(Object? value) {
-    if (value == null) return null;
-
-    if (value is DateTime) return value;
-
-    if (value is int) {
-      return DateTime.fromMillisecondsSinceEpoch(value, isUtc: false);
-    }
-
-    if (value is double) {
-      final milliseconds = ((value - 25569) * 86400000).round();
-
-      return DateTime.fromMillisecondsSinceEpoch(
-        milliseconds,
-        isUtc: true,
-      ).toLocal();
-    }
-
-    final text = value.toString().trim();
-
-    if (text.isEmpty) return null;
-
-    final isoDate = DateTime.tryParse(text);
-    if (isoDate != null) return isoDate;
-
-    final match = RegExp(r'^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$')
-        .firstMatch(text);
-
-    if (match != null) {
-      final day = int.parse(match.group(1)!);
-      final month = int.parse(match.group(2)!);
-      final year = int.parse(match.group(3)!);
-
-      return DateTime(year, month, day);
-    }
-
-    return null;
-  }
-
-  String _newId() {
-    return 'BOOK-${DateTime.now().microsecondsSinceEpoch}';
+    return count;
   }
 }

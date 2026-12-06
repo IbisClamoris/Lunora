@@ -17,7 +17,10 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
-import '../../../core/import_export/services/excel_service.dart';
+import '../../../core/import_export/models/spreadsheet_document.dart';
+import '../../../core/import_export/services/export_preparation_service.dart';
+import '../../../app/pages/export_page.dart';
+import '../../../app/pages/import_preview_page.dart';
 import '../models/book_entry.dart';
 import '../repositories/book_repository.dart';
 import '../services/book_excel_import_service.dart';
@@ -63,40 +66,43 @@ class _BooksPageState extends State<BooksPage> {
   }
 
   Future<void> _importBooks() async {
+    final imported = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ImportPreviewPage(
+        sourceModule: 'books',
+        targetFields: BookExcelImportService.fields,
+        requiredFields: const ['Название'],
+        importer: BookExcelImportService.instance.importRecords,
+      )),
+    );
+    if (imported == true && mounted) await _refresh();
+  }
+
+  Future<void> _exportBooks() async {
     try {
-      final result = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['xlsx', 'xlsm'],
+      final entries = await _repository.getAll();
+      final rows = <List<Object?>>[
+        BookExcelImportService.fields,
+        ...entries.map((b) => <Object?>[
+          b.id,b.title,b.authors,b.description,b.genre,b.tags.join(', '),
+          b.status=='reading'?'Читаю':b.status=='completed'?'Прочитано':'В планах',
+          b.rating,b.review,b.startedAt?.toIso8601String(),b.finishedAt?.toIso8601String(),
+          b.pageCount,b.currentPage,b.isFavorite?'Да':'Нет',
+          b.createdAt.toIso8601String(),b.updatedAt.toIso8601String(),
+          b.seriesName,b.seriesNumber,b.bookFormat,b.sourceName,
+        ]),
+      ];
+      final document=ExportPreparationService.instance.prepare(
+        sourceModule:'books',fileName:'Lunora_Books',
+        sheets:[SpreadsheetSheetData(name:'Библиотека',rows:rows)],
       );
-
-      if (result == null || result.path == null) {
-        return;
-      }
-
-      final file = File(result.path!);
-
-      final document = await ExcelService.instance.readWorkbook(file);
-
-      final importResult = await BookExcelImportService.instance.importWorkbook(
-        document,
+      if(!mounted)return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(builder:(_)=>ExportPage(document:document)),
       );
-
-      if (!mounted) return;
-
+    } catch(error) {
+      if(!mounted)return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LunoraLocalization.text(importResult.message))),
-      );
-
-      if (importResult.success) {
-        await _refresh();
-      }
-    } catch (error) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(LunoraLocalization.text('Ошибка импорта: $error')),
-        ),
+        SnackBar(content:Text(LunoraLocalization.text('Ошибка экспорта: $error'))),
       );
     }
   }
