@@ -1,4 +1,7 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/app/pages/import_preview_page.dart';
+import 'package:lunora/core/import_export/models/import_result.dart';
+import '../services/movie_excel_import_service.dart';
 
 import 'dart:io';
 
@@ -56,6 +59,33 @@ class _MoviesPageState extends State<MoviesPage> {
   Future<void> _refresh() async {
     setState(_loadMovies);
     await _moviesFuture;
+  }
+
+  Future<void> _openExcelImport() async {
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'Фильмы и сериалы',
+          workbookImporter: (document, _) async {
+            final imported = await MovieExcelImportService.instance
+                .importWorkbook(document);
+            return ImportResult.success(
+              importedCount: imported.totalImported,
+              message: 'Импортировано: фильмов ${imported.movies}, серий '
+                  '${imported.episodes}, записей дневника просмотра '
+                  '${imported.watchHistory}, жанров ${imported.genres}. '
+                  'Пропущено строк: ${imported.skippedRows}.',
+            );
+          },
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    await _loadMovies();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LunoraLocalization.text(result.message))),
+    );
   }
 
   Future<void> _openExternalSearch() async {
@@ -266,6 +296,11 @@ class _MoviesPageState extends State<MoviesPage> {
       ),
       icon: Icons.movie_filter_rounded,
       actions: [
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Импорт Excel'),
+          icon: Icons.file_upload_outlined,
+          onPressed: _openExcelImport,
+        ),
         LunoraSectionAction(
           label: LunoraLocalization.text('Найти в интернете'),
           icon: Icons.travel_explore_rounded,
