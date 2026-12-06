@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../shared/widgets/lunora_theme_decoration.dart';
 
 import '../../core/cloud_storage/cloud_storage_provider.dart';
 import '../../core/cloud_storage/google_drive_provider.dart';
@@ -538,7 +539,9 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 8),
+                  const LunoraThemeDivider(height: 36, opacity: 0.58),
+                  const SizedBox(height: 12),
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.cloud_outlined, size: 30),

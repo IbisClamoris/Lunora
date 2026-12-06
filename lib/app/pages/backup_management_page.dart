@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
+import '../../shared/widgets/lunora_theme_decoration.dart';
 
 import '../../core/services/backup_service.dart';
 import '../../core/services/restore_service.dart';
@@ -405,7 +406,9 @@ class _BackupManagementPageState extends State<BackupManagementPage> {
                 '${LunoraLocalization.text('Создавай резервные копии и восстанавливай ')}данные приложения при необходимости.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
+              const LunoraThemeDivider(height: 36, opacity: 0.58),
+              const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
