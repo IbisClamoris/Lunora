@@ -96,7 +96,7 @@ class _PlannerPageState extends State<PlannerPage> {
         File(result.path!),
       );
       if (!mounted) return;
-      final importResult = await Navigator.of(context).push<Object?>(
+      final importResult = await Navigator.of(context).push<ImportResult>(
         MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,

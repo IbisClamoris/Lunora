@@ -11,6 +11,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/settings/settings_service.dart';
 import '../../../core/theme/lunora_theme_assets.dart';
 import '../../../core/import_export/services/excel_service.dart';
+import '../../../core/import_export/models/import_result.dart';
 import '../../../app/pages/workbook_import_preview_page.dart';
 
 import '../../../shared/widgets/lunora_section_header.dart';
@@ -73,7 +74,7 @@ class _MoviesPageState extends State<MoviesPage> {
       if (picked == null || picked.path == null) return;
       final document = await ExcelService.instance.readWorkbook(File(picked.path!));
       if (!mounted) return;
-      final result = await Navigator.of(context).push<Object?>(
+      final result = await Navigator.of(context).push<ImportResult>(
         MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
