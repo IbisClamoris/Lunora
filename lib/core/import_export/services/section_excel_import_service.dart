@@ -12,12 +12,52 @@ class SectionExcelImportService {
   static final SectionExcelImportService instance = SectionExcelImportService._();
 
   static const Map<String, List<String>> _sectionTables = {
+    'books': ['book_entries'],
+    'diary': ['diary_entries'],
+    'planner': ['planner_goals', 'tasks'],
+    'study': ['study_subjects', 'study_periods', 'study_items'],
+    'finance': [
+      'finance_accounts', 'finance_categories', 'finance_transactions',
+      'finance_debts', 'finance_debt_payments', 'finance_budgets',
+      'finance_savings_goals',
+    ],
+    'knowledge': ['knowledge_entries', 'knowledge_links', 'knowledge_attachments'],
+    'movies': ['movie_entries', 'movie_episodes', 'movie_watch_history', 'movie_genres'],
+    'recipes': [
+      'recipe_entries', 'recipe_ingredients', 'recipe_steps',
+      'recipe_meal_plan_entries',
+    ],
     'wishlist': ['wishlist_entries'],
     'habits': ['habits', 'habit_completions'],
     'collections': ['collections', 'collection_items', 'record_links'],
   };
 
   static const Map<String, String> _sheetTables = {
+    'Книги': 'book_entries',
+    'Записи дневника': 'diary_entries',
+    'Цели': 'planner_goals',
+    'Задачи': 'tasks',
+    'Предметы': 'study_subjects',
+    'Учебные периоды': 'study_periods',
+    'События и задания': 'study_items',
+    'Счета': 'finance_accounts',
+    'Категории': 'finance_categories',
+    'Операции': 'finance_transactions',
+    'Кредиты': 'finance_debts',
+    'Платежи по кредитам': 'finance_debt_payments',
+    'Бюджеты': 'finance_budgets',
+    'Накопления': 'finance_savings_goals',
+    'Записи': 'knowledge_entries',
+    'Ссылки': 'knowledge_links',
+    'Вложения': 'knowledge_attachments',
+    'Коллекция': 'movie_entries',
+    'Сезоны и серии': 'movie_episodes',
+    'Дневник просмотра': 'movie_watch_history',
+    'Жанры': 'movie_genres',
+    'Рецепты': 'recipe_entries',
+    'Ингредиенты': 'recipe_ingredients',
+    'Шаги приготовления': 'recipe_steps',
+    'План питания': 'recipe_meal_plan_entries',
     'Желания': 'wishlist_entries',
     'Привычки': 'habits',
     'Отметки выполнения': 'habit_completions',
@@ -25,6 +65,23 @@ class SectionExcelImportService {
     'Элементы коллекций': 'collection_items',
     'Связи записей': 'record_links',
   };
+
+  bool isSectionExport({
+    required String sectionKey,
+    required SpreadsheetDocument document,
+  }) {
+    final tables = _sectionTables[sectionKey];
+    if (tables == null) return false;
+    return document.sheets.any((sheet) {
+      final table = _sheetTables[sheet.name.trim()];
+      if (table == null || !tables.contains(table) || sheet.rows.isEmpty) {
+        return false;
+      }
+      return sheet.rows.first.any(
+        (cell) => cell?.toString().trim().toLowerCase() == 'id',
+      );
+    });
+  }
 
   Future<ImportResult> importWorkbook({
     required String sectionKey,
