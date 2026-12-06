@@ -1,6 +1,7 @@
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/app/pages/import_preview_page.dart';
 import 'package:lunora/core/import_export/models/import_result.dart';
 import 'package:flutter/material.dart';
@@ -208,6 +209,12 @@ class _FinancePageState extends State<FinancePage>
                 subtitle: LunoraLocalization.text('Счета, планы, накопления и финансовые решения.', 'Accounts, budgets, savings, and financial decisions.'),
                 icon: Icons.account_balance_wallet_outlined,
                 actions: [
+          LunoraSectionAction(
+            label: LunoraLocalization.text('Экспорт Excel'),
+            tooltip: LunoraLocalization.text('Экспортировать данные в Excel'),
+            icon: Icons.file_download_outlined,
+            onPressed: () => SectionExcelExportLauncher.open(context, 'finance'),
+          ),
                   LunoraSectionAction(
                     tooltip: LunoraLocalization.text('Импорт из Excel'),
                     onPressed: _importExcel,
