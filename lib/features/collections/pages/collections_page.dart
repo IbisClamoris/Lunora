@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_theme_decoration.dart';
 import '../../books/repositories/book_repository.dart';
 import '../../movies/repositories/movie_repository.dart';
 

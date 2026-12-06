@@ -4,6 +4,7 @@ import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/lunora_section_header.dart';
+import '../../shared/widgets/lunora_theme_decoration.dart';
 
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/app_theme.dart';
@@ -597,7 +598,9 @@ class _SettingsPageState extends State<SettingsPage> {
               : LunoraLocalization.text('Настрой Lunora под себя', 'Make Lunora your own'),
           icon: Icons.tune_rounded,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 8),
+        const LunoraThemeDivider(height: 36, opacity: 0.58),
+        const SizedBox(height: 16),
 
         // Внешний вид
         _section(
