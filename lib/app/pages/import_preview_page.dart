@@ -270,13 +270,16 @@ class _ImportPreviewPageState extends State<ImportPreviewPage> {
 
     if (sheet == null || document == null) return;
 
+    final previewRowCount = widget.workbookImporter != null
+        ? document.sheets.fold<int>(0, (total, item) => total + item.rows.length)
+        : _countDataRows(sheet);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           title: Text(LunoraLocalization.text('Подтвердить импорт')),
           content: Text(
-            '${LunoraLocalization.text('Будет передано ${_countDataRows(sheet)} строк ')}в раздел "${widget.sourceModule}".\n\nПустые строки будут пропущены. При ошибке транзакция будет отменена.',
+            '${LunoraLocalization.text('Будет обработано до $previewRowCount строк ')}в разделе "${widget.sourceModule}".\n\nПустые строки и существующие записи будут обработаны правилами выбранного раздела.',
           ),
           actions: [
             TextButton(
@@ -555,6 +558,46 @@ class _ImportPreviewPageState extends State<ImportPreviewPage> {
     final sheet = _selectedSheet;
 
     if (sheet == null) return const SizedBox.shrink();
+
+    if (widget.workbookImporter != null) {
+      final document = _document!;
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                LunoraLocalization.text('Предпросмотр импорта'),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                LunoraLocalization.text(
+                  'Импортёр раздела проверит структуру и содержимое всех листов перед сохранением.',
+                  'The section importer will validate the structure and contents of every sheet before saving.',
+                ),
+              ),
+              const Divider(height: 24),
+              _validationInfo(
+                LunoraLocalization.text('Листов в книге', 'Sheets in workbook'),
+                document.sheetCount,
+              ),
+              const SizedBox(height: 8),
+              _validationInfo(
+                LunoraLocalization.text('Строк на выбранном листе', 'Rows on selected sheet'),
+                sheet.rowCount,
+              ),
+              const SizedBox(height: 8),
+              _validationInfo(
+                LunoraLocalization.text('Всего строк во всех листах', 'Total rows in all sheets'),
+                document.totalRowCount,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     final errors = _getValidationErrors(sheet);
     final emptyRows = _countEmptyRows(sheet);
