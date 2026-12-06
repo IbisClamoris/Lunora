@@ -4,6 +4,7 @@ import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/app/pages/import_preview_page.dart';
 import 'package:lunora/core/import_export/models/import_result.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 
 import 'dart:io';
 
@@ -92,8 +93,18 @@ class _PlannerPageState extends State<PlannerPage> {
       MaterialPageRoute(
         builder: (_) => ImportPreviewPage(
           sourceModule: 'Мой планер',
-          workbookImporter: (document, _) =>
-              PlannerExcelImportService.instance.importWorkbook(document),
+          workbookImporter: (document, _) async {
+            if (SectionExcelImportService.instance.isSectionExport(
+              sectionKey: 'planner',
+              document: document,
+            )) {
+              return SectionExcelImportService.instance.importWorkbook(
+                sectionKey: 'planner',
+                document: document,
+              );
+            }
+            return PlannerExcelImportService.instance.importWorkbook(document);
+          },
         ),
       ),
     );
