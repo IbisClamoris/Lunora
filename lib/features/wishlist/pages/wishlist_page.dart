@@ -3,6 +3,7 @@ import 'package:lunora/core/localization/lunora_localization.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_theme_decoration.dart';
 
 import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';

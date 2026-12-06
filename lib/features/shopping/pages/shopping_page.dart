@@ -2,6 +2,7 @@ import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:lunora/shared/widgets/lunora_theme_decoration.dart';
 import 'package:lunora/core/theme/lunora_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_theme_decoration.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/settings/settings_service.dart';
