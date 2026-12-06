@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/platform/android_update_service.dart';
+import '../../core/settings/settings_service.dart';
+import '../../shared/widgets/lunora_theme_backdrop.dart';
 
 import '../../core/navigation/lunora_navigation.dart';
 import '../../core/localization/lunora_localization.dart';
@@ -197,7 +199,14 @@ class _LunoraAndroidHomeState extends State<LunoraAndroidHome> {
                 ),
               ),
             ),
-            Expanded(child: _page()),
+            Expanded(
+              child: LunoraThemeBackdrop(
+                opacity: 0.18,
+                enabled: SettingsService.instance.settings.botanicalDecorations,
+                showDivider: true,
+                child: _page(),
+              ),
+            ),
           ],
         ),
       ),
