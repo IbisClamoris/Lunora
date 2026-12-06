@@ -4,6 +4,7 @@ import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:lunora/app/pages/import_preview_page.dart';
 import 'package:lunora/core/import_export/models/import_result.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 import '../services/knowledge_excel_service.dart';
 import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:flutter/material.dart';
@@ -456,8 +457,18 @@ class _KnowledgePageState extends State<KnowledgePage> {
       MaterialPageRoute(
         builder: (_) => ImportPreviewPage(
           sourceModule: 'База знаний',
-          workbookImporter: (document, _) =>
-              KnowledgeExcelService.instance.importDocument(document),
+          workbookImporter: (document, _) async {
+            if (SectionExcelImportService.instance.isSectionExport(
+              sectionKey: 'knowledge',
+              document: document,
+            )) {
+              return SectionExcelImportService.instance.importWorkbook(
+                sectionKey: 'knowledge',
+                document: document,
+              );
+            }
+            return KnowledgeExcelService.instance.importDocument(document);
+          },
         ),
       ),
     );
