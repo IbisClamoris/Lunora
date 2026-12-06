@@ -19,6 +19,7 @@ import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
 import '../../../core/import_export/services/excel_service.dart';
+import '../../../app/pages/workbook_import_preview_page.dart';
 import '../models/book_entry.dart';
 import '../repositories/book_repository.dart';
 import '../services/book_excel_import_service.dart';
@@ -78,11 +79,17 @@ class _BooksPageState extends State<BooksPage> {
 
       final document = await ExcelService.instance.readWorkbook(file);
 
-      final importResult = await BookExcelImportService.instance.importWorkbook(
-        document,
-      );
-
       if (!mounted) return;
+      final importResult = await Navigator.of(context).push<Object?>(
+        MaterialPageRoute(
+          builder: (_) => WorkbookImportPreviewPage(
+            document: document,
+            title: LunoraLocalization.text('Предпросмотр импорта книг'),
+            onImport: () => BookExcelImportService.instance.importWorkbook(document),
+          ),
+        ),
+      );
+      if (!mounted || importResult == null) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(LunoraLocalization.text(importResult.message))),
