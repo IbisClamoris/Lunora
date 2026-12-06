@@ -251,6 +251,12 @@ class _HabitsPageState extends State<HabitsPage> {
                           : 'Маленькие шаги, которые складываются в большие перемены.',
                       icon: Icons.check_circle_outline_rounded,
                       actions: [
+          LunoraSectionAction(
+            label: LunoraLocalization.text('Экспорт Excel'),
+            tooltip: LunoraLocalization.text('Экспортировать данные в Excel'),
+            icon: Icons.file_download_outlined,
+            onPressed: () => SectionExcelExportLauncher.open(context, 'habits'),
+          ),
                         LunoraSectionAction(
                           onPressed: () => _editHabit(),
                           icon: Icons.add,
