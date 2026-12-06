@@ -161,7 +161,10 @@ class _ExportPageState extends State<ExportPage> {
 
       if (savedUri == null) {
         _showMessage(
-          LunoraLocalization.text('Экспорт завершён. Внутренняя копия сохранена в папке Lunora.', 'Export complete. An internal copy was saved in the Lunora folder.'),
+          LunoraLocalization.text(
+            'Сохранение отменено. Внутренняя копия осталась в папке Lunora/Exports.',
+            'Saving was cancelled. The internal copy remains in the Lunora/Exports folder.',
+          ),
         );
         return;
       }
