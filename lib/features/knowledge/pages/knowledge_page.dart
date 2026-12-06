@@ -2,6 +2,7 @@ import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -456,6 +457,12 @@ class _KnowledgePageState extends State<KnowledgePage> {
       ),
       icon: Icons.auto_stories_rounded,
       actions: [
+          LunoraSectionAction(
+            label: LunoraLocalization.text('Экспорт Excel'),
+            tooltip: LunoraLocalization.text('Экспортировать данные в Excel'),
+            icon: Icons.file_download_outlined,
+            onPressed: () => SectionExcelExportLauncher.open(context, 'knowledge'),
+          ),
         LunoraSectionAction(
           onPressed: () => _openEditor(),
           icon: Icons.add,
