@@ -88,21 +88,30 @@ class _RecipesPageState extends State<RecipesPage> {
   }
 
   Future<void> _openImport() async {
-    final result = await Navigator.of(context).push<RecipeExcelImportResult>(
-      MaterialPageRoute(builder: (context) => const RecipeExcelImportPage()),
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'Рецепты',
+          workbookImporter: (document, _) async {
+            final imported = await RecipeExcelImportService.instance
+                .importWorkbook(document);
+            return ImportResult.success(
+              importedCount: imported.totalRecipes +
+                  imported.ingredientsImported +
+                  imported.favoritesImported +
+                  imported.mealPlanImported,
+              message: imported.message,
+            );
+          },
+        ),
+      ),
     );
 
     if (!mounted || result == null) return;
-
     await _loadRecipes();
-
     if (!mounted) return;
-
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(LunoraLocalization.text(result.message)),
-        duration: const Duration(seconds: 8),
-      ),
+      SnackBar(content: Text(LunoraLocalization.text(result.message))),
     );
   }
 
