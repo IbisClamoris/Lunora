@@ -96,7 +96,7 @@ class _DiaryPageState extends State<DiaryPage> {
         File(result.path!),
       );
       if (!mounted) return;
-      final importResult = await Navigator.of(context).push<ImportResult>(
+      final importResult = await Navigator.of(context).push<Object?>(
         MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
@@ -105,7 +105,7 @@ class _DiaryPageState extends State<DiaryPage> {
           ),
         ),
       );
-      if (!mounted || importResult == null) return;
+      if (!mounted || importResult is! ImportResult) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(LunoraLocalization.text(importResult.message))),
       );

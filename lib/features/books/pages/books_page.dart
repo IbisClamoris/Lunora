@@ -81,7 +81,7 @@ class _BooksPageState extends State<BooksPage> {
       final document = await ExcelService.instance.readWorkbook(file);
 
       if (!mounted) return;
-      final importResult = await Navigator.of(context).push<ImportResult>(
+      final importResult = await Navigator.of(context).push<Object?>(
         MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
@@ -90,7 +90,7 @@ class _BooksPageState extends State<BooksPage> {
           ),
         ),
       );
-      if (!mounted || importResult == null) return;
+      if (!mounted || importResult is! ImportResult) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(LunoraLocalization.text(importResult.message))),

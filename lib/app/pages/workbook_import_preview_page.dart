@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/import_export/models/spreadsheet_document.dart';
-import '../../core/import_export/models/import_result.dart';
 
-typedef WorkbookImportCallback = Future<ImportResult> Function();
+typedef WorkbookImportCallback = Future<Object?> Function();
 
 class WorkbookImportPreviewPage extends StatefulWidget {
   final SpreadsheetDocument document;
