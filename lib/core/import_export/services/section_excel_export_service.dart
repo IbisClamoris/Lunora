@@ -15,7 +15,7 @@ class SectionExcelExportService {
   static const Map<String, List<String>> _sectionTables = {
     'books': ['book_entries'],
     'diary': ['diary_entries'],
-    'planner': ['planner_goals', 'tasks'],
+    'planner': ['planner_goals', 'tasks', 'notes'],
     'study': ['study_subjects', 'study_periods', 'study_items'],
     'finance': [
       'finance_accounts',
@@ -110,7 +110,9 @@ class SectionExcelExportService {
           .toList();
       if (fieldNames.isEmpty) continue;
 
-      final records = await database.query(table);
+      final records = table == 'notes'
+          ? await database.query(table, where: 'source_module = ?', whereArgs: ['planner'])
+          : await database.query(table);
       final rows = <List<Object?>>[
         fieldNames.map(_headerLabel).toList(),
         for (final record in records)
