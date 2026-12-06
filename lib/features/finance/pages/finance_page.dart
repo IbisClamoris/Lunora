@@ -1,6 +1,8 @@
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/app/pages/import_preview_page.dart';
+import 'package:lunora/core/import_export/models/import_result.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
@@ -101,81 +103,55 @@ class _FinancePageState extends State<FinancePage>
   }
 
   Future<void> _importExcel() async {
-    try {
-      final result = await Navigator.of(context).push<FinanceExcelImportResult>(
-        MaterialPageRoute(builder: (_) => const FinanceExcelImportPage()),
-      );
-
-      if (!mounted || result == null) return;
-
-      await _loadData();
-
-      if (!mounted) return;
-
-      await _showMessage(
-        LunoraLocalization.text('Импорт завершён.\n', 'Import complete.\n') +
-        LunoraLocalization.text('Счета: ${result.accounts}\n', 'Accounts: ${result.accounts}\n') +
-        LunoraLocalization.text('Категории: ${result.categories}\n', 'Categories: ${result.categories}\n') +
-        LunoraLocalization.text('Операции: ${result.transactions}\n', 'Transactions: ${result.transactions}\n') +
-        LunoraLocalization.text('Кредиты: ${result.debts}\n', 'Loans: ${result.debts}\n') +
-        LunoraLocalization.text('Бюджеты: ${result.budgets}\n', 'Budgets: ${result.budgets}\n') +
-        LunoraLocalization.text('Накопления: ${result.savingsGoals}\n', 'Savings goals: ${result.savingsGoals}\n') +
-                LunoraLocalization.text('Пропущено дубликатов операций: ${result.skippedTransactions}', 'Duplicate transactions skipped: ${result.skippedTransactions}'),
-      );
-    } catch (error) {
-      await _showError(error);
-    }
-  }
-
-  String _money(int minor, [String? currency]) {
-    final selectedCurrency = currency ?? SettingsService.instance.settings.currency;
-    final amount = (minor.abs() / 100).toStringAsFixed(2);
-    final parts = amount.split('.');
-    final whole = parts[0].replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (_) => ' ',
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'Финансы',
+          workbookImporter: (document, dialogContext) async {
+            DateTime? budgetPeriod;
+            final budgetSheet = document.sheets.where((sheet) {
+              final name = sheet.name.trim().toLowerCase().replaceAll('ё', 'е');
+              return name == 'бюджет';
+            }).firstOrNull;
+            if (budgetSheet != null && budgetSheet.rows.length > 1) {
+              budgetPeriod = await showDatePicker(
+                context: dialogContext,
+                initialDate: DateTime.now(),
+                firstDate: DateTime(2000),
+                lastDate: DateTime(2100),
+                helpText: LunoraLocalization.text('Выберите месяц бюджета'),
+                cancelText: LunoraLocalization.text('Отмена'),
+                confirmText: LunoraLocalization.text('Выбрать'),
+              );
+              if (budgetPeriod == null) {
+                return ImportResult.failure(
+                  message: LunoraLocalization.text('Импорт отменён.'),
+                );
+              }
+              budgetPeriod = DateTime(budgetPeriod.year, budgetPeriod.month);
+            }
+            final imported = await FinanceExcelImportService.instance
+                .importWorkbook(document, budgetPeriod: budgetPeriod);
+            final count = imported.accounts + imported.categories +
+                imported.transactions + imported.debts + imported.budgets +
+                imported.savingsGoals;
+            return ImportResult.success(
+              importedCount: count,
+              message: 'Импорт завершён. Счета: ${imported.accounts}, '
+                  'категории: ${imported.categories}, операции: '
+                  '${imported.transactions}, кредиты: ${imported.debts}, '
+                  'бюджеты: ${imported.budgets}, накопления: '
+                  '${imported.savingsGoals}. Пропущено дубликатов операций: '
+                  '${imported.skippedTransactions}.',
+            );
+          },
+        ),
+      ),
     );
-
-    final sign = minor < 0 ? '−' : '';
-    final symbol = switch (selectedCurrency) {
-      'RUB' => '₽',
-      'USD' => r'$',
-      'EUR' => '€',
-      _ => currency,
-    };
-
-    return '$sign$whole,${parts[1]} $symbol';
-  }
-
-  String _date(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}.'
-        '${date.month.toString().padLeft(2, '0')}.'
-        '${date.year}';
-  }
-
-  FinanceAccount? _account(String? id) {
-    for (final account in _accounts) {
-      if (account.id == id) return account;
-    }
-    return null;
-  }
-
-  FinanceCategory? _category(String? id) {
-    for (final category in _categories) {
-      if (category.id == id) return category;
-    }
-    return null;
-  }
-
-  int _parseMinor(String value) {
-    final normalized = value.trim().replaceAll(' ', '').replaceAll(',', '.');
-    final amount = double.tryParse(normalized);
-
-    if (amount == null) {
-      throw FormatException(LunoraLocalization.text('Проверь введённую сумму.', 'Check the amount you entered.'));
-    }
-
-    return (amount * 100).round();
+    if (!mounted || result == null) return;
+    await _loadData();
+    if (!mounted) return;
+    await _showMessage(LunoraLocalization.text(result.message));
   }
 
   Future<void> _showError(Object error) async {
