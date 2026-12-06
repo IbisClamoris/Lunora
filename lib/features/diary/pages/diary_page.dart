@@ -1,4 +1,6 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/app/pages/import_preview_page.dart';
+import 'package:lunora/core/import_export/models/import_result.dart';
 import 'package:lunora/shared/widgets/lunora_confirm_dialog.dart';
 
 import 'dart:convert';
@@ -84,32 +86,23 @@ class _DiaryPageState extends State<DiaryPage> {
   }
 
   Future<void> _importDiary() async {
-    try {
-      final result = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['xlsx', 'xlsm'],
-      );
-      if (result == null || result.path == null || result.path!.isEmpty) return;
-      final document = await ExcelService.instance.readWorkbook(
-        File(result.path!),
-      );
-      final importResult = await DiaryExcelImportService.instance
-          .importWorkbook(document);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LunoraLocalization.text(importResult.message))),
-      );
-      if (importResult.success) await _loadEntries();
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            LunoraLocalization.text('Не удалось импортировать дневник: $error'),
-          ),
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'Дневник',
+          workbookImporter: (document, _) =>
+              DiaryExcelImportService.instance.importWorkbook(document),
         ),
-      );
-    }
+      ),
+    );
+
+    if (!mounted || result == null) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LunoraLocalization.text(result.message))),
+    );
+
+    if (result.success) await _loadEntries();
   }
 
   Future<void> _loadEntries() async {
