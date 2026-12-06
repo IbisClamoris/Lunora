@@ -20,8 +20,8 @@ class SectionExcelExportService {
     'finance': [
       'finance_accounts',
       'finance_categories',
-      'finance_transactions',
       'finance_debts',
+      'finance_transactions',
       'finance_debt_payments',
       'finance_budgets',
       'finance_savings_goals',
