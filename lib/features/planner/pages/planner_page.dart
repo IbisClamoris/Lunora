@@ -1,6 +1,8 @@
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/app/pages/import_preview_page.dart';
+import 'package:lunora/core/import_export/models/import_result.dart';
 
 import 'dart:io';
 
@@ -85,32 +87,23 @@ class _PlannerPageState extends State<PlannerPage> {
   }
 
   Future<void> _importPlanner() async {
-    try {
-      final result = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['xlsx', 'xlsm'],
-      );
-      if (result == null || result.path == null || result.path!.isEmpty) return;
-      final document = await ExcelService.instance.readWorkbook(
-        File(result.path!),
-      );
-      final importResult = await PlannerExcelImportService.instance
-          .importWorkbook(document);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(LunoraLocalization.text(importResult.message))),
-      );
-      if (importResult.success) await _loadData();
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            LunoraLocalization.text('Не удалось импортировать планер: $error'),
-          ),
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'Мой планер',
+          workbookImporter: (document, _) =>
+              PlannerExcelImportService.instance.importWorkbook(document),
         ),
-      );
-    }
+      ),
+    );
+
+    if (!mounted || result == null) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LunoraLocalization.text(result.message))),
+    );
+
+    if (result.success) await _loadData();
   }
 
   Future<void> _loadData() async {
