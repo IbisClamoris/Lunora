@@ -10,11 +10,17 @@ import '../../core/import_export/models/spreadsheet_document.dart';
 import '../../core/import_export/services/excel_service.dart';
 import '../../core/import_export/services/import_service.dart';
 
+typedef WorkbookImportHandler = Future<ImportResult> Function(
+  SpreadsheetDocument document,
+  BuildContext context,
+);
+
 class ImportPreviewPage extends StatefulWidget {
   final List<String> targetFields;
   final List<String> requiredFields;
   final String sourceModule;
   final ImportTransactionHandler? importer;
+  final WorkbookImportHandler? workbookImporter;
 
   const ImportPreviewPage({
     super.key,
@@ -22,6 +28,7 @@ class ImportPreviewPage extends StatefulWidget {
     this.requiredFields = const [],
     this.sourceModule = 'general',
     this.importer,
+    this.workbookImporter,
   });
 
   @override
@@ -54,26 +61,26 @@ class _ImportPreviewPageState extends State<ImportPreviewPage> {
   }
 
   bool get _canImport {
+    final document = _document;
     final sheet = _selectedSheet;
 
-    if (sheet == null ||
-        widget.importer == null ||
-        widget.targetFields.isEmpty ||
-        _isLoading ||
-        _isImporting) {
+    if (_isLoading || _isImporting || document == null || sheet == null) {
       return false;
     }
 
-    if (_getValidationErrors(sheet).isNotEmpty) {
+    if (widget.workbookImporter != null) {
+      return document.sheets.any((item) => item.rows.isNotEmpty);
+    }
+
+    if (widget.importer == null || widget.targetFields.isEmpty) {
       return false;
     }
 
-    if (_columnMappings.isEmpty) {
+    if (_getValidationErrors(sheet).isNotEmpty || _columnMappings.isEmpty) {
       return false;
     }
 
     final mappedFields = _columnMappings.values.toSet();
-
     return widget.requiredFields.every(mappedFields.contains);
   }
 
@@ -292,14 +299,18 @@ class _ImportPreviewPageState extends State<ImportPreviewPage> {
     ImportResult result;
 
     try {
-      result = await ImportService.instance.importSheet(
-        fileName: document.sourceFileName,
-        sourceModule: widget.sourceModule,
-        sheet: sheet,
-        columnMapping: Map<int, String>.from(_columnMappings),
-        requiredFields: widget.requiredFields,
-        importer: widget.importer!,
-      );
+      if (widget.workbookImporter != null) {
+        result = await widget.workbookImporter!(document, context);
+      } else {
+        result = await ImportService.instance.importSheet(
+          fileName: document.sourceFileName,
+          sourceModule: widget.sourceModule,
+          sheet: sheet,
+          columnMapping: Map<int, String>.from(_columnMappings),
+          requiredFields: widget.requiredFields,
+          importer: widget.importer!,
+        );
+      }
     } catch (error) {
       result = ImportResult.failure(
         message: LunoraLocalization.text('Не удалось выполнить импорт.'),
