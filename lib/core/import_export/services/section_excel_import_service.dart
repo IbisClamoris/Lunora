@@ -14,7 +14,7 @@ class SectionExcelImportService {
   static const Map<String, List<String>> _sectionTables = {
     'books': ['book_entries'],
     'diary': ['diary_entries'],
-    'planner': ['planner_goals', 'tasks'],
+    'planner': ['planner_goals', 'tasks', 'notes'],
     'study': ['study_subjects', 'study_periods', 'study_items'],
     'finance': [
       'finance_accounts', 'finance_categories', 'finance_transactions',
@@ -37,6 +37,7 @@ class SectionExcelImportService {
     'Записи дневника': 'diary_entries',
     'Цели': 'planner_goals',
     'Задачи': 'tasks',
+    'Заметки': 'notes',
     'Предметы': 'study_subjects',
     'Учебные периоды': 'study_periods',
     'События и задания': 'study_items',
@@ -136,6 +137,8 @@ class SectionExcelImportService {
               skippedCount++;
               continue;
             }
+
+            if (table == 'notes') row['source_module'] = 'planner';
 
             final id = row['id']?.toString().trim() ?? '';
             if (id.isEmpty) {
