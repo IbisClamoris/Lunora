@@ -351,7 +351,28 @@ class _CollectionsPageState extends State<CollectionsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+    Future<void> _openExcelImport() async {
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'collections',
+          workbookImporter: (document, _) =>
+              SectionExcelImportService.instance.importWorkbook(
+                sectionKey: 'collections',
+                document: document,
+              ),
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    await _load();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LunoraLocalization.text(result.message))),
+    );
+  }
+
+Widget build(BuildContext context) {
     final palette = Theme.of(context).extension<LunoraPalette>()!;
     return LayoutBuilder(builder: (context, constraints) {
       final compact = constraints.maxWidth < 760;
@@ -369,6 +390,12 @@ class _CollectionsPageState extends State<CollectionsPage> {
                 ),
                 icon: Icons.collections_bookmark_outlined,
                 actions: [
+          LunoraSectionAction(
+            label: LunoraLocalization.text('Импорт Excel'),
+            tooltip: LunoraLocalization.text('Предпросмотр и импорт Excel'),
+            icon: Icons.file_upload_outlined,
+            onPressed: _openExcelImport,
+          ),
                   LunoraSectionAction(
                     onPressed: _createCollection,
                     icon: Icons.add,
