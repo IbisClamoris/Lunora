@@ -483,6 +483,12 @@ class _RecipesPageState extends State<RecipesPage> {
                       ),
                       icon: Icons.restaurant_menu_rounded,
                       actions: [
+          LunoraSectionAction(
+            label: LunoraLocalization.text('Экспорт Excel'),
+            tooltip: LunoraLocalization.text('Экспортировать данные в Excel'),
+            icon: Icons.file_download_outlined,
+            onPressed: () => SectionExcelExportLauncher.open(context, 'recipes'),
+          ),
                         LunoraSectionAction(
                           label: LunoraLocalization.text('Найти в интернете', 'Find online'),
                           tooltip: LunoraLocalization.text('Найти рецепты в интернете', 'Find recipes online'),
