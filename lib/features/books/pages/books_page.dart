@@ -19,6 +19,9 @@ import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
 import '../../../core/import_export/services/excel_service.dart';
+import '../../../core/import_export/models/spreadsheet_document.dart';
+import '../../../core/import_export/services/export_preparation_service.dart';
+import '../../../app/pages/export_page.dart';
 import '../../../core/import_export/models/import_result.dart';
 import '../../../app/pages/workbook_import_preview_page.dart';
 import '../models/book_entry.dart';
@@ -105,6 +108,78 @@ class _BooksPageState extends State<BooksPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(LunoraLocalization.text('Ошибка импорта: $error')),
+        ),
+      );
+    }
+  }
+
+  Future<void> _exportBooks() async {
+    try {
+      final entries = await _repository.getAll();
+      final rows = <List<Object?>>[
+        const [
+          'ID',
+          'Название',
+          'Автор',
+          'Описание',
+          'Жанры',
+          'Теги',
+          'Статус',
+          'Оценка',
+          'Впечатления',
+          'Начало чтения',
+          'Завершение',
+          'Всего страниц',
+          'Текущая страница',
+          'Избранное',
+          'Дата создания',
+          'Дата обновления',
+          'Серия / цикл',
+          '№ в серии',
+          'Формат',
+          'Источник',
+        ],
+        ...entries.map((book) => <Object?>[
+          book.id,
+          book.title,
+          book.authors,
+          book.description,
+          book.genre,
+          book.tags.join(', '),
+          book.status,
+          book.rating,
+          book.review,
+          book.startedAt?.toIso8601String(),
+          book.finishedAt?.toIso8601String(),
+          book.pageCount,
+          book.currentPage,
+          book.isFavorite ? 'Да' : 'Нет',
+          book.createdAt.toIso8601String(),
+          book.updatedAt.toIso8601String(),
+          book.seriesName,
+          book.seriesNumber,
+          book.bookFormat,
+          book.sourceName,
+        ]),
+      ];
+
+      final document = ExportPreparationService.instance.prepare(
+        sourceModule: 'books',
+        fileName: 'Lunora_Books',
+        sheets: [
+          SpreadsheetSheetData(name: 'Библиотека', rows: rows),
+        ],
+      );
+
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => ExportPage(document: document)),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(LunoraLocalization.text('Ошибка экспорта: $error')),
         ),
       );
     }
@@ -298,6 +373,12 @@ class _BooksPageState extends State<BooksPage> {
           tooltip: LunoraLocalization.text('Импортировать из Excel'),
           icon: Icons.file_upload_outlined,
           onPressed: _importBooks,
+        ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Экспорт'),
+          tooltip: LunoraLocalization.text('Экспортировать книги в Excel'),
+          icon: Icons.file_download_outlined,
+          onPressed: _exportBooks,
         ),
         LunoraSectionAction(
           label: LunoraLocalization.text('Обновить'),
