@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../../core/storage/storage_service.dart';
 import '../repositories/knowledge_repository.dart';
+import '../../../core/import_export/models/spreadsheet_document.dart';
 
 class KnowledgeExcelService {
   KnowledgeExcelService._();
@@ -77,6 +78,60 @@ class KnowledgeExcelService {
     final file = File(dir.path + Platform.pathSeparator + defaultName);
     await file.writeAsBytes(Uint8List.fromList(bytes), flush: true);
     return file.uri;
+  }
+
+  Future<int> importEntriesFromDocument(SpreadsheetDocument document) async {
+    SpreadsheetSheetData? findSheet(String name) {
+      for (final sheet in document.sheets) {
+        if (sheet.name.trim().toLowerCase() == name.toLowerCase()) return sheet;
+      }
+      return null;
+    }
+    final sheet = findSheet('Записи') ??
+        (document.sheets.isNotEmpty ? document.sheets.first : null);
+    if (sheet == null || sheet.rows.length < 2) {
+      throw const FormatException('В книге нет строк с записями.');
+    }
+    final headers = sheet.rows.first.map((v) => v?.toString().trim() ?? '').toList();
+    int col(String name) => headers.indexWhere((h) => h.toLowerCase() == name.toLowerCase());
+    String value(List<Object?> row, String name) {
+      final index = col(name);
+      return index < 0 || index >= row.length ? '' : row[index]?.toString() ?? '';
+    }
+    if (col('Название') < 0) throw const FormatException('Не найден столбец «Название».');
+    final idMap = <String, String>{};
+    final repository = KnowledgeRepository.instance;
+    var count = 0;
+    for (final row in sheet.rows.skip(1)) {
+      final title = value(row, 'Название').trim();
+      if (title.isEmpty) continue;
+      final created = await repository.create(
+        title: title,
+        content: value(row, 'Содержимое'),
+        category: value(row, 'Категория').trim().isEmpty ? 'Другое' : value(row, 'Категория'),
+        tags: value(row, 'Теги').split(RegExp(r'[,;]')).map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList(),
+        sourceUrl: value(row, 'Источник').trim().isEmpty ? null : value(row, 'Источник'),
+      );
+      final oldId = value(row, 'ID').trim();
+      if (oldId.isNotEmpty) idMap[oldId] = created.id;
+      count++;
+    }
+    final linksSheet = findSheet('Ссылки');
+    if (linksSheet != null && linksSheet.rows.length > 1) {
+      final linkHeaders = linksSheet.rows.first.map((v) => v?.toString().trim() ?? '').toList();
+      int linkCol(String name) => linkHeaders.indexWhere((h) => h.toLowerCase() == name.toLowerCase());
+      String linkValue(List<Object?> row, String name) {
+        final index = linkCol(name);
+        return index < 0 || index >= row.length ? '' : row[index]?.toString() ?? '';
+      }
+      for (final row in linksSheet.rows.skip(1)) {
+        final entryId = idMap[linkValue(row, 'Entry ID').trim()];
+        final url = linkValue(row, 'URL').trim();
+        if (entryId == null || url.isEmpty) continue;
+        await repository.addLink(entryId, title: linkValue(row, 'Название'), url: url);
+      }
+    }
+    return count;
   }
 
   Future<int> importEntries() async {

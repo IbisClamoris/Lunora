@@ -2,6 +2,9 @@ import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -13,6 +16,8 @@ import '../../../shared/widgets/lunora_section_search_field.dart';
 import '../models/knowledge_entry.dart';
 import '../repositories/knowledge_repository.dart';
 import '../services/knowledge_excel_service.dart';
+import '../../../core/import_export/services/excel_service.dart';
+import '../../../app/pages/workbook_import_preview_page.dart';
 import 'knowledge_detail_page.dart';
 import 'knowledge_editor_page.dart';
 
@@ -595,22 +600,31 @@ class _KnowledgePageState extends State<KnowledgePage> {
                       OutlinedButton.icon(
                         onPressed: () async {
                           try {
-                            final count = await KnowledgeExcelService.instance
-                                .importEntries();
-                            await _loadEntries();
-                            if (mounted)
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Импортировано записей: $count',
-                                  ),
+                            final picked = await FilePicker.pickFile(
+                              type: FileType.custom,
+                              allowedExtensions: ['xlsx', 'xlsm'],
+                            );
+                            if (picked == null || picked.path == null) return;
+                            final document = await ExcelService.instance.readWorkbook(File(picked.path!));
+                            if (!mounted) return;
+                            final imported = await Navigator.of(context).push<Object?>(
+                              MaterialPageRoute(
+                                builder: (_) => WorkbookImportPreviewPage(
+                                  document: document,
+                                  title: LunoraLocalization.text('Предпросмотр импорта знаний'),
+                                  onImport: () => KnowledgeExcelService.instance.importEntriesFromDocument(document),
                                 ),
-                              );
+                              ),
+                            );
+                            if (imported == null || !mounted) return;
+                            await _loadEntries();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Импортировано записей: $imported')),
+                            );
                           } catch (e) {
-                            if (mounted)
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Ошибка импорта: $e')),
-                              );
+                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Ошибка импорта: $e')),
+                            );
                           }
                         },
                         icon: const Icon(Icons.file_download_outlined),

@@ -143,7 +143,7 @@ class _WorkbookImportPreviewPageState extends State<WorkbookImportPreviewPage> {
   Widget _buildSheet(SpreadsheetSheetData sheet) {
     final theme = Theme.of(context);
     final previewRows = sheet.rows.take(6).toList();
-    final columnCount = sheet.columnCount.clamp(1, 8);
+    final columnCount = sheet.columnCount.clamp(1, 8).toInt();
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
