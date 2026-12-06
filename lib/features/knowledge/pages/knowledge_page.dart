@@ -2,6 +2,9 @@ import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/app/pages/import_preview_page.dart';
+import 'package:lunora/core/import_export/models/import_result.dart';
+import '../services/knowledge_excel_service.dart';
 import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -448,6 +451,24 @@ class _KnowledgePageState extends State<KnowledgePage> {
     return '$day.$month.${date.year}';
   }
 
+  Future<void> _openExcelImport() async {
+    final result = await Navigator.of(context).push<ImportResult>(
+      MaterialPageRoute(
+        builder: (_) => ImportPreviewPage(
+          sourceModule: 'База знаний',
+          workbookImporter: (document, _) =>
+              KnowledgeExcelService.instance.importDocument(document),
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    await _loadEntries();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(LunoraLocalization.text(result.message))),
+    );
+  }
+
   Widget _buildHeader() {
     return LunoraSectionHeader(
       title: LunoraLocalization.text('Библиотека знаний', 'Knowledge library'),
@@ -457,6 +478,12 @@ class _KnowledgePageState extends State<KnowledgePage> {
       ),
       icon: Icons.auto_stories_rounded,
       actions: [
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Импорт Excel'),
+          tooltip: LunoraLocalization.text('Предпросмотр и импорт Excel'),
+          icon: Icons.file_upload_outlined,
+          onPressed: _openExcelImport,
+        ),
           LunoraSectionAction(
             label: LunoraLocalization.text('Экспорт Excel'),
             tooltip: LunoraLocalization.text('Экспортировать данные в Excel'),
