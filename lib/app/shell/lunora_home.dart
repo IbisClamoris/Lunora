@@ -451,6 +451,7 @@ class _LunoraHomeState extends State<LunoraHome> {
                           child: LunoraThemeBackdrop(
                             opacity: 0.24,
                             enabled: settings.botanicalDecorations,
+                            showDivider: true,
                             child: _searchQuery.isNotEmpty
                                 ? GlobalSearchPage(
                                     key: const ValueKey('global_search'),
