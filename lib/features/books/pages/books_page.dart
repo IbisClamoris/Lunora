@@ -17,6 +17,8 @@ import '../../collections/widgets/add_to_collection_button.dart';
 import '../../../core/import_export/services/excel_service.dart';
 import '../../../core/import_export/models/import_result.dart';
 import '../../../app/pages/workbook_import_preview_page.dart';
+import '../../../app/services/section_excel_export_launcher.dart';
+import '../../../core/import_export/services/section_excel_import_service.dart';
 import '../models/book_entry.dart';
 import '../repositories/book_repository.dart';
 import '../services/book_excel_import_service.dart';
@@ -81,7 +83,18 @@ class _BooksPageState extends State<BooksPage> {
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
             title: LunoraLocalization.text('Предпросмотр импорта книг'),
-            onImport: () => BookExcelImportService.instance.importWorkbook(document),
+            onImport: () async {
+              if (SectionExcelImportService.instance.isSectionExport(
+                sectionKey: 'books',
+                document: document,
+              )) {
+                return SectionExcelImportService.instance.importWorkbook(
+                  sectionKey: 'books',
+                  document: document,
+                );
+              }
+              return BookExcelImportService.instance.importWorkbook(document);
+            },
           ),
         ),
       );
@@ -275,6 +288,11 @@ class _BooksPageState extends State<BooksPage> {
       ),
       icon: Icons.auto_stories_rounded,
       actions: [
+        IconButton(
+          tooltip: LunoraLocalization.text('Экспортировать данные в Excel'),
+          onPressed: () => SectionExcelExportLauncher.open(context, 'books'),
+          icon: const Icon(Icons.file_download_outlined),
+        ),
         IconButton(
           tooltip: LunoraLocalization.text('Найти книги в интернете'),
           onPressed: _openWebSearch,
