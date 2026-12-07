@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_import_launcher.dart';
 import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 
@@ -69,6 +70,11 @@ class _WishlistPageState extends State<WishlistPage> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _importExcel() async {
+    final imported = await SectionExcelImportLauncher.open(context, 'wishlist');
+    if (imported && mounted) await _loadData();
   }
 
   Future<void> _openEditor() async {
@@ -214,6 +220,11 @@ class _WishlistPageState extends State<WishlistPage> {
       ),
       icon: Icons.auto_awesome_rounded,
       actions: [
+        LunoraSectionAction(
+          onPressed: _importExcel,
+          icon: Icons.file_upload_outlined,
+          label: LunoraLocalization.text('Импорт Excel', 'Import Excel'),
+        ),
         LunoraSectionAction(
           onPressed: () => SectionExcelExportLauncher.open(context, 'wishlist'),
           icon: Icons.file_download_outlined,
