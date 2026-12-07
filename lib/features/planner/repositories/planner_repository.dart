@@ -36,6 +36,15 @@ class PlannerRepository {
     return rows.map(PlannerGoal.fromMap).toList();
   }
 
+  Future<List<PlannerGoal>> getAllGoals() async {
+    final db = await _database;
+    final rows = await db.query(
+      'planner_goals',
+      orderBy: 'year ASC, month ASC, sort_order ASC, created_at ASC',
+    );
+    return rows.map(PlannerGoal.fromMap).toList();
+  }
+
   Future<PlannerGoal> createGoal({
     required String title,
     required int month,
