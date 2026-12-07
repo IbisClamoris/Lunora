@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:lunora/shared/widgets/lunora_confirm_dialog.dart';
 
@@ -433,6 +434,11 @@ class _DiaryPageState extends State<DiaryPage> {
                 ),
                 icon: Icons.menu_book_rounded,
                 actions: [
+                  OutlinedButton.icon(
+                    onPressed: () => SectionExcelExportLauncher.open(context, 'diary'),
+                    icon: const Icon(Icons.file_download_outlined),
+                    label: Text(LunoraLocalization.text('Экспорт Excel')),
+                  ),
                   OutlinedButton.icon(
                     onPressed: _importDiary,
                     icon: const Icon(Icons.file_upload_outlined),
