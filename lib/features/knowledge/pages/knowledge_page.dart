@@ -580,27 +580,8 @@ class _KnowledgePageState extends State<KnowledgePage> {
                     runSpacing: 8,
                     children: [
                       OutlinedButton.icon(
-                        onPressed: () async {
-                          try {
-                            final file = await KnowledgeExcelService.instance
-                                .exportEntries();
-                            if (mounted && file != null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Экспорт сохранён: ${file.toString()}',
-                                  ),
-                                ),
-                              );
-                            }
-                          } catch (e) {
-                            if (mounted)
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Ошибка экспорта: $e')),
-                              );
-                          }
-                        },
-                        icon: const Icon(Icons.file_upload_outlined),
+                        onPressed: () => SectionExcelExportLauncher.open(context, 'knowledge'),
+                        icon: const Icon(Icons.file_download_outlined),
                         label: const Text('Экспорт Excel'),
                       ),
                       OutlinedButton.icon(
