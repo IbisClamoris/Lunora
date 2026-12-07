@@ -60,7 +60,9 @@ class _FinanceExcelImportPageState extends State<FinanceExcelImportPage> {
 
       DateTime? budgetPeriod;
 
-      if (budgetSheet != null && budgetSheet.rows.length > 1) {
+      final budgetHeaders = budgetSheet?.headers.map((value) => value.trim().toLowerCase()).toSet() ?? <String>{};
+      final budgetHasPeriods = budgetHeaders.contains('год') && budgetHeaders.contains('месяц');
+      if (budgetSheet != null && budgetSheet.rows.length > 1 && !budgetHasPeriods) {
         if (!mounted) return;
 
         budgetPeriod = await showDatePicker(
