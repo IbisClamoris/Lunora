@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'package:lunora/core/import_export/services/excel_service.dart';
+import 'package:lunora/app/pages/workbook_import_preview_page.dart';
 import 'package:lunora/features/study/services/study_excel_import_service.dart';
 
 class StudyExcelImportPage extends StatefulWidget {
@@ -43,10 +44,18 @@ class _StudyExcelImportPageState extends State<StudyExcelImportPage> {
 
       final document = await ExcelService.instance.readWorkbook(File(path));
 
-      final importResult = await StudyExcelImportService.instance
-          .importWorkbook(document);
+      final importResult = await Navigator.of(context)
+          .push<StudyExcelImportResult>(
+        MaterialPageRoute<StudyExcelImportResult>(
+          builder: (_) => WorkbookImportPreviewPage(
+            document: document,
+            title: LunoraLocalization.text('Предпросмотр импорта учебного плана'),
+            onImport: () => StudyExcelImportService.instance.importWorkbook(document),
+          ),
+        ),
+      );
 
-      if (!mounted) return;
+      if (!mounted || importResult == null) return;
 
       Navigator.of(context).pop(importResult);
     } catch (e) {
