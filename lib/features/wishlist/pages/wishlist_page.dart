@@ -1,6 +1,15 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
 
 import 'dart:io';
+import 'dart:convert';
+import 'package:file_picker/file_picker.dart';
+import '../../../core/import_export/services/excel_service.dart';
+import '../../../core/import_export/models/spreadsheet_document.dart';
+import '../../../core/import_export/services/export_preparation_service.dart';
+import '../../../core/import_export/models/import_result.dart';
+import '../../../app/pages/export_page.dart';
+import '../../../app/pages/workbook_import_preview_page.dart';
+import '../services/wishlist_excel_import_service.dart';
 
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/lunora_theme_decoration.dart';
@@ -67,6 +76,54 @@ class _WishlistPageState extends State<WishlistPage> {
       setState(() {
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _importWishlist() async {
+    try {
+      final result = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['xlsx', 'xlsm']);
+      if (result == null || result.path == null || result.path!.isEmpty) return;
+      final document = await ExcelService.instance.readWorkbook(File(result.path!));
+      if (!mounted) return;
+      final imported = await Navigator.of(context).push<Object?>(
+        MaterialPageRoute(builder: (_) => WorkbookImportPreviewPage(
+          document: document,
+          title: LunoraLocalization.text('Предпросмотр импорта вишлиста'),
+          onImport: () => WishlistExcelImportService.instance.importWorkbook(document),
+        )),
+      );
+      if (!mounted || imported is! ImportResult) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(LunoraLocalization.text(imported.message))));
+      if (imported.success) await _loadData();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(LunoraLocalization.text('Не удалось импортировать вишлист: $error'))));
+    }
+  }
+
+  Future<void> _exportWishlist() async {
+    try {
+      final entries = await _repository.getAll();
+      final rows = <List<Object?>>[
+        ['ID', 'Название', 'Описание', 'Категория', 'Теги', 'Цена', 'Валюта', 'Ссылка', 'Приоритет', 'Желаемая дата', 'Куплено', 'Дата покупки', 'Заметки', 'Порядок', 'Дата создания', 'Дата обновления'],
+        ...entries.map((entry) => <Object?>[
+          entry.id, entry.title, entry.description, entry.category,
+          jsonEncode(entry.tags), entry.price, entry.currency, entry.sourceUrl ?? '',
+          entry.priority, entry.desiredDate?.toIso8601String() ?? '',
+          entry.isPurchased ? 'Да' : 'Нет', entry.purchasedAt?.toIso8601String() ?? '',
+          entry.notes, entry.sortOrder, entry.createdAt.toIso8601String(), entry.updatedAt.toIso8601String(),
+        ]),
+      ];
+      final document = ExportPreparationService.instance.prepare(
+        sourceModule: 'wishlist',
+        fileName: 'Lunora_Wishlist_${DateTime.now().toIso8601String().substring(0, 10)}',
+        sheets: [SpreadsheetSheetData(name: 'Желания', rows: rows)],
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ExportPage(document: document)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(LunoraLocalization.text('Не удалось экспортировать вишлист: $error'))));
     }
   }
 
@@ -213,6 +270,16 @@ class _WishlistPageState extends State<WishlistPage> {
       ),
       icon: Icons.auto_awesome_rounded,
       actions: [
+        LunoraSectionAction(
+          onPressed: _importWishlist,
+          icon: Icons.file_upload_outlined,
+          label: LunoraLocalization.text('Импорт Excel', 'Import Excel'),
+        ),
+        LunoraSectionAction(
+          onPressed: _exportWishlist,
+          icon: Icons.file_download_outlined,
+          label: LunoraLocalization.text('Экспорт Excel', 'Export Excel'),
+        ),
         LunoraSectionAction(
           onPressed: _openEditor,
           icon: Icons.add,
