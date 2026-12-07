@@ -134,15 +134,25 @@ class RecipeExcelImportService {
           ),
           cuisine: _string(_value(row, recipeHeaders, ['Кухня мира', 'Кухня'])),
           difficulty: _string(_value(row, recipeHeaders, ['Сложность'])),
+          tags: _string(_value(row, recipeHeaders, ['Теги']))
+              .split(',')
+              .map((tag) => tag.trim())
+              .where((tag) => tag.isNotEmpty)
+              .toList(),
           servings:
               _toInt(
                 _value(row, recipeHeaders, ['Порции', 'Количество порций']),
               ) ??
               2,
-          cookTimeMinutes: minutes,
-          prepTimeMinutes: null,
+          cookTimeMinutes: _toInt(
+                _value(row, recipeHeaders, ['Время приготовления, мин']),
+              ) ??
+              minutes,
+          prepTimeMinutes: _toInt(
+            _value(row, recipeHeaders, ['Время подготовки, мин']),
+          ),
           rating: _toDouble(_value(row, recipeHeaders, ['Оценка', 'Рейтинг'])),
-          review: '',
+          review: _string(_value(row, recipeHeaders, ['Отзыв'])),
           sourceUrl: _extractUrl(
             _value(row, recipeHeaders, [
               'Ссылка',
@@ -150,6 +160,9 @@ class RecipeExcelImportService {
               'Источник URL',
               'Ссылка на источник',
             ]),
+          ),
+          sourceName: _string(
+            _value(row, recipeHeaders, ['Название источника']),
           ),
           isFavorite: isFavorite,
           isCookAhead: _toBool(
