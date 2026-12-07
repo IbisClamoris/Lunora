@@ -210,32 +210,32 @@ class ExcelService {
     final headerStyle = CellStyle(
       bold: true,
       fontSize: 11,
-      fontColorHex: '#FFFFFF',
-      backgroundColorHex: '#203B56',
+      fontColorHex: ExcelColor.fromHexString('FFFFFF'),
+      backgroundColorHex: ExcelColor.fromHexString('203B56'),
       horizontalAlign: HorizontalAlign.Left,
       verticalAlign: VerticalAlign.Center,
-      wrap: TextWrapping.WrapText,
+      textWrapping: TextWrapping.WrapText,
       bottomBorder: Border(
         borderStyle: BorderStyle.Medium,
-        borderColorHex: '#9BB7CC',
+        borderColorHex: ExcelColor.fromHexString('9BB7CC'),
       ),
     );
 
     final bodyStyle = CellStyle(
       fontSize: 10,
-      fontColorHex: '#263747',
+      fontColorHex: ExcelColor.fromHexString('263747'),
       verticalAlign: VerticalAlign.Center,
       wrap: TextWrapping.WrapText,
       bottomBorder: Border(
         borderStyle: BorderStyle.Thin,
-        borderColorHex: '#DCE5EC',
+        borderColorHex: ExcelColor.fromHexString('DCE5EC'),
       ),
     );
 
     final alternateBodyStyle = CellStyle(
       fontSize: 10,
       fontColorHex: '#263747',
-      backgroundColorHex: '#F1F5F8',
+      backgroundColorHex: ExcelColor.fromHexString('F1F5F8'),
       verticalAlign: VerticalAlign.Center,
       wrap: TextWrapping.WrapText,
       bottomBorder: Border(
