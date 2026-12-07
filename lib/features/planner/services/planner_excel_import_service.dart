@@ -12,6 +12,104 @@ class PlannerExcelImportService {
   static const Uuid _uuid = Uuid();
 
   Future<ImportResult> importWorkbook(SpreadsheetDocument document) async {
+    final goalsSheet = _findSheet(document, ['Цели']);
+    final tasksSheet = _findSheet(document, ['Задачи и даты']);
+    final canonicalNotesSheet = _findSheet(document, ['Заметки']);
+    if (goalsSheet != null || tasksSheet != null || canonicalNotesSheet != null) {
+      final db = await LunoraDatabase.instance.database;
+      var importedGoals = 0;
+      var importedTasks = 0;
+      var importedNotes = 0;
+      var skipped = 0;
+      final now = DateTime.now().toIso8601String();
+      String value(Map<String, Object?> row, String key) => _text(row[_normalize(key)]);
+      List<Map<String, Object?>> rows(SpreadsheetSheetData? sheet) {
+        if (sheet == null || sheet.rows.isEmpty) return [];
+        final headers = sheet.rows.first.map((v) => _normalize(_text(v))).toList();
+        return sheet.rows.skip(1).where((row) => row.any((v) => _text(v).isNotEmpty)).map((row) {
+          return <String, Object?>{
+            for (var i = 0; i < headers.length; i++)
+              if (headers[i].isNotEmpty) headers[i]: i < row.length ? row[i] : null,
+          };
+        }).toList();
+      }
+      await db.transaction((txn) async {
+        if (goalsSheet != null) {
+          final existing = await txn.query('planner_goals');
+          final signatures = existing.map((r) => _normalize('${r['title']}|${r['month']}|${r['year']}')).toSet();
+          for (final row in rows(goalsSheet)) {
+            final title = value(row, 'Цель');
+            final month = _int(row[_normalize('Месяц')]);
+            final year = _int(row[_normalize('Год')]);
+            if (title.isEmpty || month == null || year == null || month < 1 || month > 12) { skipped++; continue; }
+            final signature = _normalize('$title|$month|$year');
+            if (!signatures.add(signature)) { skipped++; continue; }
+            await txn.insert('planner_goals', {
+              'id': 'excel_goal_${_uuid.v4()}',
+              'title': title,
+              'month': month,
+              'year': year,
+              'is_completed': _bool(row[_normalize('Выполнена')]) ? 1 : 0,
+              'sort_order': _int(row[_normalize('Порядок')]) ?? importedGoals,
+              'created_at': _dateTimeText(row[_normalize('Создано')], now),
+              'updated_at': _dateTimeText(row[_normalize('Обновлено')], now),
+            }, conflictAlgorithm: ConflictAlgorithm.ignore);
+            importedGoals++;
+          }
+        }
+        if (tasksSheet != null) {
+          final existing = await txn.query('tasks');
+          final signatures = existing.map((r) => _taskSignature(r['title']?.toString() ?? '', _date(r['due_date']))).toSet();
+          for (final row in rows(tasksSheet)) {
+            final title = value(row, 'Название');
+            if (title.isEmpty) continue;
+            final date = _date(row[_normalize('Дата')]);
+            final signature = _taskSignature(title, date);
+            if (!signatures.add(signature)) { skipped++; continue; }
+            final statusText = value(row, 'Статус');
+            final status = _status(statusText);
+            await txn.insert('tasks', {
+              'id': 'excel_task_${_uuid.v4()}',
+              'title': title,
+              'description': value(row, 'Описание'),
+              'status': status,
+              'priority': _taskPriority(value(row, 'Приоритет')),
+              'due_date': date?.toIso8601String(),
+              'due_time_minutes': _int(row[_normalize('Время, минуты от полуночи')]),
+              'created_at': _dateTimeText(row[_normalize('Создано')], now),
+              'updated_at': _dateTimeText(row[_normalize('Обновлено')], now),
+              'completed_at': _dateTimeTextOrNull(row[_normalize('Завершено')]),
+            }, conflictAlgorithm: ConflictAlgorithm.ignore);
+            importedTasks++;
+          }
+        }
+        if (canonicalNotesSheet != null) {
+          final existing = await txn.query('notes', where: 'source_module = ?', whereArgs: ['planner']);
+          final signatures = existing.map((r) => _normalize('${r['title']}|${r['content']}')).toSet();
+          for (final row in rows(canonicalNotesSheet)) {
+            final title = value(row, 'Название');
+            final content = value(row, 'Текст');
+            if (title.isEmpty && content.isEmpty) continue;
+            final signature = _normalize('$title|$content');
+            if (!signatures.add(signature)) { skipped++; continue; }
+            await txn.insert('notes', {
+              'id': 'excel_planner_note_${_uuid.v4()}',
+              'title': title.isEmpty ? 'Заметка' : title,
+              'content': content,
+              'source_module': 'planner',
+              'created_at': _dateTimeText(row[_normalize('Создано')], now),
+              'updated_at': _dateTimeText(row[_normalize('Обновлено')], now),
+            }, conflictAlgorithm: ConflictAlgorithm.ignore);
+            importedNotes++;
+          }
+        }
+      });
+      return ImportResult.success(
+        importedCount: importedGoals + importedTasks + importedNotes,
+        message: 'Планер: цели — $importedGoals, задачи и даты — $importedTasks, заметки — $importedNotes. Пропущено: $skipped.',
+      );
+    }
+
     final monthSheet = _findSheet(document, ['📅 Месяц', 'Месяц']);
     if (monthSheet == null) {
       return ImportResult.failure(message: 'В книге не найден лист «Месяц».');
@@ -304,6 +402,31 @@ class PlannerExcelImportService {
     ].contains(_normalize(_text(value)));
   }
 
+  String _taskPriority(String value) {
+    switch (_normalize(value)) {
+      case 'high':
+      case 'высокий':
+        return 'high';
+      case 'low':
+      case 'низкий':
+        return 'low';
+      default:
+        return 'normal';
+    }
+  }
+
+  String _dateTimeText(Object? value, String fallback) {
+    if (value is DateTime) return value.toIso8601String();
+    final parsed = DateTime.tryParse(_text(value));
+    return parsed?.toIso8601String() ?? fallback;
+  }
+
+  String? _dateTimeTextOrNull(Object? value) {
+    if (value == null || _text(value).isEmpty) return null;
+    if (value is DateTime) return value.toIso8601String();
+    return DateTime.tryParse(_text(value))?.toIso8601String();
+  }
+
   String _priority(String value) {
     switch (_normalize(value)) {
       case 'высокий':
@@ -317,9 +440,9 @@ class PlannerExcelImportService {
 
   String _status(String value) {
     final normalized = _normalize(value);
-    if (normalized.contains('выполн')) return 'completed';
-    if (normalized.contains('процесс')) return 'inProgress';
-    if (normalized.contains('отмен')) return 'cancelled';
+    if (normalized == 'completed' || normalized.contains('выполн')) return 'completed';
+    if (normalized == 'inprogress' || normalized.contains('процесс')) return 'inProgress';
+    if (normalized == 'cancelled' || normalized.contains('отмен')) return 'cancelled';
     return 'planned';
   }
 
