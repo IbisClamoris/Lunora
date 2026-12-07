@@ -150,7 +150,7 @@ class _LunoraAndroidHomeState extends State<LunoraAndroidHome> {
                   itemCount: menuEntries.length,
                   itemBuilder: (context, index) {
                     final entry = menuEntries[index];
-                    final selected = _section.index == index;
+                    final selected = _section.index == sectionIndex;
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: ListTile(
@@ -159,7 +159,7 @@ class _LunoraAndroidHomeState extends State<LunoraAndroidHome> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         leading: Icon(entry.icon, color: selected ? palette.accent : palette.secondary),
                         title: Text(LunoraLocalization.text(entry.title), style: TextStyle(color: selected ? palette.text : palette.secondary, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
-                        onTap: () => _open(index),
+                        onTap: () => _open(sectionIndex),
                       ),
                     );
                   },
