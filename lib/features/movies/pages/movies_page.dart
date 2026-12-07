@@ -11,6 +11,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/settings/settings_service.dart';
 import '../../../core/theme/lunora_theme_assets.dart';
 import '../../../core/import_export/services/excel_service.dart';
+import '../../../core/import_export/models/spreadsheet_document.dart';
+import '../../../core/import_export/services/export_preparation_service.dart';
+import '../../../app/pages/export_page.dart';
 import '../../../app/pages/workbook_import_preview_page.dart';
 
 import '../../../shared/widgets/lunora_section_header.dart';
@@ -92,6 +95,44 @@ class _MoviesPageState extends State<MoviesPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(LunoraLocalization.text('Ошибка импорта: $error'))),
+      );
+    }
+  }
+
+  Future<void> _exportMovies() async {
+    try {
+      final movies = await _repository.getAll();
+      final rows = <List<Object?>>[
+        [
+          'ID', 'Название', 'Оригинальное название', 'Тип', 'Описание',
+          'Жанры', 'Теги', 'Статус', 'Оценка', 'Отзыв', 'Год выпуска',
+          'Длительность, мин', 'Количество сезонов', 'Эпизодов в сезоне',
+          'Текущий сезон', 'Текущий эпизод', 'Дата просмотра',
+          'Создано', 'Обновлено',
+        ],
+        ...movies.map((movie) => <Object?>[
+          movie.id, movie.title, movie.originalTitle, movie.mediaType,
+          movie.description, movie.genres.join(', '), movie.tags.join(', '),
+          movie.status, movie.rating, movie.review, movie.releaseYear,
+          movie.runtimeMinutes, movie.seasonsCount, movie.episodesCount,
+          movie.currentSeason, movie.currentEpisode,
+          movie.watchedAt?.toIso8601String(),
+          movie.createdAt.toIso8601String(), movie.updatedAt.toIso8601String(),
+        ]),
+      ];
+      final document = ExportPreparationService.instance.prepare(
+        sourceModule: 'movies',
+        fileName: 'Lunora_Movies_${DateTime.now().toIso8601String().substring(0, 10)}',
+        sheets: [SpreadsheetSheetData(name: 'Фильмы и сериалы', rows: rows)],
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => ExportPage(document: document)),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LunoraLocalization.text('Ошибка экспорта: $error'))),
       );
     }
   }
@@ -317,6 +358,11 @@ class _MoviesPageState extends State<MoviesPage> {
           label: LunoraLocalization.text('Импорт Excel'),
           icon: Icons.file_upload_outlined,
           onPressed: _importMovies,
+        ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Экспорт Excel'),
+          icon: Icons.file_download_outlined,
+          onPressed: _exportMovies,
         ),
         LunoraSectionAction(
           label: LunoraLocalization.text('Найти в интернете'),
