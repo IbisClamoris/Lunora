@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/localization/lunora_localization.dart';
 
 import '../../../core/import_export/services/excel_service.dart';
+import '../../../app/pages/workbook_import_preview_page.dart';
 import '../services/recipe_excel_import_service.dart';
 
 class RecipeExcelImportPage extends StatefulWidget {
@@ -55,11 +56,18 @@ class _RecipeExcelImportPageState extends State<RecipeExcelImportPage> {
 
       final document = await ExcelService.instance.readWorkbook(File(path));
 
-      final result = await RecipeExcelImportService.instance.importWorkbook(
-        document,
+      final result = await Navigator.of(context)
+          .push<RecipeExcelImportResult>(
+        MaterialPageRoute<RecipeExcelImportResult>(
+          builder: (_) => WorkbookImportPreviewPage(
+            document: document,
+            title: LunoraLocalization.text('Предпросмотр импорта рецептов'),
+            onImport: () => RecipeExcelImportService.instance.importWorkbook(document),
+          ),
+        ),
       );
 
-      if (!mounted) return;
+      if (!mounted || result == null) return;
 
       Navigator.of(context).pop(result);
     } catch (error) {
