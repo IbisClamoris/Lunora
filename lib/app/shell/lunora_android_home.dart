@@ -93,7 +93,13 @@ class _LunoraAndroidHomeState extends State<LunoraAndroidHome> {
 
   void _open(int index) {
     if (index < 0 || index >= LunoraSection.values.length) return;
-    setState(() => _section = LunoraSection.values[index]);
+    final target = LunoraSection.values[index];
+    if (target != LunoraSection.home &&
+        target != LunoraSection.settings &&
+        !SettingsService.instance.settings.isSectionEnabled(target.name)) {
+      return;
+    }
+    setState(() => _section = target);
     Navigator.of(context).maybePop();
   }
 
@@ -145,22 +151,35 @@ class _LunoraAndroidHomeState extends State<LunoraAndroidHome> {
                 ),
               ),
               Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  itemCount: menuEntries.length,
-                  itemBuilder: (context, index) {
-                    final entry = menuEntries[index];
-                    final selected = _section.index == sectionIndex;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: ListTile(
-                        selected: selected,
-                        selectedTileColor: palette.sidebarSelected,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        leading: Icon(entry.icon, color: selected ? palette.accent : palette.secondary),
-                        title: Text(LunoraLocalization.text(entry.title), style: TextStyle(color: selected ? palette.text : palette.secondary, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
-                        onTap: () => _open(sectionIndex),
-                      ),
+                child: AnimatedBuilder(
+                  animation: SettingsService.instance,
+                  builder: (context, _) {
+                    final visibleEntries = menuEntries.asMap().entries.where((item) {
+                      final section = LunoraSection.values[item.key];
+                      return section == LunoraSection.home ||
+                          section == LunoraSection.settings ||
+                          SettingsService.instance.settings.isSectionEnabled(section.name);
+                    }).toList();
+                    return ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      itemCount: visibleEntries.length,
+                      itemBuilder: (context, index) {
+                        final item = visibleEntries[index];
+                        final sectionIndex = item.key;
+                        final entry = item.value;
+                        final selected = _section.index == sectionIndex;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: ListTile(
+                            selected: selected,
+                            selectedTileColor: palette.sidebarSelected,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            leading: Icon(entry.icon, color: selected ? palette.accent : palette.secondary),
+                            title: Text(LunoraLocalization.text(entry.title), style: TextStyle(color: selected ? palette.text : palette.secondary, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+                            onTap: () => _open(sectionIndex),
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
