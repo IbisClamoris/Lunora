@@ -9,6 +9,9 @@ import '../../../core/theme/lunora_theme_assets.dart';
 
 import '../../../core/localization/lunora_localization.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/import_export/models/spreadsheet_document.dart';
+import '../../../core/import_export/services/export_preparation_service.dart';
+import '../../../app/pages/export_page.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
 import '../../../shared/widgets/lunora_section_action.dart';
@@ -17,6 +20,7 @@ import '../../../shared/widgets/lunora_section_search_field.dart';
 import 'recipe_web_search_page.dart';
 import '../models/recipe_entry.dart';
 import '../repositories/recipe_repository.dart';
+import '../repositories/recipe_meal_plan_repository.dart';
 import '../services/recipe_excel_import_service.dart';
 import 'recipe_details_page.dart';
 import 'recipe_editor_page.dart';
@@ -105,6 +109,91 @@ class _RecipesPageState extends State<RecipesPage> {
         duration: const Duration(seconds: 8),
       ),
     );
+  }
+
+  Future<void> _exportRecipes() async {
+    try {
+      final recipes = await _repository.getAll();
+      final mealPlan = await RecipeMealPlanRepository().getAll();
+      final recipeTitles = {for (final recipe in recipes) recipe.id: recipe.title};
+
+      final recipeRows = <List<Object?>>[
+        [
+          'ID', 'Название', 'Описание', 'Приготовление', 'Категория',
+          'Кухня мира', 'Сложность', 'Порции', 'Время', 'Время подготовки, мин',
+          'Время приготовления, мин', 'Оценка', 'Отзыв', 'Ссылка',
+          'Название источника', 'Избранное', 'На несколько дней',
+          'Теги', 'Основные ингредиенты', 'Дата создания', 'Дата обновления',
+        ],
+        for (final recipe in recipes)
+          [
+            recipe.id,
+            recipe.title,
+            recipe.description,
+            recipe.instructions,
+            recipe.category,
+            recipe.cuisine,
+            recipe.difficulty,
+            recipe.servings,
+            ((recipe.prepTimeMinutes ?? 0) + (recipe.cookTimeMinutes ?? 0)),
+            recipe.prepTimeMinutes ?? '',
+            recipe.cookTimeMinutes ?? '',
+            recipe.rating ?? '',
+            recipe.review,
+            recipe.sourceUrl ?? '',
+            recipe.sourceName,
+            recipe.isFavorite ? 'Да' : 'Нет',
+            recipe.isCookAhead ? 'Да' : 'Нет',
+            recipe.tags.join(', '),
+            (await _repository.getIngredients(recipe.id)).map((item) {
+              final quantity = item.quantity;
+              final amount = quantity == null
+                  ? ''
+                  : ' — ${quantity.toString().replaceAll('.', ',')} ${item.unit}'.trimRight();
+              return '${item.name}$amount';
+            }).join('; '),
+            recipe.createdAt.toIso8601String(),
+            recipe.updatedAt.toIso8601String(),
+          ],
+      ];
+
+      final mealRows = <List<Object?>>[
+        [
+          'ID рецепта', 'Название блюда', 'Дата', 'Приём пищи', 'Порции',
+          'Готовим на дней', 'Время, мин', 'Статус', 'Примечание',
+        ],
+        ...mealPlan.map((entry) => [
+          entry.recipeId,
+          recipeTitles[entry.recipeId] ?? '',
+          entry.planDate,
+          entry.mealType,
+          entry.servings,
+          entry.cookingDays,
+          entry.durationMinutes ?? '',
+          entry.status,
+          entry.notes,
+        ]),
+      ];
+
+      final document = ExportPreparationService.instance.prepare(
+        sourceModule: 'recipes',
+        fileName: 'Lunora_Recipes_${DateTime.now().toIso8601String().substring(0, 10)}',
+        sheets: [
+          SpreadsheetSheetData(name: 'Рецепты', rows: recipeRows),
+          SpreadsheetSheetData(name: 'План питания', rows: mealRows),
+        ],
+      );
+
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => ExportPage(document: document)),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LunoraLocalization.text('Не удалось экспортировать рецепты: $error'))),
+      );
+    }
   }
 
   Future<void> _openExternalSearch() async {
@@ -486,6 +575,12 @@ class _RecipesPageState extends State<RecipesPage> {
                           tooltip: LunoraLocalization.text('Импортировать из Excel', 'Import from Excel'),
                           icon: Icons.file_upload_outlined,
                           onPressed: _openImport,
+                        ),
+                        LunoraSectionAction(
+                          label: LunoraLocalization.text('Экспорт'),
+                          tooltip: LunoraLocalization.text('Экспортировать рецепты в Excel', 'Export recipes to Excel'),
+                          icon: Icons.file_download_outlined,
+                          onPressed: _exportRecipes,
                         ),
                         LunoraSectionAction(
                           label: LunoraLocalization.text('Добавить'),
