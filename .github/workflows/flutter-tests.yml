@@ -11,6 +11,7 @@ on:
       - feature/1.0.23-cloud-backup
       - feature/dropbox-cloud-backup
       - integration/cloud-backup-excel-reconcile
+      - release/1.0.23
     tags:
       - "v*"
   pull_request:
@@ -119,7 +120,7 @@ jobs:
           retention-days: 14
 
       - name: Upload release bundle
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/ui/unified-cross-platform-sections' || github.ref == 'refs/heads/release/1.0.22' || github.ref == 'refs/heads/release/1.0.22-ui-sync' || github.ref == 'refs/heads/feature/1.0.23-cloud-backup' || github.ref == 'refs/heads/feature/dropbox-cloud-backup' || github.ref == 'refs/heads/integration/cloud-backup-excel-reconcile'))
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/ui/unified-cross-platform-sections' || github.ref == 'refs/heads/release/1.0.22' || github.ref == 'refs/heads/release/1.0.22-ui-sync' || github.ref == 'refs/heads/feature/1.0.23-cloud-backup' || github.ref == 'refs/heads/feature/dropbox-cloud-backup' || github.ref == 'refs/heads/integration/cloud-backup-excel-reconcile' || github.ref == 'refs/heads/release/1.0.23'))
         uses: actions/upload-artifact@v4
         with:
           name: lunora-release-bundle
@@ -440,7 +441,7 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/1.0.22-ui-sync'
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/1.0.22-ui-sync' || github.ref == 'refs/heads/release/1.0.23'
     needs: [test-build, android-smoke-build]
     runs-on: ubuntu-latest
     permissions:
@@ -458,31 +459,23 @@ jobs:
           name: lunora-android-release-bundle
           path: dist
 
-      - name: Remove previous release assets
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          release_id=$(gh api "repos/IbisClamoris/Lunora/releases/tags/v1.0.22" --jq .id)
-          for asset_id in $(gh api "repos/IbisClamoris/Lunora/releases/${release_id}/assets" --jq '.[] | select(.name == "Lunora-Android-arm64.apk" or .name == "Lunora-Android-arm64.apk.sha256" or .name == "Lunora-Setup-1.0.22.exe" or .name == "Lunora-Setup-1.0.22.exe.sha256") | .id'); do
-            gh api --method DELETE "repos/IbisClamoris/Lunora/releases/assets/${asset_id}"
-          done
-
       - name: Rename Android APK
         run: mv dist/app-release.apk dist/Lunora-Android-arm64.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.22
-          name: Lunora v1.0.22 | Windows + Android
+          tag_name: v1.0.23
+          target_commitish: release/1.0.23
+          name: Lunora v1.0.23 | Windows + Android
           body: |
             ## English
 
-            Lunora ${{ github.ref_name }} includes the Windows x64 installer and Android ARM64 APK. Both downloads include SHA-256 checksums.
+            Lunora v1.0.23 includes the Windows x64 installer and Android ARM64 APK. Both downloads include SHA-256 checksums.
 
             ## Русский
 
-            Lunora ${{ github.ref_name }} включает установщик Windows x64 и APK для Android ARM64. Для обоих файлов приложены контрольные суммы SHA-256.
+            Lunora v1.0.23 включает установщик Windows x64 и APK для Android ARM64. Для обоих файлов приложены контрольные суммы SHA-256.
 
             See the assets below for both platform installers.
 
