@@ -18,6 +18,7 @@ import 'package:lunora/core/tasks/models/task.dart';
 import 'package:lunora/core/tasks/repositories/task_repository.dart';
 import 'package:lunora/core/theme/app_theme.dart';
 import 'package:lunora/core/import_export/services/excel_service.dart';
+import 'package:lunora/core/import_export/models/import_result.dart';
 import 'package:lunora/app/pages/workbook_import_preview_page.dart';
 import 'package:lunora/features/planner/services/planner_excel_import_service.dart';
 
@@ -96,7 +97,7 @@ class _PlannerPageState extends State<PlannerPage> {
         File(result.path!),
       );
       if (!mounted) return;
-      final importResult = await Navigator.of(context).push<Object?>(
+      final importResult = await Navigator.of(context).push<ImportResult>(
         MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
