@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
@@ -1727,7 +1728,13 @@ class _StudyPageState extends State<StudyPage> {
         'Subjects, discoveries, and small steps toward big goals.',
       ),
       icon: Icons.auto_stories_rounded,
-      actions: [
+      actions: [        LunoraSectionAction(
+          tooltip: LunoraLocalization.text('Экспортировать учебный планер в Excel'),
+          onPressed: () => SectionExcelExportLauncher.open(context, 'study'),
+          icon: Icons.file_download_outlined,
+          label: LunoraLocalization.text('Экспорт Excel'),
+        ),
+
         LunoraSectionAction(
           tooltip: LunoraLocalization.text('Импорт из Excel'),
           onPressed: _openExcelImport,
