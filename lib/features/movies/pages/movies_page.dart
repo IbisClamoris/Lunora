@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 
 import 'dart:io';
@@ -313,6 +314,11 @@ class _MoviesPageState extends State<MoviesPage> {
       ),
       icon: Icons.movie_filter_rounded,
       actions: [
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Экспорт Excel'),
+          icon: Icons.file_download_outlined,
+          onPressed: () => SectionExcelExportLauncher.open(context, 'movies'),
+        ),
         LunoraSectionAction(
           label: LunoraLocalization.text('Импорт Excel'),
           icon: Icons.file_upload_outlined,
