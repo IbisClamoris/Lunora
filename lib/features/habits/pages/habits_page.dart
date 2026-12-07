@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/lunora_theme_decoration.dart';
 import 'package:intl/intl.dart';
@@ -252,6 +253,11 @@ class _HabitsPageState extends State<HabitsPage> {
                           : 'Маленькие шаги, которые складываются в большие перемены.',
                       icon: Icons.check_circle_outline_rounded,
                       actions: [
+                        LunoraSectionAction(
+                          onPressed: () => SectionExcelExportLauncher.open(context, 'habits'),
+                          icon: Icons.file_download_outlined,
+                          label: _english ? 'Export Excel' : 'Экспорт Excel',
+                        ),
                         LunoraSectionAction(
                           onPressed: () => _editHabit(),
                           icon: Icons.add,
