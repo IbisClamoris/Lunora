@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -370,6 +371,11 @@ class _CollectionsPageState extends State<CollectionsPage> {
                 ),
                 icon: Icons.collections_bookmark_outlined,
                 actions: [
+                  LunoraSectionAction(
+                    onPressed: () => SectionExcelExportLauncher.open(context, 'collections'),
+                    icon: Icons.file_download_outlined,
+                    label: LunoraLocalization.text('Экспорт Excel', 'Export Excel'),
+                  ),
                   LunoraSectionAction(
                     onPressed: _createCollection,
                     icon: Icons.add,
