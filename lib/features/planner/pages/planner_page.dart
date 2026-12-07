@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
@@ -963,6 +964,12 @@ class _PlannerPageState extends State<PlannerPage> {
       ),
       icon: Icons.event_note_outlined,
       actions: [
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Экспорт Excel'),
+          tooltip: LunoraLocalization.text('Экспортировать планер в Excel'),
+          icon: Icons.file_download_outlined,
+          onPressed: () => SectionExcelExportLauncher.open(context, 'planner'),
+        ),
         LunoraSectionAction(
           label: LunoraLocalization.text('Импорт Excel'),
           tooltip: LunoraLocalization.text('Импортировать планер из Excel'),
