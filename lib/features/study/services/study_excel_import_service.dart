@@ -1,6 +1,7 @@
 import 'package:lunora/core/import_export/models/spreadsheet_document.dart';
 import 'package:lunora/features/study/models/study_item.dart';
 import 'package:lunora/features/study/models/study_subject.dart';
+import 'package:lunora/features/study/models/study_period.dart';
 import 'package:lunora/features/study/repositories/study_repository.dart';
 
 class StudyExcelImportResult {
@@ -42,6 +43,8 @@ class StudyExcelImportService {
     };
 
     final subjectsSheet = sheets['предметы'] ?? sheets['учебные предметы'];
+    final periodsSheet = sheets['учебные периоды'];
+    final canonicalItemsSheet = sheets['события'];
 
     final lecturesSheet = sheets['лекции'];
     final testsSheet = sheets['тесты'];
@@ -53,6 +56,8 @@ class StudyExcelImportService {
 
     final hasSupportedSheet =
         subjectsSheet != null ||
+        periodsSheet != null ||
+        canonicalItemsSheet != null ||
         lecturesSheet != null ||
         testsSheet != null ||
         writtenSheet != null ||
@@ -71,6 +76,8 @@ class StudyExcelImportService {
 
     var importedSubjects = 0;
     var skippedSubjects = 0;
+    var importedPeriods = 0;
+    var skippedPeriods = 0;
     var importedItems = 0;
     var skippedItems = 0;
     var alreadyExistingItems = 0;
@@ -94,7 +101,8 @@ class StudyExcelImportService {
 
     if (subjectsSheet != null) {
       final rows = _readRows(subjectsSheet, const [
-        'Предмет',
+        'ID', 'Название', 'Предмет', 'Учебный год', 'Семестр', 'Порядок',
+        'Преподаватель',
         'Преподаватель',
         'Тип',
         'Статус',
@@ -102,11 +110,14 @@ class StudyExcelImportService {
       ]);
 
       for (final row in rows) {
-        final name = _string(row, ['Предмет', 'Название предмета']);
+        final name = _string(row, ['Название', 'Предмет', 'Название предмета']);
         if (name.isEmpty) continue;
 
         final key = _normalize(name);
         final teacher = _string(row, ['Преподаватель', 'Учитель', 'Лектор']);
+        final rowAcademicYear = _string(row, ['Учебный год']).isEmpty ? academicYear : _string(row, ['Учебный год']);
+        final rowSemester = _integer(_value(row, ['Семестр'])) ?? semester;
+        final rowSortOrder = _integer(_value(row, ['Порядок'])) ?? importedSubjects;
         final assessment = _string(row, ['Тип', 'Тип аттестации']);
         final sourceStatus = _string(row, ['Статус']);
         final sourceResult = _string(row, [
@@ -131,8 +142,8 @@ class StudyExcelImportService {
           // Исправляем их на месте, сохраняя ID и связи уже импортированных заданий.
           if (existingSubject.academicYear.trim().isEmpty) {
             final repairedSubject = existingSubject.copyWith(
-              academicYear: academicYear,
-              semester: semester,
+              academicYear: rowAcademicYear,
+              semester: rowSemester,
               teacher: existingSubject.teacher.trim().isNotEmpty
                   ? existingSubject.teacher
                   : teacher,
@@ -153,13 +164,40 @@ class StudyExcelImportService {
           name: name,
           teacher: teacher,
           description: description,
-          academicYear: academicYear,
-          semester: semester,
-          sortOrder: importedSubjects,
+          academicYear: rowAcademicYear,
+          semester: rowSemester,
+          sortOrder: rowSortOrder,
         );
 
         subjectMap[key] = subject;
         importedSubjects++;
+      }
+    }
+
+    final periodMap = <String, StudyPeriod>{};
+    for (final period in await _repository.getPeriods()) {
+      periodMap[_normalize(period.title)] = period;
+    }
+    if (periodsSheet != null) {
+      final rows = _readRows(periodsSheet, const ['ID', 'Название', 'Тип периода', 'Учебный год', 'Семестр', 'Начало', 'Окончание', 'Описание']);
+      for (final row in rows) {
+        final title = _string(row, ['Название']);
+        if (title.isEmpty) continue;
+        final key = _normalize(title);
+        if (periodMap.containsKey(key)) { skippedPeriods++; continue; }
+        final typeName = _string(row, ['Тип периода', 'Тип']);
+        final type = StudyPeriodType.values.firstWhere((v) => v.name == typeName, orElse: () => StudyPeriodType.other);
+        final period = await _repository.createPeriod(
+          title: title,
+          type: type,
+          academicYear: _string(row, ['Учебный год']),
+          semester: _integer(_value(row, ['Семестр'])) ?? 1,
+          startsAt: _optionalDate(_value(row, ['Начало'])),
+          endsAt: _optionalDate(_value(row, ['Окончание'])),
+          description: _string(row, ['Описание']),
+        );
+        periodMap[key] = period;
+        importedPeriods++;
       }
     }
 
@@ -198,6 +236,7 @@ class StudyExcelImportService {
       DateTime? dueAt,
       String grade = '',
       String notes = '',
+      String periodName = '',
       int sortOrder = 0,
     }) async {
       if (title.trim().isEmpty) return;
@@ -224,8 +263,10 @@ class StudyExcelImportService {
         return;
       }
 
+      final period = periodName.trim().isEmpty ? null : periodMap[_normalize(periodName)];
       await _repository.createItem(
         subjectId: subject?.id,
+        periodId: period?.id,
         title: title.trim(),
         description: description.trim(),
         type: type,
@@ -239,6 +280,30 @@ class StudyExcelImportService {
       );
 
       importedItems++;
+    }
+
+        if (canonicalItemsSheet != null) {
+      final rows = _readRows(canonicalItemsSheet, const ['ID', 'Предмет', 'Период', 'Название', 'Описание', 'Тип', 'Формат', 'Статус', 'Дата занятия', 'Срок сдачи', 'Оценка', 'Заметки', 'Порядок']);
+      for (var index = 0; index < rows.length; index++) {
+        final row = rows[index];
+        final typeName = _string(row, ['Тип']);
+        final formatName = _string(row, ['Формат']);
+        final statusName = _string(row, ['Статус']);
+        await importItem(
+          title: _string(row, ['Название']),
+          subjectName: _string(row, ['Предмет']),
+          periodName: _string(row, ['Период']),
+          description: _string(row, ['Описание']),
+          type: StudyItemType.values.firstWhere((v) => v.name == typeName, orElse: () => StudyItemType.other),
+          format: StudyItemFormat.values.firstWhere((v) => v.name == formatName, orElse: () => StudyItemFormat.none),
+          status: StudyItemStatus.values.firstWhere((v) => v.name == statusName, orElse: () => StudyItemStatus.planned),
+          scheduledAt: _optionalDate(_value(row, ['Дата занятия'])),
+          dueAt: _optionalDate(_value(row, ['Срок сдачи'])),
+          grade: _string(row, ['Оценка']),
+          notes: _string(row, ['Заметки']),
+          sortOrder: _integer(_value(row, ['Порядок'])) ?? index,
+        );
+      }
     }
 
     // ЛЕКЦИИ
@@ -484,10 +549,10 @@ class StudyExcelImportService {
 
     return StudyExcelImportResult(
       subjects: importedSubjects,
-      periods: 0,
+      periods: importedPeriods,
       items: importedItems,
       skippedSubjects: skippedSubjects,
-      skippedPeriods: 0,
+      skippedPeriods: skippedPeriods,
       skippedItems: skippedItems,
       existingItems: alreadyExistingItems,
     );
