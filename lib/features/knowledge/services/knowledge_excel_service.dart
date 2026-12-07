@@ -1,12 +1,11 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:excel_community/excel_community.dart';
 import 'package:file_picker/file_picker.dart';
 
-import '../../../core/storage/storage_service.dart';
 import '../repositories/knowledge_repository.dart';
 import '../../../core/import_export/models/spreadsheet_document.dart';
+import '../../../core/import_export/services/excel_service.dart';
 
 class KnowledgeExcelService {
   KnowledgeExcelService._();
@@ -15,10 +14,8 @@ class KnowledgeExcelService {
   Future<Uri?> exportEntries() async {
     final repository = KnowledgeRepository.instance;
     final entries = await repository.getAll();
-    final workbook = Excel.createExcel();
-    workbook.rename('Sheet1', 'Записи');
-    final records = workbook['Записи'];
-    records.appendRow(
+
+    final records = <List<Object?>>[
       [
         'ID',
         'Название',
@@ -28,55 +25,51 @@ class KnowledgeExcelService {
         'Источник',
         'Создано',
         'Обновлено',
-      ].map(TextCellValue.new).toList(),
-    );
-    final links = workbook['Ссылки'];
-    links.appendRow(
-      ['Entry ID', 'Название', 'URL'].map(TextCellValue.new).toList(),
-    );
-    final attachments = workbook['Вложения'];
-    attachments.appendRow(
-      [
-        'Entry ID',
-        'Имя файла',
-        'Размер (байт)',
-        'Примечание',
-      ].map(TextCellValue.new).toList(),
-    );
+      ],
+    ];
+    final links = <List<Object?>>[
+      ['Entry ID', 'Название', 'URL'],
+    ];
+    final attachments = <List<Object?>>[
+      ['Entry ID', 'Имя файла', 'Размер (байт)', 'Примечание'],
+    ];
+
     for (final entry in entries) {
-      records.appendRow([
-        TextCellValue(entry.id),
-        TextCellValue(entry.title),
-        TextCellValue(entry.content),
-        TextCellValue(entry.category),
-        TextCellValue(entry.tags.join(', ')),
-        TextCellValue(entry.sourceUrl ?? ''),
-        TextCellValue(entry.createdAt.toIso8601String()),
-        TextCellValue(entry.updatedAt.toIso8601String()),
+      records.add([
+        entry.id,
+        entry.title,
+        entry.content,
+        entry.category,
+        entry.tags.join(', '),
+        entry.sourceUrl ?? '',
+        entry.createdAt.toIso8601String(),
+        entry.updatedAt.toIso8601String(),
       ]);
+
       for (final link in await repository.getLinks(entry.id)) {
-        links.appendRow([
-          TextCellValue(entry.id),
-          TextCellValue(link.title),
-          TextCellValue(link.url),
-        ]);
+        links.add([entry.id, link.title, link.url]);
       }
+
       for (final file in await repository.getAttachments(entry.id)) {
-        attachments.appendRow([
-          TextCellValue(entry.id),
-          TextCellValue(file.fileName),
-          IntCellValue(file.fileSize),
-          TextCellValue('Файл хранится отдельно в данных Lunora'),
+        attachments.add([
+          entry.id,
+          file.fileName,
+          file.fileSize,
+          'Файл хранится отдельно в данных Lunora',
         ]);
       }
     }
-    final bytes = workbook.encode();
-    if (bytes == null) throw StateError('Не удалось сформировать XLSX.');
-    final dir = await StorageService.instance.exportsDirectory;
-    final defaultName =
-        'Lunora_Knowledge_${DateTime.now().millisecondsSinceEpoch}.xlsx';
-    final file = File(dir.path + Platform.pathSeparator + defaultName);
-    await file.writeAsBytes(Uint8List.fromList(bytes), flush: true);
+
+    final file = await ExcelService.instance.exportWorkbook(
+      fileName: 'Lunora_Knowledge_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+      sourceModule: 'knowledge',
+      sheets: [
+        SpreadsheetSheetData(name: 'Записи', rows: records),
+        SpreadsheetSheetData(name: 'Ссылки', rows: links),
+        SpreadsheetSheetData(name: 'Вложения', rows: attachments),
+      ],
+    );
+
     return file.uri;
   }
 
