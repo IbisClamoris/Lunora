@@ -182,6 +182,8 @@ class _PlannerPageState extends State<PlannerPage> {
       taskHeader[1] = LunoraLocalization.text('Задача', 'Task');
       taskHeader[2] = LunoraLocalization.text('Приоритет', 'Priority');
       taskHeader[3] = LunoraLocalization.text('Статус', 'Status');
+      taskHeader[4] = LunoraLocalization.text('Время', 'Time');
+      taskHeader[5] = LunoraLocalization.text('Описание', 'Description');
       monthRows.add(taskHeader);
 
       final sortedTasks = [..._tasks]
@@ -205,6 +207,8 @@ class _PlannerPageState extends State<PlannerPage> {
         row[1] = task.title;
         row[2] = _exportPriority(task.priority);
         row[3] = _exportTaskStatus(task.status);
+        row[4] = task.dueTimeMinutes == null ? null : _formatTime(task.dueTimeMinutes);
+        row[5] = task.description;
         monthRows.add(row);
       }
 
