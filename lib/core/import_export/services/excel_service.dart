@@ -225,7 +225,7 @@ class ExcelService {
       fontSize: 10,
       fontColorHex: ExcelColor.fromHexString('263747'),
       verticalAlign: VerticalAlign.Center,
-      wrap: TextWrapping.WrapText,
+      textWrapping: TextWrapping.WrapText,
       bottomBorder: Border(
         borderStyle: BorderStyle.Thin,
         borderColorHex: ExcelColor.fromHexString('DCE5EC'),
@@ -234,13 +234,13 @@ class ExcelService {
 
     final alternateBodyStyle = CellStyle(
       fontSize: 10,
-      fontColorHex: '#263747',
+      fontColorHex: ExcelColor.fromHexString('263747'),
       backgroundColorHex: ExcelColor.fromHexString('F1F5F8'),
       verticalAlign: VerticalAlign.Center,
-      wrap: TextWrapping.WrapText,
+      textWrapping: TextWrapping.WrapText,
       bottomBorder: Border(
         borderStyle: BorderStyle.Thin,
-        borderColorHex: '#DCE5EC',
+        borderColorHex: ExcelColor.fromHexString('DCE5EC'),
       ),
     );
 
