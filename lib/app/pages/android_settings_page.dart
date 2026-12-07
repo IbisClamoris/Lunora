@@ -8,6 +8,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/platform/android_update_service.dart';
 import 'backup_management_page.dart';
 import 'cloud_sync_page.dart';
+import '../config/menu_entries.dart';
+import '../../core/navigation/lunora_navigation.dart';
 
 class AndroidSettingsPage extends StatefulWidget {
   const AndroidSettingsPage({super.key});
@@ -236,6 +238,45 @@ class _AndroidSettingsPageState extends State<AndroidSettingsPage> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _chooseCurrency,
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text(LunoraLocalization.text('РАЗДЕЛЫ МЕНЮ', 'MENU SECTIONS'), style: TextStyle(color: palette.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
+        const SizedBox(height: 12),
+        Card(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    LunoraLocalization.text(
+                      'Выбери, какие разделы показывать в боковом меню. Настройка сохраняется автоматически.',
+                      'Choose which sections appear in the sidebar. Changes are saved automatically.',
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ),
+              for (var index = 1; index < menuEntries.length - 1; index++) ...[
+                if (index > 1) const Divider(height: 1),
+                Builder(builder: (context) {
+                  final section = LunoraSection.values[index];
+                  final enabled = settings.isSectionEnabled(section.name);
+                  final entry = menuEntries[index];
+                  return SwitchListTile(
+                    secondary: Icon(entry.icon, color: enabled ? palette.accent : palette.secondary),
+                    title: Text(LunoraLocalization.text(entry.title)),
+                    value: enabled,
+                    onChanged: (value) async {
+                      await _service.update(_service.settings.setSectionEnabled(section.name, value));
+                      if (mounted) setState(() {});
+                    },
+                  );
+                }),
+              ],
             ],
           ),
         ),
