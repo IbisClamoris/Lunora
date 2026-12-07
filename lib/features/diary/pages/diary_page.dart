@@ -13,6 +13,9 @@ import '../../../core/theme/lunora_theme_assets.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/import_export/services/excel_service.dart';
+import '../../../core/import_export/models/spreadsheet_document.dart';
+import '../../../core/import_export/services/export_preparation_service.dart';
+import '../../../app/pages/export_page.dart';
 import '../../../core/import_export/models/import_result.dart';
 import '../../../app/pages/workbook_import_preview_page.dart';
 import '../services/diary_excel_import_service.dart';
@@ -118,6 +121,38 @@ class _DiaryPageState extends State<DiaryPage> {
             LunoraLocalization.text('Не удалось импортировать дневник: $error'),
           ),
         ),
+      );
+    }
+  }
+
+  Future<void> _exportDiary() async {
+    try {
+      final entries = await _repository.getAll();
+      final rows = <List<Object?>>[
+        [
+          'ID', 'Заголовок', 'Текст записи', 'Дата записи', 'Дата создания',
+          'Настроение', 'Категория', 'Тип записи', 'Избранное', 'Теги',
+        ],
+        ...entries.map((entry) => <Object?>[
+          entry.id, entry.title, entry.content,
+          entry.entryDate.toIso8601String(), entry.createdAt.toIso8601String(),
+          entry.mood ?? '', entry.category, entry.entryType,
+          entry.isFavorite ? 'Да' : 'Нет', entry.tags.join(', '),
+        ]),
+      ];
+      final document = ExportPreparationService.instance.prepare(
+        sourceModule: 'diary',
+        fileName: 'Lunora_Diary_${DateTime.now().toIso8601String().substring(0, 10)}',
+        sheets: [SpreadsheetSheetData(name: 'Мои записи', rows: rows)],
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => ExportPage(document: document)),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LunoraLocalization.text('Не удалось экспортировать дневник: $error'))),
       );
     }
   }
@@ -437,6 +472,11 @@ class _DiaryPageState extends State<DiaryPage> {
                     onPressed: _importDiary,
                     icon: const Icon(Icons.file_upload_outlined),
                     label: Text(LunoraLocalization.text('Импорт Excel')),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _exportDiary,
+                    icon: const Icon(Icons.file_download_outlined),
+                    label: Text(LunoraLocalization.text('Экспорт Excel')),
                   ),
                   FilledButton.icon(
                     onPressed: () => _openEditor(),
