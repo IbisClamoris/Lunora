@@ -13,6 +13,7 @@ import '../../../core/theme/lunora_theme_assets.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/import_export/services/excel_service.dart';
+import '../../../core/import_export/models/import_result.dart';
 import '../../../app/pages/workbook_import_preview_page.dart';
 import '../services/diary_excel_import_service.dart';
 import '../models/diary_entry.dart';
@@ -95,7 +96,7 @@ class _DiaryPageState extends State<DiaryPage> {
         File(result.path!),
       );
       if (!mounted) return;
-      final importResult = await Navigator.of(context).push<Object?>(
+      final importResult = await Navigator.of(context).push<ImportResult>(
         MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
