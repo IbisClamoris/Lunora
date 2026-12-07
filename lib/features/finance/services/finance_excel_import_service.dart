@@ -43,6 +43,7 @@ class FinanceExcelImportService {
     final categoriesSheet = sheets['категории'];
     final transactionsSheet = sheets['операции'];
     final debtsSheet = sheets['кредиты'];
+    final paymentsSheet = sheets['платежи по кредитам'];
     final budgetsSheet = sheets['бюджет'];
     final savingsSheet = sheets['накопления'];
 
@@ -71,6 +72,9 @@ class FinanceExcelImportService {
     final debtRows = debtsSheet == null
         ? <Map<String, Object?>>[]
         : _readRows(debtsSheet);
+    final paymentRows = paymentsSheet == null
+        ? <Map<String, Object?>>[]
+        : _readRows(paymentsSheet);
 
     final savingsRows = savingsSheet == null
         ? <Map<String, Object?>>[]
@@ -193,6 +197,7 @@ class FinanceExcelImportService {
       }
 
       final transactionSignatures = <String>{};
+      final debtLinkedTransactionRows = <String, Map<String, Object?>>{};
 
       final existingTransactions = await txn.query('finance_transactions');
 
@@ -212,6 +217,14 @@ class FinanceExcelImportService {
       }
 
       for (final row in transactionRows) {
+        final externalDebtId = _string(row, ['ID кредита']);
+        if (externalDebtId.isNotEmpty) {
+          final externalTransactionId = _string(row, ['ID']);
+          if (externalTransactionId.isNotEmpty) {
+            debtLinkedTransactionRows[externalTransactionId] = row;
+          }
+          continue;
+        }
         final type = _transactionType(_string(row, ['Тип']));
 
         final accountName = _string(row, ['Счёт', 'Счет']);
@@ -319,6 +332,8 @@ class FinanceExcelImportService {
 
       final existingDebts = await txn.query('finance_debts');
 
+      final debtIdMap = <String, String>{};
+      final debtBySignature = <String, String>{};
       final debtSignatures = existingDebts.map((item) {
         return _debtSignature(
           bank: item['creditor']?.toString() ?? item['name']?.toString() ?? '',
@@ -327,6 +342,15 @@ class FinanceExcelImportService {
           monthlyPayment: (item['monthly_payment_minor'] as num?)?.toInt() ?? 0,
         );
       }).toSet();
+      for (final item in existingDebts) {
+        final signature = _debtSignature(
+          bank: item['creditor']?.toString() ?? item['name']?.toString() ?? '',
+          initialAmount: (item['initial_amount_minor'] as num?)?.toInt() ?? 0,
+          endDate: item['end_date']?.toString() ?? '',
+          monthlyPayment: (item['monthly_payment_minor'] as num?)?.toInt() ?? 0,
+        );
+        debtBySignature[signature] = item['id'] as String;
+      }
 
       for (final row in debtRows) {
         final bank = _string(row, ['Банк', 'Кредитор', 'Название']);
@@ -350,12 +374,20 @@ class FinanceExcelImportService {
           monthlyPayment: monthlyPayment,
         );
 
-        if (!debtSignatures.add(signature)) continue;
+        final externalDebtId = _string(row, ['ID']);
+        if (!debtSignatures.add(signature)) {
+          final existingId = debtBySignature[signature];
+          if (externalDebtId.isNotEmpty && existingId != null) {
+            debtIdMap[externalDebtId] = existingId;
+          }
+          continue;
+        }
 
+        final newDebtId = _uuid.v4();
         final status = _debtStatus(_string(row, ['Статус']), currentBalance);
 
         await txn.insert('finance_debts', {
-          'id': _uuid.v4(),
+          'id': newDebtId,
           'name': bank,
           'debt_type': _debtType(_string(row, ['Тип'])),
           'creditor': bank,
@@ -376,10 +408,89 @@ class FinanceExcelImportService {
           'updated_at': _optionalDate(_value(row, ['Обновлено'])) ?? now,
         });
 
+        if (externalDebtId.isNotEmpty) debtIdMap[externalDebtId] = newDebtId;
+        debtBySignature[signature] = newDebtId;
         importedDebts++;
       }
 
-      // 4. Бюджеты
+      // 4. История платежей по кредитам. Остаток долга уже восстановлен
+      // из листа «Кредиты», поэтому повторно его не уменьшаем.
+      final transactionRowsById = <String, Map<String, Object?>>{
+        for (final row in transactionRows)
+          if (_string(row, ['ID']).isNotEmpty) _string(row, ['ID']): row,
+      };
+      final existingPaymentRows = await txn.query('finance_debt_payments');
+      final paymentSignatures = existingPaymentRows.map((p) => [
+        p['debt_id'], p['paid_at'], p['amount_minor'],
+        p['principal_minor'], p['interest_minor'],
+      ].join('|')).toSet();
+
+      for (final row in paymentRows) {
+        final externalDebtId = _string(row, ['ID кредита']);
+        final debtId = debtIdMap[externalDebtId];
+        if (debtId == null) continue;
+        final paidAt = _date(_value(row, ['Дата платежа']));
+        final amount = _amount(_value(row, ['Сумма']));
+        final principal = _amount(_value(row, ['Основной долг']));
+        final interest = _amount(_value(row, ['Проценты']));
+        if (amount <= 0) continue;
+        final signature = [debtId, paidAt, amount, principal, interest].join('|');
+        if (!paymentSignatures.add(signature)) continue;
+
+        final externalTransactionId = _string(row, ['ID операции']);
+        final transactionRow = transactionRowsById[externalTransactionId] ??
+            debtLinkedTransactionRows[externalTransactionId];
+        if (transactionRow == null) {
+          throw Exception('Для платежа по кредиту не найдена связанная операция (ID: $externalTransactionId).');
+        }
+        final accountName = _string(transactionRow, ['Счёт', 'Счет']);
+        final accountId = accountMap[_accountKey(
+          accountName, _findCurrency(accountName, accountMap),
+        )];
+        if (accountId == null) {
+          throw Exception('Не найден счёт «$accountName» для платежа по кредиту.');
+        }
+        final categoryName = _string(transactionRow, ['Категория']);
+        String? categoryId;
+        if (categoryName.isNotEmpty) {
+          final key = _categoryKey(categoryName, 'expense');
+          categoryId = categoryMap[key];
+          if (categoryId == null) {
+            categoryId = _uuid.v4();
+            await txn.insert('finance_categories', {
+              'id': categoryId, 'name': categoryName,
+              'category_type': 'expense', 'parent_id': null,
+              'is_active': 1, 'sort_order': categoryMap.length,
+              'created_at': now, 'updated_at': now,
+            });
+            categoryMap[key] = categoryId;
+            importedCategories++;
+          }
+        }
+        final transactionId = _uuid.v4();
+        final title = _string(transactionRow, ['Название']).isNotEmpty
+            ? _string(transactionRow, ['Название']) : 'Платёж по кредиту';
+        final description = _string(transactionRow, ['Описание']);
+        await txn.insert('finance_transactions', {
+          'id': transactionId, 'title': title,
+          'transaction_type': 'expense', 'amount_minor': amount,
+          'account_id': accountId, 'destination_account_id': null,
+          'category_id': categoryId, 'debt_id': debtId,
+          'transaction_date': paidAt, 'description': description,
+          'created_at': _optionalDate(_value(row, ['Создано'])) ?? now,
+          'updated_at': now,
+        });
+        await txn.insert('finance_debt_payments', {
+          'id': _uuid.v4(), 'debt_id': debtId,
+          'transaction_id': transactionId, 'amount_minor': amount,
+          'principal_minor': principal, 'interest_minor': interest,
+          'paid_at': paidAt, 'notes': _string(row, ['Заметки']),
+          'created_at': _optionalDate(_value(row, ['Создано'])) ?? now,
+        });
+        importedTransactions++;
+      }
+
+      // 5. Бюджеты
 
       if (budgetRows.isNotEmpty) {
         for (final row in budgetRows) {
@@ -428,7 +539,7 @@ class FinanceExcelImportService {
         }
       }
 
-      // 5. Накопления
+      // 6. Накопления
 
       final existingGoals = await txn.query('finance_savings_goals');
 
