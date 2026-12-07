@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../core/import_export/models/spreadsheet_document.dart';
-import '../../core/import_export/models/import_result.dart';
 
-typedef WorkbookImportCallback = Future<ImportResult> Function();
+typedef WorkbookImportCallback<T> = Future<T> Function();
 
-class WorkbookImportPreviewPage extends StatefulWidget {
+class WorkbookImportPreviewPage<T> extends StatefulWidget {
   final SpreadsheetDocument document;
   final String title;
-  final WorkbookImportCallback onImport;
+  final WorkbookImportCallback<T> onImport;
 
   const WorkbookImportPreviewPage({
     super.key,
@@ -18,11 +17,11 @@ class WorkbookImportPreviewPage extends StatefulWidget {
   });
 
   @override
-  State<WorkbookImportPreviewPage> createState() =>
+  State<WorkbookImportPreviewPage<T>> createState() =>
       _WorkbookImportPreviewPageState();
 }
 
-class _WorkbookImportPreviewPageState extends State<WorkbookImportPreviewPage> {
+class _WorkbookImportPreviewPageState<T> extends State<WorkbookImportPreviewPage<T>> {
   bool _isImporting = false;
   String? _error;
 
@@ -35,7 +34,7 @@ class _WorkbookImportPreviewPageState extends State<WorkbookImportPreviewPage> {
     try {
       final result = await widget.onImport();
       if (!mounted) return;
-      Navigator.of(context).pop(result);
+      Navigator.of(context).pop<T>(result);
     } catch (error) {
       if (!mounted) return;
       setState(() {
