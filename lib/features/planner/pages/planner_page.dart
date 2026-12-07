@@ -132,24 +132,24 @@ class _PlannerPageState extends State<PlannerPage> {
   String _exportTaskStatus(TaskStatus status) {
     switch (status) {
       case TaskStatus.completed:
-        return LunoraLocalization.text('Выполнено', 'Completed');
+        return 'Выполнено';
       case TaskStatus.inProgress:
-        return LunoraLocalization.text('В процессе', 'In progress');
+        return 'В процессе';
       case TaskStatus.cancelled:
-        return LunoraLocalization.text('Отменено', 'Cancelled');
+        return 'Отменено';
       case TaskStatus.planned:
-        return LunoraLocalization.text('Запланировано', 'Planned');
+        return 'Запланировано';
     }
   }
 
   String _exportPriority(TaskPriority priority) {
     switch (priority) {
       case TaskPriority.high:
-        return LunoraLocalization.text('Высокий', 'High');
+        return 'Высокий';
       case TaskPriority.low:
-        return LunoraLocalization.text('Низкий', 'Low');
+        return 'Низкий';
       case TaskPriority.normal:
-        return LunoraLocalization.text('Обычный', 'Normal');
+        return 'Обычный';
     }
   }
 
@@ -157,7 +157,7 @@ class _PlannerPageState extends State<PlannerPage> {
     try {
       final monthRows = <List<Object?>>[
         [LunoraLocalization.text('Планер Lunora', 'Lunora Planner')],
-        [LunoraLocalization.text('Месяц', 'Month'), _months[_month - 1]],
+        ['Месяц', _month],
         [LunoraLocalization.text('Год', 'Year'), _year],
         _exportRow(16),
         _exportRow(16),
@@ -201,7 +201,7 @@ class _PlannerPageState extends State<PlannerPage> {
 
       for (final task in sortedTasks) {
         final row = _exportRow(16);
-        row[0] = task.dueDate == null ? null : _formatDate(task.dueDate!);
+        row[0] = task.dueDate?.toIso8601String();
         row[1] = task.title;
         row[2] = _exportPriority(task.priority);
         row[3] = _exportTaskStatus(task.status);
@@ -230,11 +230,11 @@ class _PlannerPageState extends State<PlannerPage> {
 
       final sheets = <SpreadsheetSheetData>[
         SpreadsheetSheetData(
-          name: LunoraLocalization.text('Месяц', 'Month'),
+          name: 'Месяц',
           rows: monthRows,
         ),
         SpreadsheetSheetData(
-          name: LunoraLocalization.text('Мои заметки', 'My notes'),
+          name: 'Мои заметки',
           rows: noteRows,
         ),
       ];
