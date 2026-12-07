@@ -24,9 +24,12 @@ class SectionExcelExportService {
       'finance_transactions',
       'finance_debt_payments',
       'finance_budgets',
+      'finance_budget_templates',
       'finance_savings_goals',
     ],
-    'knowledge': ['knowledge_entries', 'knowledge_links', 'knowledge_attachments'],
+    // Attachments are external files, not workbook data. Their metadata alone
+    // cannot restore the referenced files, so they remain in cloud backups.
+    'knowledge': ['knowledge_entries', 'knowledge_links'],
     'movies': ['movie_entries', 'movie_episodes', 'movie_watch_history', 'movie_genres'],
     'recipes': [
       'recipe_entries',
@@ -67,10 +70,11 @@ class SectionExcelExportService {
     'finance_debts': 'Кредиты',
     'finance_debt_payments': 'Платежи по кредитам',
     'finance_budgets': 'Бюджеты',
+    'finance_budget_templates': 'Шаблоны бюджетов',
     'finance_savings_goals': 'Накопления',
     'knowledge_entries': 'Записи',
     'knowledge_links': 'Ссылки',
-    'knowledge_attachments': 'Вложения',
+    
     'movie_entries': 'Коллекция',
     'movie_episodes': 'Сезоны и серии',
     'movie_watch_history': 'Дневник просмотра',
