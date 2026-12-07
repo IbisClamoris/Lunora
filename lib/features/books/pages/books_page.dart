@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 
 import 'dart:io';
@@ -281,6 +282,12 @@ class _BooksPageState extends State<BooksPage> {
       ),
       icon: Icons.auto_stories_rounded,
       actions: [
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Экспорт'),
+          tooltip: LunoraLocalization.text('Экспортировать книги в Excel'),
+          icon: Icons.file_download_outlined,
+          onPressed: () => SectionExcelExportLauncher.open(context, 'books'),
+        ),
         LunoraSectionAction(
           label: LunoraLocalization.text('Найти в интернете'),
           tooltip: LunoraLocalization.text('Найти книги в интернете'),
