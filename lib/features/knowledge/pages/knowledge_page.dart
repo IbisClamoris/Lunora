@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
@@ -461,6 +462,11 @@ class _KnowledgePageState extends State<KnowledgePage> {
       ),
       icon: Icons.auto_stories_rounded,
       actions: [
+        LunoraSectionAction(
+          onPressed: () => SectionExcelExportLauncher.open(context, 'knowledge'),
+          icon: Icons.file_download_outlined,
+          label: LunoraLocalization.text('Экспорт Excel', 'Export Excel'),
+        ),
         LunoraSectionAction(
           onPressed: () => _openEditor(),
           icon: Icons.add,
