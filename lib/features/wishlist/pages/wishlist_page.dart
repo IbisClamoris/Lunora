@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 
 import 'dart:io';
@@ -213,6 +214,11 @@ class _WishlistPageState extends State<WishlistPage> {
       ),
       icon: Icons.auto_awesome_rounded,
       actions: [
+        LunoraSectionAction(
+          onPressed: () => SectionExcelExportLauncher.open(context, 'wishlist'),
+          icon: Icons.file_download_outlined,
+          label: LunoraLocalization.text('Экспорт Excel', 'Export Excel'),
+        ),
         LunoraSectionAction(
           onPressed: _openEditor,
           icon: Icons.add,
