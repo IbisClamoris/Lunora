@@ -19,6 +19,7 @@ import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
 import '../../../core/import_export/services/excel_service.dart';
+import '../../../core/import_export/models/import_result.dart';
 import '../../../app/pages/workbook_import_preview_page.dart';
 import '../models/book_entry.dart';
 import '../repositories/book_repository.dart';
@@ -80,7 +81,7 @@ class _BooksPageState extends State<BooksPage> {
       final document = await ExcelService.instance.readWorkbook(file);
 
       if (!mounted) return;
-      final importResult = await Navigator.of(context).push<Object?>(
+      final importResult = await Navigator.of(context).push<ImportResult>(
         MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
