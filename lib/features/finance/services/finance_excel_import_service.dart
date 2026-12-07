@@ -40,6 +40,7 @@ class FinanceExcelImportService {
     };
 
     final accountsSheet = sheets['счета'];
+    final categoriesSheet = sheets['категории'];
     final transactionsSheet = sheets['операции'];
     final debtsSheet = sheets['кредиты'];
     final budgetsSheet = sheets['бюджет'];
@@ -53,7 +54,9 @@ class FinanceExcelImportService {
         ? <Map<String, Object?>>[]
         : _readRows(budgetsSheet);
 
-    if (budgetRows.isNotEmpty && budgetPeriod == null) {
+    final budgetHasPeriods = budgetRows.every((row) =>
+        _value(row, ['Год']) != null && _value(row, ['Месяц']) != null);
+    if (budgetRows.isNotEmpty && budgetPeriod == null && !budgetHasPeriods) {
       throw Exception('Для импорта бюджета необходимо указать месяц и год.');
     }
 
@@ -123,10 +126,10 @@ class FinanceExcelImportService {
           'is_active': _boolean(_value(row, ['Активен']), defaultValue: true)
               ? 1
               : 0,
-          'sort_order': importedAccounts,
-          'notes': '',
-          'created_at': now,
-          'updated_at': now,
+          'sort_order': _integer(_value(row, ['Порядок'])) ?? importedAccounts,
+          'notes': _string(row, ['Заметки']),
+          'created_at': _optionalDate(_value(row, ['Создано'])) ?? now,
+          'updated_at': _optionalDate(_value(row, ['Обновлено'])) ?? now,
         });
 
         accountMap[key] = id;
@@ -138,6 +141,47 @@ class FinanceExcelImportService {
       final categoryMap = <String, String>{};
 
       final existingCategories = await txn.query('finance_categories');
+
+      // Категории экспортной книги импортируются отдельно, включая иерархию.
+      final categoryRows = categoriesSheet == null
+          ? <Map<String, Object?>>[]
+          : _readRows(categoriesSheet);
+      for (final row in categoryRows) {
+        final name = _string(row, ['Название']);
+        if (name.isEmpty) continue;
+        final type = _normalize(_string(row, ['Тип'])).contains('income')
+            || _normalize(_string(row, ['Тип'])).contains('доход')
+            ? 'income' : 'expense';
+        final key = _categoryKey(name, type);
+        if (categoryMap.containsKey(key)) continue;
+        final id = _uuid.v4();
+        await txn.insert('finance_categories', {
+          'id': id,
+          'name': name,
+          'category_type': type,
+          'parent_id': null,
+          'is_active': _boolean(_value(row, ['Активна']), defaultValue: true) ? 1 : 0,
+          'sort_order': _integer(_value(row, ['Порядок'])) ?? categoryMap.length,
+          'created_at': _optionalDate(_value(row, ['Создано'])) ?? now,
+          'updated_at': _optionalDate(_value(row, ['Обновлено'])) ?? now,
+        });
+        categoryMap[key] = id;
+        importedCategories++;
+      }
+      for (final row in categoryRows) {
+        final name = _string(row, ['Название']);
+        final parentName = _string(row, ['Родительская категория']);
+        if (name.isEmpty || parentName.isEmpty) continue;
+        final type = _normalize(_string(row, ['Тип'])).contains('income')
+            || _normalize(_string(row, ['Тип'])).contains('доход')
+            ? 'income' : 'expense';
+        final id = categoryMap[_categoryKey(name, type)];
+        final parentId = categoryMap[_categoryKey(parentName, type)];
+        if (id != null && parentId != null) {
+          await txn.update('finance_categories', {'parent_id': parentId},
+              where: 'id = ?', whereArgs: [id]);
+        }
+      }
 
       for (final category in existingCategories) {
         final key = _categoryKey(
@@ -337,7 +381,7 @@ class FinanceExcelImportService {
 
       // 4. Бюджеты
 
-      if (budgetPeriod != null) {
+      if (budgetRows.isNotEmpty) {
         for (final row in budgetRows) {
           final categoryName = _string(row, ['Категория']);
 
@@ -348,11 +392,16 @@ class FinanceExcelImportService {
           if (categoryId == null) continue;
 
           final limit = _amount(_value(row, ['Бюджет']));
+          final rowYear = _integer(_value(row, ['Год'])) ?? budgetPeriod?.year;
+          final rowMonth = _integer(_value(row, ['Месяц'])) ?? budgetPeriod?.month;
+          if (rowYear == null || rowMonth == null || rowMonth < 1 || rowMonth > 12) {
+            throw Exception('Не удалось определить период бюджета для категории «$categoryName».');
+          }
 
           final existing = await txn.query(
             'finance_budgets',
             where: 'category_id = ? AND year = ? AND month = ?',
-            whereArgs: [categoryId, budgetPeriod.year, budgetPeriod.month],
+            whereArgs: [categoryId, rowYear, rowMonth],
             limit: 1,
           );
 
@@ -367,8 +416,8 @@ class FinanceExcelImportService {
             await txn.insert('finance_budgets', {
               'id': _uuid.v4(),
               'category_id': categoryId,
-              'year': budgetPeriod.year,
-              'month': budgetPeriod.month,
+              'year': rowYear,
+              'month': rowMonth,
               'limit_minor': limit,
               'created_at': now,
               'updated_at': now,
@@ -407,12 +456,12 @@ class FinanceExcelImportService {
           'title': title,
           'target_amount_minor': targetAmount,
           'saved_amount_minor': savedAmount,
-          'currency': 'RUB',
+          'currency': _string(row, ['Валюта']).isEmpty ? 'RUB' : _currency(_string(row, ['Валюта'])),
           'target_date': _optionalDate(_value(row, ['Дата цели'])),
-          'status': status,
-          'sort_order': importedSavings,
-          'created_at': now,
-          'updated_at': now,
+          'status': _string(row, ['Статус']).isEmpty ? status : _string(row, ['Статус']),
+          'sort_order': _integer(_value(row, ['Порядок'])) ?? importedSavings,
+          'created_at': _optionalDate(_value(row, ['Создано'])) ?? now,
+          'updated_at': _optionalDate(_value(row, ['Обновлено'])) ?? now,
         });
 
         goalTitles.add(key);
