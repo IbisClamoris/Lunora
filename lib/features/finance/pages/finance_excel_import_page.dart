@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'package:lunora/core/import_export/services/excel_service.dart';
+import 'package:lunora/app/pages/workbook_import_preview_page.dart';
 
 import '../services/finance_excel_import_service.dart';
 
@@ -79,12 +80,21 @@ class _FinanceExcelImportPageState extends State<FinanceExcelImportPage> {
 
       if (!mounted) return;
 
-      final result = await FinanceExcelImportService.instance.importWorkbook(
-        document,
-        budgetPeriod: budgetPeriod,
+      final result = await Navigator.of(context)
+          .push<FinanceExcelImportResult>(
+        MaterialPageRoute<FinanceExcelImportResult>(
+          builder: (_) => WorkbookImportPreviewPage(
+            document: document,
+            title: LunoraLocalization.text('Предпросмотр импорта финансов'),
+            onImport: () => FinanceExcelImportService.instance.importWorkbook(
+              document,
+              budgetPeriod: budgetPeriod,
+            ),
+          ),
+        ),
       );
 
-      if (!mounted) return;
+      if (!mounted || result == null) return;
 
       Navigator.of(context).pop(result);
     } catch (error) {
