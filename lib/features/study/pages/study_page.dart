@@ -1,4 +1,7 @@
 import 'package:lunora/core/settings/settings_service.dart';
+import 'package:lunora/core/import_export/models/spreadsheet_document.dart';
+import 'package:lunora/core/import_export/services/export_preparation_service.dart';
+import 'package:lunora/app/pages/export_page.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
@@ -177,6 +180,43 @@ class _StudyPageState extends State<StudyPage> {
 
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _exportExcel() async {
+    try {
+      final subjects = await _repository.getSubjects();
+      final periods = await _repository.getPeriods();
+      final items = await _repository.getItems();
+      final subjectNames = {for (final value in subjects) value.id: value.name};
+      final periodNames = {for (final value in periods) value.id: value.title};
+
+      final subjectRows = <List<Object?>>[
+        ['ID', 'Название', 'Преподаватель', 'Описание', 'Учебный год', 'Семестр', 'Порядок', 'Создано', 'Обновлено'],
+        ...subjects.map((value) => [value.id, value.name, value.teacher, value.description, value.academicYear, value.semester, value.sortOrder, value.createdAt.toIso8601String(), value.updatedAt.toIso8601String()]),
+      ];
+      final periodRows = <List<Object?>>[
+        ['ID', 'Название', 'Тип периода', 'Учебный год', 'Семестр', 'Начало', 'Окончание', 'Описание', 'Создано', 'Обновлено'],
+        ...periods.map((value) => [value.id, value.title, value.type.name, value.academicYear, value.semester, value.startsAt?.toIso8601String() ?? '', value.endsAt?.toIso8601String() ?? '', value.description, value.createdAt.toIso8601String(), value.updatedAt.toIso8601String()]),
+      ];
+      final itemRows = <List<Object?>>[
+        ['ID', 'Предмет ID', 'Предмет', 'Период ID', 'Период', 'Название', 'Описание', 'Тип', 'Формат', 'Статус', 'Дата занятия', 'Срок сдачи', 'Оценка', 'Заметки', 'Порядок', 'Создано', 'Обновлено'],
+        ...items.map((value) => [value.id, value.subjectId ?? '', subjectNames[value.subjectId] ?? '', value.periodId ?? '', periodNames[value.periodId] ?? '', value.title, value.description, value.type.name, value.format.name, value.status.name, value.scheduledAt?.toIso8601String() ?? '', value.dueAt?.toIso8601String() ?? '', value.grade, value.notes, value.sortOrder, value.createdAt.toIso8601String(), value.updatedAt.toIso8601String()]),
+      ];
+      final document = ExportPreparationService.instance.prepare(
+        sourceModule: 'study',
+        fileName: 'Lunora_Study_${DateTime.now().toIso8601String().substring(0, 10)}',
+        sheets: [
+          SpreadsheetSheetData(name: 'Предметы', rows: subjectRows),
+          SpreadsheetSheetData(name: 'Учебные периоды', rows: periodRows),
+          SpreadsheetSheetData(name: 'События', rows: itemRows),
+        ],
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ExportPage(document: document)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(LunoraLocalization.text('Не удалось экспортировать учебные данные: $error'))));
     }
   }
 
