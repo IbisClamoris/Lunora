@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_import_launcher.dart';
 import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:flutter/material.dart';
 import '../../../shared/widgets/lunora_theme_decoration.dart';
@@ -34,6 +35,11 @@ class _HabitsPageState extends State<HabitsPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  Future<void> _importExcel() async {
+    final imported = await SectionExcelImportLauncher.open(context, 'habits');
+    if (imported && mounted) await _load();
   }
 
   Future<void> _load() async {
@@ -253,6 +259,11 @@ class _HabitsPageState extends State<HabitsPage> {
                           : 'Маленькие шаги, которые складываются в большие перемены.',
                       icon: Icons.check_circle_outline_rounded,
                       actions: [
+                        LunoraSectionAction(
+                          onPressed: _importExcel,
+                          icon: Icons.file_upload_outlined,
+                          label: _english ? 'Import Excel' : 'Импорт Excel',
+                        ),
                         LunoraSectionAction(
                           onPressed: () => SectionExcelExportLauncher.open(context, 'habits'),
                           icon: Icons.file_download_outlined,
