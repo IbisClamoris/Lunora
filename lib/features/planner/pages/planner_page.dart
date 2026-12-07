@@ -18,6 +18,9 @@ import 'package:lunora/core/tasks/models/task.dart';
 import 'package:lunora/core/tasks/repositories/task_repository.dart';
 import 'package:lunora/core/theme/app_theme.dart';
 import 'package:lunora/core/import_export/services/excel_service.dart';
+import 'package:lunora/core/import_export/models/spreadsheet_document.dart';
+import 'package:lunora/core/import_export/services/export_preparation_service.dart';
+import 'package:lunora/app/pages/export_page.dart';
 import 'package:lunora/core/import_export/models/import_result.dart';
 import 'package:lunora/app/pages/workbook_import_preview_page.dart';
 import 'package:lunora/features/planner/services/planner_excel_import_service.dart';
@@ -83,6 +86,42 @@ class _PlannerPageState extends State<PlannerPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _showNoteDialog();
       });
+    }
+  }
+
+  Future<void> _exportPlanner() async {
+    try {
+      final goals = await _plannerRepository.getAllGoals();
+      final tasks = await _taskRepository.getAll();
+      final notes = await _plannerRepository.getNotes();
+
+      final goalRows = <List<Object?>>[
+        ['ID', 'Цель', 'Месяц', 'Год', 'Выполнена', 'Порядок', 'Создано', 'Обновлено'],
+        ...goals.map((goal) => [goal.id, goal.title, goal.month, goal.year, goal.isCompleted ? 'Да' : 'Нет', goal.sortOrder, goal.createdAt.toIso8601String(), goal.updatedAt.toIso8601String()]),
+      ];
+      final taskRows = <List<Object?>>[
+        ['ID', 'Название', 'Описание', 'Статус', 'Приоритет', 'Дата', 'Время, минуты от полуночи', 'Создано', 'Обновлено', 'Завершено'],
+        ...tasks.map((task) => [task.id, task.title, task.description, task.status.name, task.priority.name, task.dueDate?.toIso8601String() ?? '', task.dueTimeMinutes ?? '', task.createdAt.toIso8601String(), task.updatedAt.toIso8601String(), task.completedAt?.toIso8601String() ?? '']),
+      ];
+      final noteRows = <List<Object?>>[
+        ['ID', 'Название', 'Текст', 'Модуль', 'Создано', 'Обновлено'],
+        ...notes.map((note) => [note['id'] ?? '', note['title'] ?? '', note['content'] ?? '', note['source_module'] ?? 'planner', note['created_at'] ?? '', note['updated_at'] ?? '']),
+      ];
+
+      final document = ExportPreparationService.instance.prepare(
+        sourceModule: 'planner',
+        fileName: 'Lunora_Planner_${DateTime.now().toIso8601String().substring(0, 10)}',
+        sheets: [
+          SpreadsheetSheetData(name: 'Цели', rows: goalRows),
+          SpreadsheetSheetData(name: 'Задачи и даты', rows: taskRows),
+          SpreadsheetSheetData(name: 'Заметки', rows: noteRows),
+        ],
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ExportPage(document: document)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(LunoraLocalization.text('Не удалось экспортировать планер: $error'))));
     }
   }
 
@@ -963,6 +1002,12 @@ class _PlannerPageState extends State<PlannerPage> {
       ),
       icon: Icons.event_note_outlined,
       actions: [
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Экспорт Excel'),
+          tooltip: LunoraLocalization.text('Экспортировать планер в Excel'),
+          icon: Icons.file_download_outlined,
+          onPressed: _exportPlanner,
+        ),
         LunoraSectionAction(
           label: LunoraLocalization.text('Импорт Excel'),
           tooltip: LunoraLocalization.text('Импортировать планер из Excel'),
