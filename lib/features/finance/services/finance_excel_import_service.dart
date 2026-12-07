@@ -297,9 +297,9 @@ class FinanceExcelImportService {
 
         await txn.insert('finance_transactions', {
           'id': _uuid.v4(),
-          'title': categoryName.isNotEmpty
-              ? categoryName
-              : _transactionTitle(type),
+          'title': _string(row, ['Название']).isNotEmpty
+              ? _string(row, ['Название'])
+              : categoryName.isNotEmpty ? categoryName : _transactionTitle(type),
           'transaction_type': type,
           'amount_minor': amount,
           'account_id': accountId,
@@ -329,7 +329,7 @@ class FinanceExcelImportService {
       }).toSet();
 
       for (final row in debtRows) {
-        final bank = _string(row, ['Банк']);
+        final bank = _string(row, ['Банк', 'Кредитор', 'Название']);
 
         if (bank.isEmpty) continue;
 
@@ -357,7 +357,7 @@ class FinanceExcelImportService {
         await txn.insert('finance_debts', {
           'id': _uuid.v4(),
           'name': bank,
-          'debt_type': 'loan',
+          'debt_type': _debtType(_string(row, ['Тип'])),
           'creditor': bank,
           'initial_amount_minor': initialAmount,
           'current_balance_minor': currentBalance,
@@ -367,13 +367,13 @@ class FinanceExcelImportService {
           'next_payment_date': _optionalDate(
             _value(row, ['Ближайший платёж', 'Ближайший платеж']),
           ),
-          'start_date': null,
+          'start_date': _optionalDate(_value(row, ['Дата начала'])),
           'end_date': endDate,
           'status': status,
-          'notes': '',
-          'sort_order': importedDebts,
-          'created_at': now,
-          'updated_at': now,
+          'notes': _string(row, ['Заметки']),
+          'sort_order': _integer(_value(row, ['Порядок'])) ?? importedDebts,
+          'created_at': _optionalDate(_value(row, ['Создано'])) ?? now,
+          'updated_at': _optionalDate(_value(row, ['Обновлено'])) ?? now,
         });
 
         importedDebts++;
@@ -615,9 +615,9 @@ class FinanceExcelImportService {
   static String _accountType(String value) {
     final text = _normalize(value);
 
-    if (text.contains('карт')) return 'card';
-    if (text.contains('банк')) return 'bankAccount';
-    if (text.contains('налич')) return 'cash';
+    if (text == 'card' || text.contains('карт')) return 'card';
+    if (text == 'bankaccount' || text.contains('банк')) return 'bankAccount';
+    if (text == 'cash' || text.contains('налич')) return 'cash';
 
     return 'other';
   }
@@ -625,9 +625,9 @@ class FinanceExcelImportService {
   static String _transactionType(String value) {
     final text = _normalize(value);
 
-    if (text.contains('перев')) return 'transfer';
-    if (text.contains('доход')) return 'income';
-    if (text.contains('расход')) return 'expense';
+    if (text == 'transfer' || text.contains('перев')) return 'transfer';
+    if (text == 'income' || text.contains('доход')) return 'income';
+    if (text == 'expense' || text.contains('расход')) return 'expense';
 
     throw Exception('Неизвестный тип операции: «$value».');
   }
@@ -641,6 +641,13 @@ class FinanceExcelImportService {
       default:
         return 'Перевод';
     }
+  }
+
+  static String _debtType(String value) {
+    final text = _normalize(value);
+    if (text == 'installment' || text.contains('рассроч')) return 'installment';
+    if (text == 'other' || text.contains('друг')) return 'other';
+    return 'loan';
   }
 
   static String _debtStatus(String value, int currentBalance) {
