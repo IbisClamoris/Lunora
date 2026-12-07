@@ -1,6 +1,10 @@
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/core/database/database.dart';
+import 'package:lunora/core/import_export/services/export_preparation_service.dart';
+import 'package:lunora/core/import_export/models/spreadsheet_document.dart';
+import 'package:lunora/app/pages/export_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
@@ -97,6 +101,69 @@ class _FinancePageState extends State<FinancePage>
         _error = error.toString();
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _exportExcel() async {
+    try {
+      final db = await LunoraDatabase.instance.database;
+      final accounts = await _repository.getAccounts();
+      final categories = await _repository.getCategories();
+      final transactions = await _repository.getTransactions();
+      final debts = await _repository.getDebts();
+      final savings = await _repository.getSavingsGoals();
+      final budgetRowsRaw = await db.query('finance_budgets', orderBy: 'year ASC, month ASC');
+      final paymentRowsRaw = await db.query('finance_debt_payments', orderBy: 'paid_at ASC');
+      final accountById = {for (final item in accounts) item.id: item};
+      final categoryById = {for (final item in categories) item.id: item};
+      final debtById = {for (final item in debts) item.id: item};
+
+      final accountRows = <List<Object?>>[
+        ['ID', 'Название счёта', 'Тип', 'Валюта', 'Начальный баланс', 'Активен', 'Порядок', 'Заметки', 'Создано', 'Обновлено'],
+        ...accounts.map((a) => [a.id, a.name, a.type.name, a.currency, a.openingBalanceMinor / 100, a.isActive ? 'Да' : 'Нет', a.sortOrder, a.notes, a.createdAt.toIso8601String(), a.updatedAt.toIso8601String()]),
+      ];
+      final categoryRows = <List<Object?>>[
+        ['ID', 'Название', 'Тип', 'Родительская категория ID', 'Родительская категория', 'Активна', 'Порядок', 'Создано', 'Обновлено'],
+        ...categories.map((c) => [c.id, c.name, c.type.name, c.parentId ?? '', categoryById[c.parentId]?.name ?? '', c.isActive ? 'Да' : 'Нет', c.sortOrder, c.createdAt.toIso8601String(), c.updatedAt.toIso8601String()]),
+      ];
+      final transactionRows = <List<Object?>>[
+        ['ID', 'Название', 'Тип', 'Сумма', 'Счёт', 'Счёт назначения', 'Категория', 'ID кредита', 'Дата', 'Описание', 'Создано', 'Обновлено'],
+        ...transactions.map((t) => [t.id, t.title, t.type.name, t.amountMinor / 100, accountById[t.accountId]?.name ?? t.accountId, accountById[t.destinationAccountId]?.name ?? '', categoryById[t.categoryId]?.name ?? '', t.debtId ?? '', t.transactionDate.toIso8601String(), t.description, t.createdAt.toIso8601String(), t.updatedAt.toIso8601String()]),
+      ];
+      final debtRows = <List<Object?>>[
+        ['ID', 'Название', 'Тип', 'Кредитор', 'Сумма кредита', 'Остаток долга', 'Процентная ставка', 'Ежемесячный платёж', 'День платежа', 'Ближайший платёж', 'Дата начала', 'Дата окончания', 'Статус', 'Заметки', 'Порядок', 'Создано', 'Обновлено'],
+        ...debts.map((d) => [d.id, d.name, d.type.name, d.creditor, d.initialAmountMinor / 100, d.currentBalanceMinor / 100, d.interestRate, d.monthlyPaymentMinor / 100, d.paymentDay ?? '', d.nextPaymentDate?.toIso8601String() ?? '', d.startDate?.toIso8601String() ?? '', d.endDate?.toIso8601String() ?? '', d.status.name, d.notes, d.sortOrder, d.createdAt.toIso8601String(), d.updatedAt.toIso8601String()]),
+      ];
+      final paymentRows = <List<Object?>>[
+        ['ID', 'ID кредита', 'Кредитор', 'ID операции', 'Сумма', 'Основной долг', 'Проценты', 'Дата платежа', 'Заметки', 'Создано'],
+        ...paymentRowsRaw.map((p) => [p['id'] ?? '', p['debt_id'] ?? '', debtById[p['debt_id']]?.name ?? '', p['transaction_id'] ?? '', ((p['amount_minor'] as num?)?.toInt() ?? 0) / 100, ((p['principal_minor'] as num?)?.toInt() ?? 0) / 100, ((p['interest_minor'] as num?)?.toInt() ?? 0) / 100, p['paid_at'] ?? '', p['notes'] ?? '', p['created_at'] ?? '']),
+      ];
+      final budgets = <List<Object?>>[
+        ['ID', 'Категория', 'Год', 'Месяц', 'Бюджет', 'Создано', 'Обновлено'],
+        ...budgetRowsRaw.map((b) => [b['id'] ?? '', categoryById[b['category_id']]?.name ?? b['category_id'] ?? '', b['year'] ?? '', b['month'] ?? '', ((b['limit_minor'] as num?)?.toInt() ?? 0) / 100, b['created_at'] ?? '', b['updated_at'] ?? '']),
+      ];
+      final savingsRows = <List<Object?>>[
+        ['ID', 'Цель', 'Сумма цели', 'Накоплено', 'Валюта', 'Дата цели', 'Статус', 'Порядок', 'Создано', 'Обновлено'],
+        ...savings.map((g) => [g.id, g.title, g.targetAmountMinor / 100, g.savedAmountMinor / 100, g.currency, g.targetDate?.toIso8601String() ?? '', g.status, g.sortOrder, g.createdAt.toIso8601String(), g.updatedAt.toIso8601String()]),
+      ];
+
+      final document = ExportPreparationService.instance.prepare(
+        sourceModule: 'finance',
+        fileName: 'Lunora_Finance_${DateTime.now().toIso8601String().substring(0, 10)}',
+        sheets: [
+          SpreadsheetSheetData(name: 'Счета', rows: accountRows),
+          SpreadsheetSheetData(name: 'Категории', rows: categoryRows),
+          SpreadsheetSheetData(name: 'Операции', rows: transactionRows),
+          SpreadsheetSheetData(name: 'Кредиты', rows: debtRows),
+          SpreadsheetSheetData(name: 'Платежи по кредитам', rows: paymentRows),
+          SpreadsheetSheetData(name: 'Бюджет', rows: budgets),
+          SpreadsheetSheetData(name: 'Накопления', rows: savingsRows),
+        ],
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ExportPage(document: document)));
+    } catch (error) {
+      await _showError(error);
     }
   }
 
