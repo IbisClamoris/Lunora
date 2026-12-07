@@ -17,6 +17,10 @@ import 'package:lunora/core/tasks/models/task.dart';
 import 'package:lunora/core/tasks/repositories/task_repository.dart';
 import 'package:lunora/core/theme/app_theme.dart';
 import 'package:lunora/core/import_export/services/excel_service.dart';
+import 'package:lunora/core/import_export/models/export_document.dart';
+import 'package:lunora/core/import_export/models/spreadsheet_document.dart';
+import 'package:lunora/core/import_export/services/export_preparation_service.dart';
+import 'package:lunora/app/pages/export_page.dart';
 import 'package:lunora/core/import_export/models/import_result.dart';
 import 'package:lunora/app/pages/workbook_import_preview_page.dart';
 import 'package:lunora/features/planner/services/planner_excel_import_service.dart';
@@ -115,6 +119,162 @@ class _PlannerPageState extends State<PlannerPage> {
         SnackBar(
           content: Text(
             LunoraLocalization.text('Не удалось импортировать планер: $error'),
+          ),
+        ),
+      );
+    }
+  }
+
+
+  List<Object?> _exportRow(int columnCount) =>
+      List<Object?>.filled(columnCount, null);
+
+  String _exportTaskStatus(TaskStatus status) {
+    switch (status) {
+      case TaskStatus.completed:
+        return LunoraLocalization.text('Выполнено', 'Completed');
+      case TaskStatus.inProgress:
+        return LunoraLocalization.text('В процессе', 'In progress');
+      case TaskStatus.cancelled:
+        return LunoraLocalization.text('Отменено', 'Cancelled');
+      case TaskStatus.planned:
+        return LunoraLocalization.text('Запланировано', 'Planned');
+    }
+  }
+
+  String _exportPriority(TaskPriority priority) {
+    switch (priority) {
+      case TaskPriority.high:
+        return LunoraLocalization.text('Высокий', 'High');
+      case TaskPriority.low:
+        return LunoraLocalization.text('Низкий', 'Low');
+      case TaskPriority.normal:
+        return LunoraLocalization.text('Обычный', 'Normal');
+    }
+  }
+
+  Future<void> _exportPlanner() async {
+    try {
+      final monthRows = <List<Object?>>[
+        [LunoraLocalization.text('Планер Lunora', 'Lunora Planner')],
+        [LunoraLocalization.text('Месяц', 'Month'), _months[_month - 1]],
+        [LunoraLocalization.text('Год', 'Year'), _year],
+        _exportRow(16),
+        _exportRow(16),
+        _exportRow(16),
+      ];
+
+      for (var index = 0; index < _goals.length; index++) {
+        final row = _exportRow(16);
+        if (index < 9) {
+          row[8] = _goals[index].title;
+          row[10] = _goals[index].isCompleted;
+          monthRows.add(row);
+        }
+      }
+
+      while (monthRows.length < 16) {
+        monthRows.add(_exportRow(16));
+      }
+
+      final taskHeader = _exportRow(16);
+      taskHeader[0] = LunoraLocalization.text('Дата', 'Date');
+      taskHeader[1] = LunoraLocalization.text('Задача', 'Task');
+      taskHeader[2] = LunoraLocalization.text('Приоритет', 'Priority');
+      taskHeader[3] = LunoraLocalization.text('Статус', 'Status');
+      monthRows.add(taskHeader);
+
+      final sortedTasks = [..._tasks]
+        ..sort((a, b) {
+          final aDate = a.dueDate;
+          final bDate = b.dueDate;
+          if (aDate == null && bDate != null) return 1;
+          if (aDate != null && bDate == null) return -1;
+          if (aDate == null || bDate == null) {
+            return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+          }
+          final dateOrder = aDate.compareTo(bDate);
+          return dateOrder != 0
+              ? dateOrder
+              : (a.dueTimeMinutes ?? 0).compareTo(b.dueTimeMinutes ?? 0);
+        });
+
+      for (final task in sortedTasks) {
+        final row = _exportRow(16);
+        row[0] = task.dueDate == null ? null : _formatDate(task.dueDate!);
+        row[1] = task.title;
+        row[2] = _exportPriority(task.priority);
+        row[3] = _exportTaskStatus(task.status);
+        monthRows.add(row);
+      }
+
+      final noteRows = <List<Object?>>[
+        [LunoraLocalization.text('Заметки планера', 'Planner notes')],
+        _exportRow(3),
+        _exportRow(3),
+        _exportRow(3),
+        [
+          LunoraLocalization.text('Дата изменения', 'Updated'),
+          LunoraLocalization.text('Текст заметки', 'Note'),
+          LunoraLocalization.text('Название', 'Title'),
+        ],
+      ];
+
+      for (final note in _notes) {
+        noteRows.add([
+          note['updated_at']?.toString() ?? note['created_at']?.toString() ?? '',
+          note['content']?.toString() ?? '',
+          note['title']?.toString() ?? '',
+        ]);
+      }
+
+      final sheets = <SpreadsheetSheetData>[
+        SpreadsheetSheetData(
+          name: LunoraLocalization.text('Месяц', 'Month'),
+          rows: monthRows,
+        ),
+        SpreadsheetSheetData(
+          name: LunoraLocalization.text('Мои заметки', 'My notes'),
+          rows: noteRows,
+        ),
+      ];
+
+      if (_goals.length > 9) {
+        sheets.add(
+          SpreadsheetSheetData(
+            name: LunoraLocalization.text('Дополнительные цели', 'Additional goals'),
+            rows: [
+              [
+                LunoraLocalization.text('Цель', 'Goal'),
+                LunoraLocalization.text('Выполнено', 'Completed'),
+              ],
+              ..._goals.skip(9).map((goal) => [
+                    goal.title,
+                    goal.isCompleted,
+                  ]),
+            ],
+          ),
+        );
+      }
+
+      final document = ExportPreparationService.instance.prepare(
+        sourceModule: LunoraLocalization.text('Мой планер', 'My planner'),
+        fileName: 'Lunora_Planner_${_year}_${_month.toString().padLeft(2, '0')}',
+        sheets: sheets,
+      );
+
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => ExportPage(document: document),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            LunoraLocalization.text('Не удалось подготовить экспорт: $error'),
           ),
         ),
       );
@@ -962,11 +1122,30 @@ class _PlannerPageState extends State<PlannerPage> {
       icon: Icons.event_note_outlined,
       actions: [
         Tooltip(
+          message: LunoraLocalization.text('Экспортировать планер в Excel'),
+          child: OutlinedButton.icon(
+            onPressed: _exportPlanner,
+            icon: const Icon(Icons.file_download_outlined, size: 18),
+            label: Text(compact ? 'Export' : LunoraLocalization.text('Экспорт Excel')),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _palette.text,
+              side: BorderSide(color: _palette.border),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 10 : 16,
+                vertical: 12,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+        Tooltip(
           message: LunoraLocalization.text('Импортировать планер из Excel'),
           child: OutlinedButton.icon(
             onPressed: _importPlanner,
             icon: const Icon(Icons.file_upload_outlined, size: 18),
-            label: Text(compact ? 'Excel' : LunoraLocalization.text('Импорт Excel')),
+            label: Text(compact ? 'Import' : LunoraLocalization.text('Импорт Excel')),
             style: OutlinedButton.styleFrom(
               foregroundColor: _palette.text,
               side: BorderSide(color: _palette.border),
