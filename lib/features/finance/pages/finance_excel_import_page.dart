@@ -80,10 +80,9 @@ class _FinanceExcelImportPageState extends State<FinanceExcelImportPage> {
 
       if (!mounted) return;
 
-      if (!mounted) return;
-      final result = await Navigator.of(context).push<Object?>(
-        MaterialPageRoute(
-          builder: (_) => WorkbookImportPreviewPage(
+      final result = await Navigator.of(context).push<FinanceExcelImportResult>(
+        MaterialPageRoute<FinanceExcelImportResult>(
+          builder: (_) => WorkbookImportPreviewPage<FinanceExcelImportResult>(
             document: document,
             title: LunoraLocalization.text('Предпросмотр импорта финансов'),
             onImport: () => FinanceExcelImportService.instance.importWorkbook(
@@ -94,7 +93,7 @@ class _FinanceExcelImportPageState extends State<FinanceExcelImportPage> {
         ),
       );
       if (!mounted || result == null) return;
-      Navigator.of(context).pop(result);
+      Navigator.of(context).pop<FinanceExcelImportResult>(result);
     } catch (error) {
       if (!mounted) return;
 
