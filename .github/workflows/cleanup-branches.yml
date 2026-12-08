@@ -64,6 +64,9 @@ jobs:
             ["fix/windows-installer-diagnostics"]="0ae2b7abfa7e433a00bbab6ed96c1e966deac2df"
             ["integration/sync-main-v1.0.24"]="26bc6165fc382e45f37d62141cb9cf5f24742923"
             ["ui/unified-cross-platform-sections"]="c5d20a4584f70a95d29065d52d9d403fe1673ede"
+            ["feature/dropbox-cloud-backup"]="c22795973ab9b95aeabe0d8a582a42bae1cd78ba"
+            ["integration/cloud-backup-excel-reconcile"]="d86e221d17676849da56e41c7fa731d517f33d97"
+            ["sync/main-stable-v1.0.24"]="12899e84903cfe9d4b01e4598687f53de3a0d264"
           )
 
           echo "Mode: $MODE"
