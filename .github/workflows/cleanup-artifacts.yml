@@ -63,7 +63,7 @@ jobs:
               const branch = a.workflow_run?.head_branch;
               // Если GitHub не вернул ветку, оставляем артефакт нетронутым.
               if (!branch) return false;
-              if (protectedBranches.has(branch) || branch.startsWith('release/')) return false;
+              if (protectedBranches.has(branch) || branch.startsWith('release/') || /^v\\d/.test(branch)) return false;
               if (protectedName.test(a.name || '')) return false;
               return true;
             });
