@@ -1,3 +1,4 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
@@ -10,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:lunora/core/theme/lunora_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
+import 'package:lunora/shared/widgets/lunora_section_action.dart';
 
 import 'package:lunora/features/planner/models/planner_goal.dart';
 import 'package:lunora/features/planner/repositories/planner_repository.dart';
@@ -17,10 +19,7 @@ import 'package:lunora/core/tasks/models/task.dart';
 import 'package:lunora/core/tasks/repositories/task_repository.dart';
 import 'package:lunora/core/theme/app_theme.dart';
 import 'package:lunora/core/import_export/services/excel_service.dart';
-import 'package:lunora/core/import_export/models/export_document.dart';
-import 'package:lunora/core/import_export/models/spreadsheet_document.dart';
-import 'package:lunora/core/import_export/services/export_preparation_service.dart';
-import 'package:lunora/app/pages/export_page.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 import 'package:lunora/core/import_export/models/import_result.dart';
 import 'package:lunora/app/pages/workbook_import_preview_page.dart';
 import 'package:lunora/features/planner/services/planner_excel_import_service.dart';
@@ -99,12 +98,24 @@ class _PlannerPageState extends State<PlannerPage> {
       final document = await ExcelService.instance.readWorkbook(
         File(result.path!),
       );
+      if (!mounted) return;
       final importResult = await Navigator.of(context).push<ImportResult>(
-        MaterialPageRoute<ImportResult>(
+        MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
             title: LunoraLocalization.text('Предпросмотр импорта планера'),
-            onImport: () => PlannerExcelImportService.instance.importWorkbook(document),
+            onImport: () {
+              if (SectionExcelImportService.instance.isSectionExport(
+                sectionKey: 'planner',
+                document: document,
+              )) {
+                return SectionExcelImportService.instance.importWorkbook(
+                  sectionKey: 'planner',
+                  document: document,
+                );
+              }
+              return PlannerExcelImportService.instance.importWorkbook(document);
+            },
           ),
         ),
       );
@@ -119,166 +130,6 @@ class _PlannerPageState extends State<PlannerPage> {
         SnackBar(
           content: Text(
             LunoraLocalization.text('Не удалось импортировать планер: $error'),
-          ),
-        ),
-      );
-    }
-  }
-
-
-  List<Object?> _exportRow(int columnCount) =>
-      List<Object?>.filled(columnCount, null);
-
-  String _exportTaskStatus(TaskStatus status) {
-    switch (status) {
-      case TaskStatus.completed:
-        return 'Выполнено';
-      case TaskStatus.inProgress:
-        return 'В процессе';
-      case TaskStatus.cancelled:
-        return 'Отменено';
-      case TaskStatus.planned:
-        return 'Запланировано';
-    }
-  }
-
-  String _exportPriority(TaskPriority priority) {
-    switch (priority) {
-      case TaskPriority.high:
-        return 'Высокий';
-      case TaskPriority.low:
-        return 'Низкий';
-      case TaskPriority.normal:
-        return 'Обычный';
-    }
-  }
-
-  Future<void> _exportPlanner() async {
-    try {
-      final monthRows = <List<Object?>>[
-        [LunoraLocalization.text('Планер Lunora', 'Lunora Planner')],
-        ['Месяц', _month],
-        [LunoraLocalization.text('Год', 'Year'), _year],
-        _exportRow(16),
-        _exportRow(16),
-        _exportRow(16),
-      ];
-
-      for (var index = 0; index < _goals.length; index++) {
-        final row = _exportRow(16);
-        if (index < 9) {
-          row[8] = _goals[index].title;
-          row[10] = _goals[index].isCompleted;
-          monthRows.add(row);
-        }
-      }
-
-      while (monthRows.length < 16) {
-        monthRows.add(_exportRow(16));
-      }
-
-      final taskHeader = _exportRow(16);
-      taskHeader[0] = LunoraLocalization.text('Дата', 'Date');
-      taskHeader[1] = LunoraLocalization.text('Задача', 'Task');
-      taskHeader[2] = LunoraLocalization.text('Приоритет', 'Priority');
-      taskHeader[3] = LunoraLocalization.text('Статус', 'Status');
-      taskHeader[4] = LunoraLocalization.text('Время', 'Time');
-      taskHeader[5] = LunoraLocalization.text('Описание', 'Description');
-      monthRows.add(taskHeader);
-
-      final sortedTasks = [..._tasks]
-        ..sort((a, b) {
-          final aDate = a.dueDate;
-          final bDate = b.dueDate;
-          if (aDate == null && bDate != null) return 1;
-          if (aDate != null && bDate == null) return -1;
-          if (aDate == null || bDate == null) {
-            return a.title.toLowerCase().compareTo(b.title.toLowerCase());
-          }
-          final dateOrder = aDate.compareTo(bDate);
-          return dateOrder != 0
-              ? dateOrder
-              : (a.dueTimeMinutes ?? 0).compareTo(b.dueTimeMinutes ?? 0);
-        });
-
-      for (final task in sortedTasks) {
-        final row = _exportRow(16);
-        row[0] = task.dueDate?.toIso8601String();
-        row[1] = task.title;
-        row[2] = _exportPriority(task.priority);
-        row[3] = _exportTaskStatus(task.status);
-        row[4] = task.dueTimeMinutes == null ? null : _formatTime(task.dueTimeMinutes);
-        row[5] = task.description;
-        monthRows.add(row);
-      }
-
-      final noteRows = <List<Object?>>[
-        [LunoraLocalization.text('Заметки планера', 'Planner notes')],
-        _exportRow(3),
-        _exportRow(3),
-        _exportRow(3),
-        [
-          LunoraLocalization.text('Дата изменения', 'Updated'),
-          LunoraLocalization.text('Текст заметки', 'Note'),
-          LunoraLocalization.text('Название', 'Title'),
-        ],
-      ];
-
-      for (final note in _notes) {
-        noteRows.add([
-          note['updated_at']?.toString() ?? note['created_at']?.toString() ?? '',
-          note['content']?.toString() ?? '',
-          note['title']?.toString() ?? '',
-        ]);
-      }
-
-      final sheets = <SpreadsheetSheetData>[
-        SpreadsheetSheetData(
-          name: 'Месяц',
-          rows: monthRows,
-        ),
-        SpreadsheetSheetData(
-          name: 'Мои заметки',
-          rows: noteRows,
-        ),
-      ];
-
-      if (_goals.length > 9) {
-        sheets.add(
-          SpreadsheetSheetData(
-            name: LunoraLocalization.text('Дополнительные цели', 'Additional goals'),
-            rows: [
-              [
-                LunoraLocalization.text('Цель', 'Goal'),
-                LunoraLocalization.text('Выполнено', 'Completed'),
-              ],
-              ..._goals.skip(9).map((goal) => [
-                    goal.title,
-                    goal.isCompleted,
-                  ]),
-            ],
-          ),
-        );
-      }
-
-      final document = ExportPreparationService.instance.prepare(
-        sourceModule: LunoraLocalization.text('Мой планер', 'My planner'),
-        fileName: 'Lunora_Planner_${_year}_${_month.toString().padLeft(2, '0')}',
-        sheets: sheets,
-      );
-
-      if (!mounted) return;
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => ExportPage(document: document),
-        ),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            LunoraLocalization.text('Не удалось подготовить экспорт: $error'),
           ),
         ),
       );
@@ -1125,43 +976,17 @@ class _PlannerPageState extends State<PlannerPage> {
       ),
       icon: Icons.event_note_outlined,
       actions: [
-        Tooltip(
-          message: LunoraLocalization.text('Экспортировать планер в Excel'),
-          child: OutlinedButton.icon(
-            onPressed: _exportPlanner,
-            icon: const Icon(Icons.file_download_outlined, size: 18),
-            label: Text(compact ? 'Export' : LunoraLocalization.text('Экспорт Excel')),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _palette.text,
-              side: BorderSide(color: _palette.border),
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 10 : 16,
-                vertical: 12,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Экспорт Excel'),
+          tooltip: LunoraLocalization.text('Экспортировать планер в Excel'),
+          icon: Icons.file_download_outlined,
+          onPressed: () => SectionExcelExportLauncher.open(context, 'planner'),
         ),
-        Tooltip(
-          message: LunoraLocalization.text('Импортировать планер из Excel'),
-          child: OutlinedButton.icon(
-            onPressed: _importPlanner,
-            icon: const Icon(Icons.file_upload_outlined, size: 18),
-            label: Text(compact ? 'Import' : LunoraLocalization.text('Импорт Excel')),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _palette.text,
-              side: BorderSide(color: _palette.border),
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? 10 : 16,
-                vertical: 12,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Импорт Excel'),
+          tooltip: LunoraLocalization.text('Импортировать планер из Excel'),
+          icon: Icons.file_upload_outlined,
+          onPressed: _importPlanner,
         ),
       ],
     );

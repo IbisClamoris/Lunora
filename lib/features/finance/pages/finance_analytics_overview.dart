@@ -909,7 +909,7 @@ class _FinanceAnalyticsOverviewState extends State<FinanceAnalyticsOverview> {
             Expanded(
               child: _metricCard(
                 title: LunoraLocalization.text('Остаток долга'),
-                value: _money(_activeDebtTotal, 'RUB'),
+                value: _money(_activeDebtTotal, SettingsService.instance.settings.currency),
                 icon: Icons.credit_score_outlined,
                 color: Theme.of(context).colorScheme.error,
               ),
@@ -918,7 +918,7 @@ class _FinanceAnalyticsOverviewState extends State<FinanceAnalyticsOverview> {
             Expanded(
               child: _metricCard(
                 title: LunoraLocalization.text('Платежи в месяц'),
-                value: _money(_monthlyDebtPayments, 'RUB'),
+                value: _money(_monthlyDebtPayments, SettingsService.instance.settings.currency),
                 icon: Icons.calendar_month_outlined,
                 color: Theme.of(context).colorScheme.primary,
               ),
@@ -961,7 +961,7 @@ class _FinanceAnalyticsOverviewState extends State<FinanceAnalyticsOverview> {
                     style: const TextStyle(fontSize: 10),
                   ),
                   trailing: Text(
-                    _money(debt.monthlyPaymentMinor, 'RUB'),
+                    _money(debt.monthlyPaymentMinor, SettingsService.instance.settings.currency),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,

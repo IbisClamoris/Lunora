@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../shared/widgets/lunora_theme_decoration.dart';
 
 import '../../core/import_export/models/export_document.dart';
 import '../../core/import_export/services/excel_service.dart';
@@ -545,7 +546,9 @@ class _ExportPageState extends State<ExportPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildHeader(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
+                    const LunoraThemeDivider(height: 36, opacity: 0.58),
+                    const SizedBox(height: 12),
                     _buildContent(isWide),
                     const SizedBox(height: 20),
                   ],

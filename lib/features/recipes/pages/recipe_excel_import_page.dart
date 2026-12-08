@@ -56,9 +56,9 @@ class _RecipeExcelImportPageState extends State<RecipeExcelImportPage> {
 
       final document = await ExcelService.instance.readWorkbook(File(path));
 
-      final result = await Navigator.of(context)
-          .push<RecipeExcelImportResult>(
-        MaterialPageRoute<RecipeExcelImportResult>(
+      if (!mounted) return;
+      final result = await Navigator.of(context).push<Object?>(
+        MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
             title: LunoraLocalization.text('Предпросмотр импорта рецептов'),
@@ -66,9 +66,7 @@ class _RecipeExcelImportPageState extends State<RecipeExcelImportPage> {
           ),
         ),
       );
-
       if (!mounted || result == null) return;
-
       Navigator.of(context).pop(result);
     } catch (error) {
       if (!mounted) return;

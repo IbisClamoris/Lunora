@@ -1,8 +1,11 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lunora/shared/widgets/lunora_section_header.dart';
+import 'package:lunora/shared/widgets/lunora_section_action.dart';
 
 import 'package:lunora/features/finance/models/finance_models.dart';
 import 'package:lunora/features/finance/repositories/finance_repository.dart';
@@ -10,6 +13,7 @@ import 'package:lunora/features/finance/services/finance_excel_import_service.da
 
 import 'finance_analytics_overview.dart';
 import 'finance_budgets_page.dart';
+import 'finance_savings_goals_page.dart';
 import 'finance_excel_import_page.dart';
 
 enum _TransactionSort { dateNewest, dateOldest, amountHighest, amountLowest }
@@ -49,9 +53,9 @@ class _FinancePageState extends State<FinancePage>
   void initState() {
     super.initState();
     _tabs = TabController(
-      length: 6,
+      length: 7,
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, 5).toInt(),
+      initialIndex: widget.initialTabIndex.clamp(0, 6).toInt(),
     );
     _loadData();
   }
@@ -125,7 +129,8 @@ class _FinancePageState extends State<FinancePage>
     }
   }
 
-  String _money(int minor, [String currency = 'RUB']) {
+  String _money(int minor, [String? currency]) {
+    final selectedCurrency = currency ?? SettingsService.instance.settings.currency;
     final amount = (minor.abs() / 100).toStringAsFixed(2);
     final parts = amount.split('.');
     final whole = parts[0].replaceAllMapped(
@@ -134,7 +139,7 @@ class _FinancePageState extends State<FinancePage>
     );
 
     final sign = minor < 0 ? '−' : '';
-    final symbol = switch (currency) {
+    final symbol = switch (selectedCurrency) {
       'RUB' => '₽',
       'USD' => r'$',
       'EUR' => '€',
@@ -223,91 +228,37 @@ class _FinancePageState extends State<FinancePage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 20, 22, 12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 17,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.surface.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: colors.outlineVariant.withValues(alpha: 0.65),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: LunoraSectionHeader(
+                title: LunoraLocalization.text('Мои финансы'),
+                subtitle: LunoraLocalization.text('Счета, планы, накопления и финансовые решения.', 'Accounts, budgets, savings, and financial decisions.'),
+                icon: Icons.account_balance_wallet_outlined,
+                actions: [                  LunoraSectionAction(
+                    tooltip: LunoraLocalization.text('Экспортировать финансы в Excel'),
+                    onPressed: () => SectionExcelExportLauncher.open(context, 'finance'),
+                    icon: Icons.file_download_outlined,
+                    label: LunoraLocalization.text('Экспорт Excel'),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.shadow.withValues(alpha: 0.045),
-                      blurRadius: 20,
-                      offset: const Offset(0, 7),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: colors.onPrimaryContainer,
-                        size: 25,
-                      ),
-                    ),
-                    const SizedBox(width: 15),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            LunoraLocalization.text('МОЁ ПРОСТРАНСТВО'),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.8,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            LunoraLocalization.text('Мои финансы'),
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            LunoraLocalization.text(
-                              LunoraLocalization.text('Счета, планы, накопления и финансовые решения.', 'Accounts, budgets, savings, and financial decisions.'),
-                            ),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: LunoraLocalization.text('Импорт из Excel'),
-                      onPressed: _importExcel,
-                      icon: const Icon(Icons.file_upload_outlined),
-                    ),
-                    IconButton(
-                      tooltip: LunoraLocalization.text('Обновить'),
-                      onPressed: _loadData,
-                      icon: const Icon(Icons.refresh),
-                    ),
-                  ],
-                ),
+
+                  LunoraSectionAction(
+                    tooltip: LunoraLocalization.text('Импорт из Excel'),
+                    onPressed: _importExcel,
+                    icon: Icons.file_upload_outlined,
+                    label: LunoraLocalization.text('Импорт Excel'),
+                  ),
+                  LunoraSectionAction(
+                    tooltip: LunoraLocalization.text('Обновить'),
+                    onPressed: _loadData,
+                    icon: Icons.refresh_rounded,
+                    label: LunoraLocalization.text('Обновить'),
+                  ),
+                ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
-                padding: const EdgeInsets.all(5),
+                padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: colors.surface.withValues(alpha: 0.86),
                   borderRadius: BorderRadius.circular(17),
@@ -328,7 +279,7 @@ class _FinancePageState extends State<FinancePage>
                   labelColor: colors.onPrimaryContainer,
                   unselectedLabelColor: colors.onSurfaceVariant,
                   labelStyle: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
                   tabs: [
@@ -356,6 +307,10 @@ class _FinancePageState extends State<FinancePage>
                       text: LunoraLocalization.text('Бюджеты'),
                       icon: Icon(Icons.account_balance_outlined),
                     ),
+                    Tab(
+                      text: LunoraLocalization.text('Накопления'),
+                      icon: Icon(Icons.savings_outlined),
+                    ),
                   ],
                 ),
               ),
@@ -374,6 +329,7 @@ class _FinancePageState extends State<FinancePage>
                         _buildDebts(),
                         _buildCategories(),
                         const FinanceBudgetsPage(),
+                        const FinanceSavingsGoalsPage(),
                       ],
                     ),
             ),
@@ -420,7 +376,7 @@ class _FinancePageState extends State<FinancePage>
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 3),
               ],
               child,
             ],

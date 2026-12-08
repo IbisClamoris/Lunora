@@ -31,10 +31,11 @@ class UpdateService {
 
   static final UpdateService instance = UpdateService._();
   static const _releaseApi =
-      'https://api.github.com/repos/IbisClamoris/Lunora/releases/latest';
+      'https://api.github.com/repos/IbisClamoris/Lunora/releases?per_page=50';
 
   Future<LunoraUpdate?> checkForUpdate() async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 20);
     try {
       final request = await client.getUrl(Uri.parse(_releaseApi));
       request.headers
@@ -46,36 +47,61 @@ class UpdateService {
       }
 
       final payload = jsonDecode(await utf8.decoder.bind(response).join())
-          as Map<String, dynamic>;
-      final tag = (payload['tag_name'] as String?) ?? '';
-      final version = tag.startsWith('v') ? tag.substring(1) : tag;
-      if (version.isEmpty || !_isNewer(version, lunoraAppVersion)) return null;
+          as List<dynamic>;
+      final candidates = <({Map<String, dynamic> release, String version})>[];
 
-      final assets = (payload['assets'] as List<dynamic>? ?? [])
-          .whereType<Map<String, dynamic>>()
-          .toList();
-      final installer = assets.firstWhere(
-        (asset) => ((asset['name'] as String?) ?? '').endsWith('.exe'),
-        orElse: () => <String, dynamic>{},
-      );
-      final checksum = assets.firstWhere(
-        (asset) => ((asset['name'] as String?) ?? '').endsWith('.exe.sha256'),
-        orElse: () => <String, dynamic>{},
-      );
-      final installerUrl = installer['browser_download_url'] as String?;
-      final checksumUrl = checksum['browser_download_url'] as String?;
-      if (installerUrl == null || checksumUrl == null) {
-        throw const FormatException(
-          'The release does not contain an installer and SHA-256 file.',
+      for (final item in payload.whereType<Map<String, dynamic>>()) {
+        // Test prereleases and drafts must never be offered as application
+        // updates, even when GitHub lists one before the latest stable release.
+        if (item['draft'] == true || item['prerelease'] == true) continue;
+
+        final tag = (item['tag_name'] as String?) ?? '';
+        final version = tag.startsWith('v') ? tag.substring(1) : tag;
+        if (!_isValidVersion(version)) continue;
+
+        final assets = (item['assets'] as List<dynamic>? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+        final installer = assets.firstWhere(
+          (asset) => asset['name'] == 'Lunora-Setup-$version.exe',
+          orElse: () => <String, dynamic>{},
         );
+        final checksum = assets.firstWhere(
+          (asset) => asset['name'] == 'Lunora-Setup-$version.exe.sha256',
+          orElse: () => <String, dynamic>{},
+        );
+        if (installer['browser_download_url'] is! String ||
+            checksum['browser_download_url'] is! String) {
+          continue;
+        }
+
+        candidates.add((release: item, version: version));
       }
 
-      return LunoraUpdate(
-        version: version,
-        notes: (payload['body'] as String?) ?? '',
-        installerUrl: installerUrl,
-        checksumUrl: checksumUrl,
-      );
+      candidates.sort((a, b) => _compareVersions(b.version, a.version));
+      for (final candidate in candidates) {
+        if (!_isNewer(candidate.version, lunoraAppVersion)) continue;
+
+        final release = candidate.release;
+        final assets = (release['assets'] as List<dynamic>)
+            .whereType<Map<String, dynamic>>()
+            .toList();
+        final installer = assets.firstWhere(
+          (asset) => asset['name'] == 'Lunora-Setup-${candidate.version}.exe',
+        );
+        final checksum = assets.firstWhere(
+          (asset) =>
+              asset['name'] == 'Lunora-Setup-${candidate.version}.exe.sha256',
+        );
+
+        return LunoraUpdate(
+          version: candidate.version,
+          notes: (release['body'] as String?) ?? '',
+          installerUrl: installer['browser_download_url'] as String,
+          checksumUrl: checksum['browser_download_url'] as String,
+        );
+      }
+      return null;
     } finally {
       client.close(force: true);
     }
@@ -86,17 +112,24 @@ class UpdateService {
     void Function(int received, int? total)? onProgress,
   }) async {
     if (!Platform.isWindows) {
-      throw UnsupportedError('Lunora updates are currently available on Windows only.');
+      throw UnsupportedError(
+        'Lunora updates are currently available on Windows only.',
+      );
     }
 
     final directory = await getTemporaryDirectory();
-    final installer = File(p.join(directory.path, 'Lunora-Setup-${update.version}.exe'));
+    final installer =
+        File(p.join(directory.path, 'Lunora-Setup-${update.version}.exe'));
     final checksumFile = File('${installer.path}.sha256');
 
     await _download(update.installerUrl, installer, onProgress: onProgress);
     await _download(update.checksumUrl, checksumFile);
 
-    final expected = (await checksumFile.readAsString()).trim().split(RegExp(r'\s+')).first.toLowerCase();
+    final expected = (await checksumFile.readAsString())
+        .trim()
+        .split(RegExp(r'\s+'))
+        .first
+        .toLowerCase();
     if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(expected)) {
       throw const FormatException('The release checksum file is invalid.');
     }
@@ -105,7 +138,9 @@ class UpdateService {
     if (actual.toString() != expected) {
       await installer.delete();
       await checksumFile.delete();
-      throw const FormatException('SHA-256 verification failed. The installer was not started.');
+      throw const FormatException(
+        'SHA-256 verification failed. The installer was not started.',
+      );
     }
 
     // A verified installer is not allowed to replace the application before a
@@ -133,7 +168,8 @@ class UpdateService {
     File destination, {
     void Function(int received, int? total)? onProgress,
   }) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 30);
     try {
       final request = await client.getUrl(Uri.parse(url));
       request.headers
@@ -164,20 +200,28 @@ class UpdateService {
     }
   }
 
-  bool _isNewer(String candidate, String current) {
-    final next = _versionParts(candidate);
-    final installed = _versionParts(current);
+  bool _isValidVersion(String value) {
+    final parts = value.split('.');
+    return parts.length == 3 &&
+        parts.every((part) => part.isNotEmpty && int.tryParse(part) != null);
+  }
+
+  bool _isNewer(String candidate, String current) =>
+      _compareVersions(candidate, current) > 0;
+
+  int _compareVersions(String first, String second) {
+    final a = _versionParts(first);
+    final b = _versionParts(second);
     for (var i = 0; i < 3; i++) {
-      if (next[i] != installed[i]) return next[i] > installed[i];
+      if (a[i] != b[i]) return a[i].compareTo(b[i]);
     }
-    return false;
+    return 0;
   }
 
   List<int> _versionParts(String value) {
-    final parts = value.split('.').take(3).toList();
-    if (parts.length != 3 || parts.any((part) => int.tryParse(part) == null)) {
+    if (!_isValidVersion(value)) {
       throw FormatException('Invalid application version: $value');
     }
-    return parts.map(int.parse).toList();
+    return value.split('.').map(int.parse).toList();
   }
 }

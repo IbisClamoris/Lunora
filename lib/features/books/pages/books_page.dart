@@ -1,24 +1,28 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_theme_decoration.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/settings/settings_service.dart';
 import '../../../core/theme/lunora_theme_assets.dart';
 
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_search_field.dart';
+import '../../../shared/widgets/lunora_section_filters.dart';
 
 import 'package:file_picker/file_picker.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
 import '../../../core/import_export/services/excel_service.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 import '../../../core/import_export/models/import_result.dart';
 import '../../../app/pages/workbook_import_preview_page.dart';
-import '../../../app/services/section_excel_export_launcher.dart';
-import '../../../core/import_export/services/section_excel_import_service.dart';
 import '../models/book_entry.dart';
 import '../repositories/book_repository.dart';
 import '../services/book_excel_import_service.dart';
@@ -78,12 +82,13 @@ class _BooksPageState extends State<BooksPage> {
 
       final document = await ExcelService.instance.readWorkbook(file);
 
+      if (!mounted) return;
       final importResult = await Navigator.of(context).push<ImportResult>(
-        MaterialPageRoute<ImportResult>(
+        MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
             title: LunoraLocalization.text('Предпросмотр импорта книг'),
-            onImport: () async {
+            onImport: () {
               if (SectionExcelImportService.instance.isSectionExport(
                 sectionKey: 'books',
                 document: document,
@@ -98,7 +103,6 @@ class _BooksPageState extends State<BooksPage> {
           ),
         ),
       );
-
       if (!mounted || importResult == null) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -237,7 +241,9 @@ class _BooksPageState extends State<BooksPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(palette),
-              const SizedBox(height: 28),
+              const SizedBox(height: 8),
+              const LunoraThemeDivider(height: 42, opacity: 0.72),
+              const SizedBox(height: 18),
               if (snapshot.connectionState == ConnectionState.waiting &&
                   !snapshot.hasData)
                 const Center(
@@ -264,9 +270,9 @@ class _BooksPageState extends State<BooksPage> {
                 const SizedBox(height: 30),
                 _buildLibraryHeader(palette),
                 const SizedBox(height: 16),
-                _buildSearch(palette),
+                _buildSearch(),
                 const SizedBox(height: 16),
-                _buildFilters(palette),
+                _buildFilters(),
                 const SizedBox(height: 20),
                 if (filteredBooks.isEmpty)
                   _buildEmptyState(palette)
@@ -288,30 +294,34 @@ class _BooksPageState extends State<BooksPage> {
       ),
       icon: Icons.auto_stories_rounded,
       actions: [
-        IconButton(
-          tooltip: LunoraLocalization.text('Экспортировать данные в Excel'),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Экспорт'),
+          tooltip: LunoraLocalization.text('Экспортировать книги в Excel'),
+          icon: Icons.file_download_outlined,
           onPressed: () => SectionExcelExportLauncher.open(context, 'books'),
-          icon: const Icon(Icons.file_download_outlined),
         ),
-        IconButton(
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Найти в интернете'),
           tooltip: LunoraLocalization.text('Найти книги в интернете'),
+          icon: Icons.travel_explore_rounded,
           onPressed: _openWebSearch,
-          icon: const Icon(Icons.travel_explore_rounded),
         ),
-        IconButton(
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Добавить'),
           tooltip: LunoraLocalization.text('Добавить книгу'),
+          icon: Icons.add_rounded,
           onPressed: () => _openEditor(),
-          icon: const Icon(Icons.add_rounded),
         ),
-        IconButton(
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Импорт'),
           tooltip: LunoraLocalization.text('Импортировать из Excel'),
+          icon: Icons.file_upload_outlined,
           onPressed: _importBooks,
-          icon: const Icon(Icons.file_upload_outlined),
         ),
-        IconButton(
-          tooltip: LunoraLocalization.text('Обновить'),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Обновить'),
+          icon: Icons.refresh_rounded,
           onPressed: _refresh,
-          icon: const Icon(Icons.refresh_rounded),
         ),
       ],
     );
@@ -527,88 +537,26 @@ class _BooksPageState extends State<BooksPage> {
     );
   }
 
-  Widget _buildSearch(LunoraPalette palette) {
-    return TextField(
+  Widget _buildSearch() {
+    return LunoraSectionSearchField(
       controller: _searchController,
-      onChanged: (value) {
-        setState(() {
-          _searchQuery = value.trim();
-        });
-      },
-      style: TextStyle(color: palette.text),
-      decoration: InputDecoration(
-        hintText: LunoraLocalization.text('Найти книгу, автора или жанр...'),
-        hintStyle: TextStyle(color: palette.secondary),
-        prefixIcon: Icon(Icons.search_rounded, color: palette.secondary),
-        suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() {
-                    _searchQuery = '';
-                  });
-                },
-                icon: Icon(Icons.close_rounded, color: palette.secondary),
-              )
-            : null,
-        filled: true,
-        fillColor: palette.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: palette.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: palette.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: palette.accent),
-        ),
-      ),
+      hintText: LunoraLocalization.text('Найти книгу, автора или жанр...'),
+      onChanged: (value) => setState(() => _searchQuery = value.trim()),
     );
   }
 
-  Widget _buildFilters(LunoraPalette palette) {
-    final filters = [
-      ('all', LunoraLocalization.text('Все', 'All')), 
-      ('reading', LunoraLocalization.text('Читаю', 'Reading')), 
-      ('completed', LunoraLocalization.text('Прочитано', 'Read')), 
-      ('planned', LunoraLocalization.text('В планах', 'Planned')), 
-      ('favorites', LunoraLocalization.text('Избранное', 'Favorites')), 
+  Widget _buildFilters() {
+    final filters = <(String, String)>[
+      ('all', LunoraLocalization.text('Все', 'All')),
+      ('reading', LunoraLocalization.text('Читаю', 'Reading')),
+      ('completed', LunoraLocalization.text('Прочитано', 'Read')),
+      ('planned', LunoraLocalization.text('В планах', 'Planned')),
+      ('favorites', LunoraLocalization.text('Избранное', 'Favorites')),
     ];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: filters.map((filter) {
-          final selected = _selectedFilter == filter.$1;
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilterChip(
-              label: Text(filter.$2),
-              selected: selected,
-              onSelected: (_) {
-                setState(() {
-                  _selectedFilter = filter.$1;
-                });
-              },
-              selectedColor: palette.sagePanel,
-              backgroundColor: palette.surface,
-              checkmarkColor: palette.accent,
-              side: BorderSide(
-                color: selected ? palette.accent : palette.border,
-              ),
-              labelStyle: TextStyle(
-                color: selected ? palette.accent : palette.secondary,
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-              ),
-            ),
-          );
-        }).toList(),
-      ),
+    return LunoraSectionFilters(
+      items: filters,
+      selected: _selectedFilter,
+      onSelected: (value) => setState(() => _selectedFilter = value),
     );
   }
 

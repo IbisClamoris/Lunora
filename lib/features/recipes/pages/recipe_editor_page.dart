@@ -2,11 +2,13 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_section_save_action.dart';
 
 import '../../../core/localization/lunora_localization.dart';
 
 import 'package:uuid/uuid.dart';
 
+import '../../../shared/widgets/lunora_section_field_decoration.dart';
 import '../../../core/storage/storage_service.dart';
 import '../models/recipe_entry.dart';
 import '../models/recipe_ingredient.dart';
@@ -344,12 +346,12 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
       maxLines: maxLines,
       keyboardType: keyboardType,
       validator: validator,
-      decoration: InputDecoration(
+      decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
         labelText: label,
         hintText: hint,
         border: const OutlineInputBorder(),
         alignLabelWithHint: maxLines > 1,
-      ),
+      )),
     );
   }
 
@@ -442,10 +444,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                   ),
                   TextField(
                     controller: ingredient.nameController,
-                    decoration: InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Название продукта'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -456,21 +458,21 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          decoration: InputDecoration(
+                          decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                             labelText: LunoraLocalization.text('Количество'),
                             border: OutlineInputBorder(),
-                          ),
+                          )),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: TextField(
                           controller: ingredient.unitController,
-                          decoration: InputDecoration(
+                          decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                             labelText: LunoraLocalization.text('Единица'),
                             hintText: LunoraLocalization.text('г, мл, шт.'),
                             border: OutlineInputBorder(),
-                          ),
+                          )),
                         ),
                       ),
                     ],
@@ -478,10 +480,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: ingredient.notesController,
-                    decoration: InputDecoration(
+                    decoration: LunoraSectionFieldDecoration.apply(context, InputDecoration(
                       labelText: LunoraLocalization.text('Примечание'),
                       border: OutlineInputBorder(),
-                    ),
+                    )),
                   ),
                 ],
               ),
@@ -544,11 +546,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
       appBar: AppBar(
         title: Text(_isEditing ? LunoraLocalization.text('Редактирование рецепта') : LunoraLocalization.text('Новый рецепт')),
         actions: [
-          IconButton(
-            tooltip: LunoraLocalization.text('Сохранить'),
-            onPressed: _isSaving || _isLoading ? null : _saveRecipe,
-            icon: const Icon(Icons.check),
-          ),
+          LunoraSectionSaveAction(onPressed: _saveRecipe, isLoading: _isSaving || _isLoading),
         ],
       ),
       body: _isLoading

@@ -1,6 +1,7 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../shared/widgets/lunora_theme_decoration.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/import_export/models/history_entry.dart';
@@ -522,7 +523,9 @@ class _DataHistoryPageState extends State<DataHistoryPage>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _buildPageHeader(isCompact),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 8),
+                        const LunoraThemeDivider(height: 36, opacity: 0.58),
+                        const SizedBox(height: 12),
                         Expanded(child: _buildContent(isWide)),
                       ],
                     ),

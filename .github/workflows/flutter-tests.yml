@@ -4,12 +4,29 @@ on:
   push:
     branches:
       - main
+      - release/1.0.12-cross-platform
+      - release/1.0.22
+      - release/1.0.22-ui-sync
+      - ui/unified-cross-platform-sections
+      - feature/1.0.23-cloud-backup
+      - feature/dropbox-cloud-backup
+      - integration/cloud-backup-excel-reconcile
+      - release/1.0.23
+      - integration/sync-main-v1.0.24
+      - fix/restore-finance-savings
+      - fix/excel-import-ui
     tags:
       - "v*"
   pull_request:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      publish_test_prerelease:
+        description: Publish a separate test release with Windows installer and Android APK
+        required: true
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -26,7 +43,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.0
           cache: true
 
       - name: Read and validate application version
@@ -60,7 +77,14 @@ jobs:
         run: flutter test
 
       - name: Build Windows release
-        run: flutter build windows --release --dart-define=APP_VERSION=${{ steps.app-version.outputs.version }}
+        env:
+          GOOGLE_WINDOWS_CLIENT_SECRET: ${{ secrets.GOOGLE_WINDOWS_CLIENT_SECRET }}
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GOOGLE_WINDOWS_CLIENT_SECRET)) {
+            throw "Missing repository secret GOOGLE_WINDOWS_CLIENT_SECRET. Add the Windows Desktop OAuth client secret in GitHub Settings > Secrets and variables > Actions."
+          }
+          flutter build windows --release --dart-define=APP_VERSION=${{ steps.app-version.outputs.version }} --dart-define=GOOGLE_WINDOWS_CLIENT_SECRET=$env:GOOGLE_WINDOWS_CLIENT_SECRET
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
@@ -99,7 +123,7 @@ jobs:
           retention-days: 14
 
       - name: Upload release bundle
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/ui/unified-cross-platform-sections' || github.ref == 'refs/heads/release/1.0.22' || github.ref == 'refs/heads/release/1.0.22-ui-sync' || github.ref == 'refs/heads/feature/1.0.23-cloud-backup' || github.ref == 'refs/heads/feature/dropbox-cloud-backup' || github.ref == 'refs/heads/integration/cloud-backup-excel-reconcile' || github.ref == 'refs/heads/release/1.0.23'))
         uses: actions/upload-artifact@v4
         with:
           name: lunora-release-bundle
@@ -109,30 +133,408 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  publish-release:
-    name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: test-build
+  android-smoke-build:
+    name: Build signed Android ARM64 release APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.0
+          cache: true
+
+      - name: Generate Android platform scaffold
+        run: |
+          flutter create --platforms=android --org com.ibisclamoris --project-name lunora .
+          rm -f test/widget_test.dart
+
+      - name: Generate Android launcher icons
+        run: |
+          python -m pip install --disable-pip-version-check cairosvg
+          python .github/scripts/generate-android-icons.py
+
+      - name: Configure Android manifest for updates and scheduled notifications
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          permissions = (
+              "android.permission.INTERNET",
+              "android.permission.REQUEST_INSTALL_PACKAGES",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.RECEIVE_BOOT_COMPLETED",
+          )
+          for permission in permissions:
+              if permission not in source:
+                  line = f'    <uses-permission android:name="{permission}" />'
+                  source, count = re.subn(r"<manifest[^>]*>", lambda m: m.group(0) + "\\n" + line, source, count=1)
+                  if count != 1:
+                      raise SystemExit(f"Could not add {permission}")
+          receivers = """
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                          <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                          <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                      </intent-filter>
+                  </receiver>
+          """
+          if "ScheduledNotificationReceiver" not in source:
+              source, count = re.subn(r"</application>", receivers + "\\n    </application>", source, count=1)
+              if count != 1:
+                  raise SystemExit("Could not register scheduled notification receivers")
+          manifest.write_text(source, encoding="utf-8")
+          PY
+
+      - name: Enable Android core library desugaring
+        run: |
+          if [ -f android/app/build.gradle.kts ]; then
+            cat >> android/app/build.gradle.kts <<'EOF'
+          android {
+              compileOptions { isCoreLibraryDesugaringEnabled = true }
+          }
+          dependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") }
+          EOF
+          elif [ -f android/app/build.gradle ]; then
+            cat >> android/app/build.gradle <<'EOF'
+          android {
+              compileOptions { coreLibraryDesugaringEnabled true }
+          }
+          dependencies { coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4' }
+          EOF
+          else
+            exit 1
+          fi
+
+      - name: Configure permanent Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import base64, os, re
+          from pathlib import Path
+          names = ("ANDROID_KEYSTORE_BASE64", "ANDROID_KEY_ALIAS", "ANDROID_STORE_PASSWORD", "ANDROID_KEY_PASSWORD")
+          values = {name: os.environ.get(name, "") for name in names}
+          if not all(values.values()):
+              raise SystemExit("Permanent Android signing secrets are required for a stable release.")
+          keystore = Path("android/app/lunora-upload-key.jks")
+          keystore.write_bytes(base64.b64decode(values["ANDROID_KEYSTORE_BASE64"], validate=True))
+          path = Path("android/app/build.gradle.kts")
+          groovy = Path("android/app/build.gradle")
+          if not path.exists():
+              path = groovy
+          content = path.read_text(encoding="utf-8")
+          if path.suffix == ".kts":
+              block = '''
+              signingConfigs {
+                  create("release") {
+                      storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword = System.getenv("ANDROID_STORE_PASSWORD")
+                      keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          '''
+              content, n = re.subn(r"android\s*\{", lambda m: m.group(0) + block, content, count=1)
+              if n != 1: raise SystemExit("Could not configure Kotlin release signing")
+              content, n = re.subn(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)', 'signingConfig = signingConfigs.getByName("release")', content)
+          else:
+              block = '''
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword System.getenv("ANDROID_STORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          '''
+              content, n = re.subn(r"android\\s*\\{", lambda m: m.group(0) + block, content, count=1)
+              if n != 1: raise SystemExit("Could not configure Groovy release signing")
+              content, n = re.subn(r"signingConfig\s+signingConfigs\.debug", "signingConfig signingConfigs.release", content)
+          if n < 1: raise SystemExit("Could not switch release build to permanent signing")
+          path.write_text(content, encoding="utf-8")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"ANDROID_KEYSTORE_PATH={Path.cwd() / keystore}\n")
+          PY
+
+      - name: Print Android signing certificate SHA-1
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          fingerprint=$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_STORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk '/SHA1:/{sub(/^.*SHA1:[[:space:]]*/, ""); print; exit}')
+          if [ -z "$fingerprint" ]; then
+            echo "Could not read the Android signing certificate SHA-1 fingerprint."
+            exit 1
+          fi
+          echo "Android signing certificate SHA-1: $fingerprint"
+
+      - name: Prepare assets and install dependencies
+        run: |
+          mkdir -p assets/branding/theme_icons
+          flutter pub get
+
+      - name: Install Linux native test dependencies
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libgtk-3-dev libx11-dev libxi-dev
+
+      - name: Run Flutter tests
+        run: flutter test
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
+
+      - name: Build signed Android APK
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          BUILD_NUMBER=$((888 + GITHUB_RUN_NUMBER))
+          echo "Android versionCode: $BUILD_NUMBER"
+          flutter build apk --release --target-platform android-arm64 --target lib/main_android.dart --build-number "$BUILD_NUMBER"
+
+      - name: Generate APK checksum
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/ui/unified-cross-platform-sections' || github.ref == 'refs/heads/release/1.0.22' || github.ref == 'refs/heads/release/1.0.22-ui-sync' || github.ref == 'refs/heads/feature/1.0.23-cloud-backup' || github.ref == 'refs/heads/feature/dropbox-cloud-backup' || github.ref == 'refs/heads/integration/cloud-backup-excel-reconcile' || github.ref == 'refs/heads/release/1.0.23'))
+        run: sha256sum build/app/outputs/flutter-apk/app-release.apk | sed 's#app-release.apk#Lunora-Android-arm64.apk#' > build/app/outputs/flutter-apk/Lunora-Android-arm64.apk.sha256
+
+      - name: Upload Android release bundle
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/ui/unified-cross-platform-sections' || github.ref == 'refs/heads/release/1.0.22' || github.ref == 'refs/heads/release/1.0.22-ui-sync' || github.ref == 'refs/heads/feature/1.0.23-cloud-backup' || github.ref == 'refs/heads/feature/dropbox-cloud-backup' || github.ref == 'refs/heads/integration/cloud-backup-excel-reconcile' || github.ref == 'refs/heads/release/1.0.23'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: lunora-android-release-bundle
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/Lunora-Android-arm64.apk.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  normalize-android-release-history:
+    name: Normalize historical Android releases
+    if: false
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Download installer and checksum
-        uses: actions/download-artifact@v8
+      - name: Standardize Android release titles and notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          repository = "IbisClamoris/Lunora"
+          token = os.environ["GH_TOKEN"]
+          releases = {
+              "android-v1.0.8": (
+                  "Lunora 1.0.8 | Android ARM64",
+                  """## English
+
+          First Android release baseline for Lunora. This release provides the Android ARM64 APK. The matching SHA-256 file is attached for download verification.
+
+          **Installation:** Download `Lunora-Android-arm64.apk` below, open it on your Android device, and confirm installation.
+
+          ## Русский
+
+          Первая базовая версия Lunora для Android. Релиз содержит APK для устройств Android ARM64. Рядом приложен файл SHA-256 для проверки загрузки.
+
+          **Установка:** Скачайте `Lunora-Android-arm64.apk`, откройте файл на устройстве Android и подтвердите установку.
+
+          **Платформа:** Android ARM64  
+          **Файлы:** APK и SHA-256  
+          **Полный список изменений:** [сравнение с предыдущей версией](https://github.com/IbisClamoris/Lunora/compare/v1.0.7...android-v1.0.8)
+          """
+              ),
+              "android-v1.0.9": (
+                  "Lunora 1.0.9 | Android ARM64",
+                  """## English
+
+          Added Android backup import and export. The release includes the Android ARM64 APK and its SHA-256 checksum.
+
+          **Installation:** Download `Lunora-Android-arm64.apk`, open it on your Android device, and confirm installation.
+
+          ## Русский
+
+          Добавлены импорт и экспорт резервных копий на Android. Релиз содержит APK для Android ARM64 и контрольную сумму SHA-256.
+
+          **Установка:** Скачайте `Lunora-Android-arm64.apk`, откройте его на устройстве Android и подтвердите установку.
+
+          **Платформа:** Android ARM64  
+          **Файлы:** APK и SHA-256  
+          **Полный список изменений:** [1.0.8 → 1.0.9](https://github.com/IbisClamoris/Lunora/compare/android-v1.0.8...android-v1.0.9)
+          """
+              ),
+              "android-v1.0.10": (
+                  "Lunora 1.0.10 | Android ARM64",
+                  """## English
+
+          Fixed SHA-256 checksum parsing in the Android in-app updater. The release includes the Android ARM64 APK and its checksum.
+
+          **Installation:** Download `Lunora-Android-arm64.apk`, open it on your Android device, and confirm installation.
+
+          ## Русский
+
+          Исправлено чтение контрольной суммы SHA-256 при обновлении Android-приложения из интерфейса Lunora. Релиз содержит APK для Android ARM64 и файл контрольной суммы.
+
+          **Установка:** Скачайте `Lunora-Android-arm64.apk`, откройте его на устройстве Android и подтвердите установку.
+
+          **Платформа:** Android ARM64  
+          **Файлы:** APK и SHA-256  
+          **Полный список изменений:** [1.0.9 → 1.0.10](https://github.com/IbisClamoris/Lunora/compare/android-v1.0.9...android-v1.0.10)
+          """
+              ),
+              "android-v1.0.11": (
+                  "Lunora 1.0.11 | Android ARM64",
+                  """## English
+
+          Added an entry to Android Settings for managing local backups. The release includes the Android ARM64 APK and its SHA-256 checksum.
+
+          **Installation:** Download `Lunora-Android-arm64.apk`, open it on your Android device, and confirm installation.
+
+          ## Русский
+
+          Добавлен пункт управления локальными резервными копиями в настройках Android. Релиз содержит APK для Android ARM64 и контрольную сумму SHA-256.
+
+          **Установка:** Скачайте `Lunora-Android-arm64.apk`, откройте его на устройстве Android и подтвердите установку.
+
+          **Платформа:** Android ARM64  
+          **Файлы:** APK и SHA-256  
+          **Полный список изменений:** [1.0.10 → 1.0.11](https://github.com/IbisClamoris/Lunora/compare/android-v1.0.10...android-v1.0.11)
+          """
+              ),
+          }
+
+          for tag, (name, body) in releases.items():
+              request = urllib.request.Request(
+                  f"https://api.github.com/repos/{repository}/releases/tags/{tag}",
+                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"},
+              )
+              with urllib.request.urlopen(request) as response:
+                  release = json.load(response)
+              payload = json.dumps({"name": name, "body": body}).encode()
+              update = urllib.request.Request(
+                  f"https://api.github.com/repos/{repository}/releases/{release['id']}",
+                  data=payload,
+                  method="PATCH",
+                  headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28"},
+              )
+              with urllib.request.urlopen(update) as response:
+                  updated = json.load(response)
+              print(f"Updated {updated['tag_name']}: {updated['name']}")
+          PY
+
+  publish-release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/1.0.22-ui-sync' || github.ref == 'refs/heads/release/1.0.23'
+    needs: [test-build, android-smoke-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows installer and checksum
+        uses: actions/download-artifact@v4
         with:
           name: lunora-release-bundle
           path: dist
 
+      - name: Download Android APK and checksum
+        uses: actions/download-artifact@v4
+        with:
+          name: lunora-android-release-bundle
+          path: dist
+
+      - name: Rename Android APK
+        run: mv dist/app-release.apk dist/Lunora-Android-arm64.apk
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Lunora ${{ github.ref_name }}
-          generate_release_notes: true
+          tag_name: v1.0.24
+          target_commitish: release/1.0.23
+          name: Lunora v1.0.24 | Windows + Android
+          body: |
+            ## English
+
+            Lunora v1.0.24 includes the Windows x64 installer and Android ARM64 APK. Both downloads include SHA-256 checksums.
+
+            ## Русский
+
+            Lunora v1.0.24 включает установщик Windows x64 и APK для Android ARM64. Для обоих файлов приложены контрольные суммы SHA-256.
+
+            See the assets below for both platform installers.
+
+            См. файлы ниже для обеих платформ.
           files: |
             dist/*.exe
+            dist/*.apk
             dist/*.sha256
           fail_on_unmatched_files: true
           make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-test-prerelease:
+    name: Publish test prerelease for installation checks
+    if: (github.event_name == 'workflow_dispatch' && inputs.publish_test_prerelease) || (github.event_name == 'push' && (github.ref == 'refs/heads/ui/unified-cross-platform-sections' || github.ref == 'refs/heads/release/1.0.22' || github.ref == 'refs/heads/release/1.0.22-ui-sync'))
+    needs: [test-build, android-smoke-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows installer and checksum
+        uses: actions/download-artifact@v4
+        with:
+          name: lunora-release-bundle
+          path: dist
+
+      - name: Download Android APK and checksum
+        uses: actions/download-artifact@v4
+        with:
+          name: lunora-android-release-bundle
+          path: dist
+
+      - name: Rename Android APK
+        run: mv dist/app-release.apk dist/Lunora-Android-arm64.apk
+
+      - name: Publish test prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test-unified-ui-${{ github.run_number }}
+          name: Lunora 1.0.21 | Unified UI test ${{ github.run_number }}
+          prerelease: true
+          draft: false
+          make_latest: false
+          body: |
+            ## English
+
+            Test prerelease for validating the unified section UI on Windows and Android. This is not a stable release.
+
+            ## Русский
+
+            Тестовый предварительный релиз для проверки унифицированного интерфейса разделов на Windows и Android. Это не стабильный релиз.
+          files: |
+            dist/*.exe
+            dist/*.apk
+            dist/*.sha256
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

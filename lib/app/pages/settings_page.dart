@@ -4,13 +4,16 @@ import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/lunora_section_header.dart';
+import '../../shared/widgets/lunora_theme_decoration.dart';
 
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/settings/settings_service.dart';
 import '../../core/platform/windows_autostart_service.dart';
 import 'backup_management_page.dart';
+import 'cloud_sync_page.dart';
 import '../../core/platform/update_service.dart';
+import '../../features/notifications/services/system_notification_service.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -74,6 +77,32 @@ class _SettingsPageState extends State<SettingsPage> {
         });
       }
     }
+  }
+
+  Future<void> _setNotificationsEnabled(bool enabled) async {
+    if (enabled && Platform.isAndroid) {
+      try {
+        final granted =
+            await SystemNotificationService.instance.requestPermission();
+        if (!granted) {
+          _showMessage(
+            _settings.language == AppLanguage.english
+                ? 'Allow notifications for Lunora in Android settings to receive reminders.'
+                : 'Разреши уведомления для Lunora в настройках Android, чтобы получать напоминания.',
+          );
+          return;
+        }
+      } catch (error) {
+        _showMessage(
+          _settings.language == AppLanguage.english
+              ? 'Could not request notification permission: $error'
+              : 'Не удалось запросить разрешение на уведомления: $error',
+        );
+        return;
+      }
+    }
+
+    await _update(_settings.copyWith(notificationsEnabled: enabled));
   }
 
   Future<void> _setWindowsAutostart(bool enabled) async {
@@ -546,6 +575,11 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Future<void> _openCloudSync() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CloudSyncPage()));
+  }
+
   Future<void> _openBackupManagement() async {
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const BackupManagementPage()));
@@ -564,7 +598,9 @@ class _SettingsPageState extends State<SettingsPage> {
               : LunoraLocalization.text('Настрой Lunora под себя', 'Make Lunora your own'),
           icon: Icons.tune_rounded,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 8),
+        const LunoraThemeDivider(height: 36, opacity: 0.58),
+        const SizedBox(height: 16),
 
         // Внешний вид
         _section(
@@ -594,7 +630,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   DropdownMenuItem(
                     value: AppThemeMode.system,
                     child: Text(
-                      LunoraLocalization.text('Как в Windows', 'System'),
+                      LunoraLocalization.text('Как в системе', 'System'),
                     ),
                   ),
                 ],
@@ -827,8 +863,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: LunoraLocalization.text('Уведомления'),
               control: _switch(
                 value: _settings.notificationsEnabled,
-                onChanged: (value) =>
-                    _update(_settings.copyWith(notificationsEnabled: value)),
+                onChanged: _setNotificationsEnabled,
               ),
             ),
             _settingRow(
@@ -924,6 +959,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ],
         ),
 
+        if (Platform.isWindows) ...[
         // Запуск и поведение
         _section(
           title: _settings.language == AppLanguage.english
@@ -986,6 +1022,31 @@ class _SettingsPageState extends State<SettingsPage> {
                 label: Text(_settings.language == AppLanguage.english
                     ? 'Check now'
                     : 'Проверить сейчас'),
+              ),
+            ),
+          ],
+        ),
+
+        ],
+
+        _section(
+          title: _settings.language == AppLanguage.english ? 'Cloud storage' : 'Облачные хранилища',
+          icon: Icons.cloud_sync_outlined,
+          children: [
+            Text(
+              _settings.language == AppLanguage.english
+                  ? 'Connect Google Drive, Dropbox, OneDrive or MEGA to store encrypted backups. Multiple accounts are supported.'
+                  : 'Подключай Google Drive, Dropbox, OneDrive или MEGA для хранения зашифрованных резервных копий. Можно использовать несколько аккаунтов.',
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _saving ? null : _openCloudSync,
+                icon: const Icon(Icons.cloud_outlined),
+                label: Text(_settings.language == AppLanguage.english
+                    ? 'Cloud account'
+                    : 'Аккаунт и синхронизация'),
               ),
             ),
           ],

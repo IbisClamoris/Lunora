@@ -196,11 +196,19 @@ internal sealed class InstallerForm : Form
             await using (var input = Assembly.GetExecutingAssembly().GetManifestResourceStream("Lunora.Installer.Lunora-Payload.exe") ?? throw new InvalidOperationException("Не найден пакет установки."))
             await using (var output = File.Create(payload)) await input.CopyToAsync(output);
             var lang = language.SelectedIndex == 0 ? "russian" : "english";
-            var args = $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG={lang} /DIR=\"{folder.Text}\"" + (desktop.Checked ? " /TASKS=desktopicon" : " /TASKS=");
+            var logPath = Path.Combine(Path.GetTempPath(), $"Lunora-Install-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+            var args = $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=\"{logPath}\" /LANG={lang} /DIR=\"{folder.Text}\"" + (desktop.Checked ? " /TASKS=desktopicon" : " /TASKS=");
             using var process = Process.Start(new ProcessStartInfo(payload, args) { UseShellExecute = false, CreateNoWindow = true }) ?? throw new InvalidOperationException("Не удалось запустить установщик.");
             await process.WaitForExitAsync();
             try { File.Delete(payload); } catch { }
-            if (process.ExitCode != 0) throw new InvalidOperationException($"Установщик завершился с кодом {process.ExitCode}.");
+            if (process.ExitCode != 0)
+            {
+                var reason = process.ExitCode == 5
+                    ? "Установка была прервана внутренним диалогом ошибки Inno Setup. В тихом режиме такие диалоги автоматически подтверждаются как Abort."
+                    : $"Установщик завершился с кодом {process.ExitCode}.";
+                var logHint = File.Exists(logPath) ? $"\n\nЖурнал установки: {logPath}" : $"\n\nЖурнал не найден. Ожидаемый путь: {logPath}";
+                throw new InvalidOperationException(reason + logHint);
+            }
             progress.Style = ProgressBarStyle.Continuous; progress.Value = 100;
             status.Text = "Lunora установлена. Ваше личное пространство готово.";
             completed = true; install.Text = "ЗАПУСТИТЬ LUNORA"; install.Enabled = true;

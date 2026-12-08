@@ -79,6 +79,20 @@ class BookMetadataService {
     }
   }
 
+  Future<String?> saveCoverFromUrl(String? value) async {
+    if (value == null || value.trim().isEmpty) return null;
+    final client = HttpClient()..connectionTimeout = _requestTimeout;
+    try {
+      return await _downloadCover(
+        client,
+        _secureImageUri(value),
+        'book_search',
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   bool _hasUsefulData(BookMetadata data) {
     return data.coverPath != null ||
         data.description.isNotEmpty ||

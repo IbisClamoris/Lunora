@@ -6,9 +6,11 @@ class DatabaseMigrations {
   static Future<void> migrate(
     Database db,
     int oldVersion,
-    int newVersion,
-  ) async {
+    int newVersion, {
+    void Function(String stage)? onProgress,
+  }) async {
     for (var version = oldVersion + 1; version <= newVersion; version++) {
+      onProgress?.call('Выполняется миграция $version из $newVersion…');
       switch (version) {
         case 1:
           await _migration1(db);
@@ -90,6 +92,12 @@ class DatabaseMigrations {
           break;
         case 27:
           await _migration27(db);
+          break;
+        case 28:
+          await _migration28(db);
+          break;
+        case 29:
+          await _migration29(db);
           break;
       }
     }
@@ -1472,6 +1480,58 @@ class DatabaseMigrations {
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_habit_completions_date
       ON habit_completions(habit_id, completed_on)
+    ''');
+  }
+
+  // MIGRATION 28: knowledge attachments and multiple links.
+  static Future<void> _migration28(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS knowledge_attachments (
+        id TEXT PRIMARY KEY, entry_id TEXT NOT NULL, file_name TEXT NOT NULL,
+        stored_name TEXT NOT NULL, file_path TEXT NOT NULL, mime_type TEXT,
+        file_size INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL,
+        FOREIGN KEY (entry_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS knowledge_links (
+        id TEXT PRIMARY KEY, entry_id TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
+        url TEXT NOT NULL, created_at TEXT NOT NULL,
+        FOREIGN KEY (entry_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_knowledge_attachments_entry ON knowledge_attachments(entry_id, created_at)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_knowledge_links_entry ON knowledge_links(entry_id, created_at)');
+  }
+
+  // MIGRATION 29: recurring finance budgets.
+  static Future<void> _migration29(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS finance_budget_templates (
+        category_id TEXT PRIMARY KEY,
+        limit_minor INTEGER NOT NULL CHECK (limit_minor > 0),
+        is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (category_id) REFERENCES finance_categories(id)
+          ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_finance_budget_templates_active
+      ON finance_budget_templates(is_active)
+    ''');
+    // Preserve the user's existing budget setup as recurring defaults.
+    await db.execute('''
+      INSERT OR IGNORE INTO finance_budget_templates
+        (category_id, limit_minor, is_active, created_at, updated_at)
+      SELECT b.category_id, b.limit_minor, 1, b.created_at, b.updated_at
+      FROM finance_budgets b
+      WHERE (b.year * 100 + b.month) = (
+        SELECT MAX(previous.year * 100 + previous.month)
+        FROM finance_budgets previous
+        WHERE previous.category_id = b.category_id
+      )
     ''');
   }
 

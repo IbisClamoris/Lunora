@@ -1,4 +1,6 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/shared/widgets/lunora_confirm_dialog.dart';
 
 import 'dart:convert';
 import 'dart:io';
@@ -12,6 +14,7 @@ import '../../../core/theme/lunora_theme_assets.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/import_export/services/excel_service.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 import '../../../core/import_export/models/import_result.dart';
 import '../../../app/pages/workbook_import_preview_page.dart';
 import '../services/diary_excel_import_service.dart';
@@ -94,12 +97,24 @@ class _DiaryPageState extends State<DiaryPage> {
       final document = await ExcelService.instance.readWorkbook(
         File(result.path!),
       );
+      if (!mounted) return;
       final importResult = await Navigator.of(context).push<ImportResult>(
-        MaterialPageRoute<ImportResult>(
+        MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
             title: LunoraLocalization.text('Предпросмотр импорта дневника'),
-            onImport: () => DiaryExcelImportService.instance.importWorkbook(document),
+            onImport: () {
+              if (SectionExcelImportService.instance.isSectionExport(
+                sectionKey: 'diary',
+                document: document,
+              )) {
+                return SectionExcelImportService.instance.importWorkbook(
+                  sectionKey: 'diary',
+                  document: document,
+                );
+              }
+              return DiaryExcelImportService.instance.importWorkbook(document);
+            },
           ),
         ),
       );
@@ -203,26 +218,12 @@ class _DiaryPageState extends State<DiaryPage> {
   }
 
   Future<void> _deleteEntry(DiaryEntry entry) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(LunoraLocalization.text('Удалить запись?')),
-        content: Text(
-          LunoraLocalization.text(
-            LunoraLocalization.text('Эта запись будет удалена без возможности восстановления.', 'This entry will be permanently deleted.'),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(LunoraLocalization.text('Отмена')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(LunoraLocalization.text('Удалить')),
-          ),
-        ],
-      ),
+      title: LunoraLocalization.text('Удалить запись?'),
+      message: LunoraLocalization.text('Эта запись будет удалена без возможности восстановления.', 'This entry will be permanently deleted.'),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
 
     if (confirmed != true || !mounted) return;
@@ -445,6 +446,11 @@ class _DiaryPageState extends State<DiaryPage> {
                 ),
                 icon: Icons.menu_book_rounded,
                 actions: [
+                  OutlinedButton.icon(
+                    onPressed: () => SectionExcelExportLauncher.open(context, 'diary'),
+                    icon: const Icon(Icons.file_download_outlined),
+                    label: Text(LunoraLocalization.text('Экспорт Excel')),
+                  ),
                   OutlinedButton.icon(
                     onPressed: _importDiary,
                     icon: const Icon(Icons.file_upload_outlined),

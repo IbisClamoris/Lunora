@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/notification_item.dart';
 import '../repositories/notification_repository.dart';
 import 'notification_scheduler.dart';
+import 'system_notification_service.dart';
 
 class NotificationService extends ChangeNotifier {
   NotificationService._();
@@ -165,6 +166,7 @@ class NotificationService extends ChangeNotifier {
 
     if (isDelivered) return;
 
+    await SystemNotificationService.instance.cancel(existing.id);
     await _repository.delete(existing.id);
 
     notifyListeners();
@@ -186,6 +188,7 @@ class NotificationService extends ChangeNotifier {
           notification.metadata[_deliveryStatusKey] == _deliveredStatus;
 
       if (!isDelivered) {
+        await SystemNotificationService.instance.cancel(notification.id);
         await _repository.delete(notification.id);
       }
     }
