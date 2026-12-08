@@ -1,0 +1,170 @@
+name: Complete Android release descriptions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/complete-android-release-descriptions.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update the two verified Android release descriptions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json, os, time
+          from urllib.request import Request, urlopen
+
+          repo = os.environ["REPOSITORY"]
+          base = f"https://api.github.com/repos/{repo}"
+          headers = {
+              "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "Lunora-Android-release-description-maintenance"
+          }
+
+          bodies = {
+            "android-v1.0.20": """**English**
+
+          Lunora Android v1.0.20 improves the reliability of the Android update flow. This release focuses on safer automatic update checks and clearer handling when the downloaded APK cannot be opened by the installer.
+
+          #### What's included
+          - Automatic update checks now record the check time only after a successful response, so a network failure does not suppress the next scheduled check for 12 hours.
+          - The update flow verifies whether Android successfully opened the downloaded APK installer and reports a failure when it could not.
+          - Added Android validation for the update reliability changes.
+
+          #### Platform and files
+          - Android ARM64 package: `Lunora-Android-arm64.apk`
+          - SHA-256 checksum file is provided.
+
+          #### Installation
+          Download the APK from the Assets section and install it on a compatible Android ARM64 device.
+
+          **Full changelog:** [Compare v1.0.19...android-v1.0.20](https://github.com/IbisClamoris/Lunora/compare/v1.0.19...android-v1.0.20)
+
+          ---
+
+          **Русский**
+
+          Lunora Android v1.0.20 повышает надёжность процесса обновления приложения на Android. Основное внимание уделено безопасной автоматической проверке обновлений и более понятной обработке ситуаций, когда Android не может открыть загруженный APK-файл установщиком.
+
+          #### Что нового
+          - Время автоматической проверки обновлений теперь сохраняется только после успешного ответа сервера. Сбой сети больше не блокирует следующую плановую проверку на 12 часов.
+          - При обновлении проверяется, удалось ли Android открыть загруженный APK-файл для установки. Если открыть установщик не получилось, приложение сообщает об ошибке.
+          - Добавлена проверка Android-сборки для изменений, связанных с надёжностью обновлений.
+
+          #### Платформа и файлы
+          - Пакет Android ARM64: `Lunora-Android-arm64.apk`
+          - Приложён файл контрольной суммы SHA-256.
+
+          #### Установка
+          Скачайте APK из раздела Assets и установите его на совместимое устройство Android ARM64.
+
+          **Полный список изменений:** [Сравнить v1.0.19...android-v1.0.20](https://github.com/IbisClamoris/Lunora/compare/v1.0.19...android-v1.0.20)""",
+
+            "android-v1.0.21": """**English**
+
+          Lunora Android v1.0.21 strengthens the Android release pipeline to make published APKs more consistent and predictable. This is a release-process update; it does not introduce a separately documented set of user-facing app features.
+
+          #### What's included
+          - Prevents stale Android builds from overwriting newer release assets.
+          - Uses monotonic Android version codes to support correct upgrade ordering.
+          - Builds Android release packages from the current release branch source.
+          - Updates the Android release version to 1.0.21.
+
+          #### Platform and files
+          - Android ARM64 package: `Lunora-Android-arm64.apk`
+          - SHA-256 checksum file is provided.
+
+          #### Installation
+          Download the APK from the Assets section and install it on a compatible Android ARM64 device.
+
+          **Full changelog:** [Compare android-v1.0.20...android-v1.0.21](https://github.com/IbisClamoris/Lunora/compare/android-v1.0.20...android-v1.0.21)
+
+          ---
+
+          **Русский**
+
+          Lunora Android v1.0.21 улучшает процесс подготовки и публикации Android-релизов, делая выпуск APK более предсказуемым. Это обновление процесса сборки и публикации. Отдельный набор пользовательских функций приложения для этой версии не заявлен.
+
+          #### Что нового
+          - Добавлена защита от публикации устаревших Android-сборок поверх более новых релизных файлов.
+          - Используются монотонно возрастающие Android versionCode для корректного порядка обновлений.
+          - Android-релиз собирается из актуального исходного кода релизной ветки.
+          - Обновлена версия Android-релиза до 1.0.21.
+
+          #### Платформа и файлы
+          - Пакет Android ARM64: `Lunora-Android-arm64.apk`
+          - Приложён файл контрольной суммы SHA-256.
+
+          #### Установка
+          Скачайте APK из раздела Assets и установите его на совместимое устройство Android ARM64.
+
+          **Полный список изменений:** [Сравнить android-v1.0.20...android-v1.0.21](https://github.com/IbisClamoris/Lunora/compare/android-v1.0.20...android-v1.0.21)"""
+          }
+
+          def api(url, method="GET", payload=None):
+              data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode()
+              req = Request(url, data=data, headers=headers, method=method)
+              with urlopen(req, timeout=30) as res:
+                  raw = res.read()
+                  return json.loads(raw.decode()) if raw else {}
+
+          releases = api(base + "/releases?per_page=100")
+          found = set()
+          for release in releases:
+              tag = release["tag_name"]
+              if tag in bodies:
+                  api(base + f"/releases/{release['id']}", "PATCH", {"body": bodies[tag]})
+                  found.add(tag)
+                  print("UPDATED", tag)
+                  time.sleep(0.2)
+          missing = set(bodies) - found
+          if missing:
+              raise RuntimeError("Missing expected releases: " + ", ".join(sorted(missing)))
+          print("Both Android release descriptions updated and API requests succeeded.")
+          PY
+
+  cleanup:
+    needs: update
+    if: success()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove temporary workflow
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from urllib.request import Request, urlopen
+          repo = os.environ["REPOSITORY"]
+          path = ".github/workflows/complete-android-release-descriptions.yml"
+          url = f"https://api.github.com/repos/{repo}/contents/{path}"
+          headers = {
+              "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "Lunora-Android-release-description-maintenance"
+          }
+          req = Request(url, headers=headers)
+          with urlopen(req, timeout=30) as response:
+              sha = json.loads(response.read().decode())["sha"]
+          payload = json.dumps({
+              "message": "chore: remove temporary Android release description workflow",
+              "sha": sha,
+              "branch": "main"
+          }).encode()
+          req = Request(url, data=payload, headers=headers, method="DELETE")
+          with urlopen(req, timeout=30) as response:
+              print("Temporary workflow removed:", response.status)
+          PY
