@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:lunora/core/navigation/lunora_navigation.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/app_theme.dart';
@@ -220,8 +221,8 @@ class _LunoraHomeState extends State<LunoraHome> {
 
   void _handleMouseNavigation(PointerDownEvent event) {
     if (!Platform.isWindows || event.kind != PointerDeviceKind.mouse) return;
-    if ((event.buttons & kBackMouseButton) != 0) { _navigateHistory(-1); }
-    else if ((event.buttons & kForwardMouseButton) != 0) { _navigateHistory(1); }
+    if ((event.buttons & 0x08) != 0) { _navigateHistory(-1); }
+    else if ((event.buttons & 0x10) != 0) { _navigateHistory(1); }
   }
 
   void _navigateHistory(int direction) {
