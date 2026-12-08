@@ -56,7 +56,7 @@ jobs:
               { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 }
             );
 
-            const protectedName = /(release|installer|setup|android.*apk|\.apk\b)/i;
+            const protectedName = /(release|installer|setup|android|\.apk\b)/i;
             const candidates = allArtifacts.filter(a => {
               if (a.expired || !a.created_at || Date.parse(a.created_at) >= cutoff) return false;
 
