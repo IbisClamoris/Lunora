@@ -280,7 +280,7 @@ jobs:
           name: Lunora-Android-arm64-${{ env.LUNORA_SIGNING_MODE }}-${{ github.sha }}
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
   publish-android-release:
     if: ${{ startsWith(github.ref, 'refs/heads/android-v') }}
