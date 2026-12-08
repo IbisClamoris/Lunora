@@ -76,9 +76,9 @@ jobs:
                 if (/(release-bundle|installer|setup)/i.test(name)) continue;
 
                 let family = 'other:' + name;
-                if (/windows/i.test(name)) family = 'windows';
+                if (/portable/i.test(name)) family = 'portable';
+                else if (/windows/i.test(name)) family = 'windows';
                 else if (/android|\.apk\b/i.test(name)) family = 'android';
-                else if (/portable/i.test(name)) family = 'portable';
 
                 const key = `${branch}::${family}`;
                 if (!groups.has(key)) groups.set(key, []);
