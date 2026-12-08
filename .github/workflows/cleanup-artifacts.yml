@@ -71,6 +71,8 @@ jobs:
                 if (a.expired || !a.created_at) continue;
                 const branch = a.workflow_run?.head_branch;
                 if (!branch) continue;
+                // Release and version branches are always preserved, regardless of age.
+                if (branch.startsWith('release/') || /^v\d/.test(branch)) continue;
 
                 const name = a.name || '';
                 if (/(release-bundle|installer|setup)/i.test(name)) continue;
