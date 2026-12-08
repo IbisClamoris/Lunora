@@ -5,7 +5,7 @@
 
 Lunora is a personal workspace for Windows and Android that brings your plans, thoughts, interests, and everyday activities together in one place. Organize your routines, collect things you love, keep meaningful notes, and shape the app around the way you live.
 
-[**⬇ Download Lunora 1.0.22 for Windows or Android**](https://github.com/IbisClamoris/Lunora/releases/latest)
+[**⬇ Download Lunora 1.0.24 for Windows or Android**](https://github.com/IbisClamoris/Lunora/releases/latest)
 
 ## ✨ Features
 
@@ -57,7 +57,7 @@ Existing reminders are rescheduled when the preference changes. Existing notific
 ## 🖥️ Installation
 
 1. Open the [latest stable release](https://github.com/IbisClamoris/Lunora/releases/latest).
-2. For Windows, download **Lunora-Setup-1.0.22.exe**. For Android, download **Lunora-Android-arm64.apk**.
+2. For Windows, download **Lunora-Setup-1.0.24.exe**. For Android, download **Lunora-Android-arm64.apk**.
 3. Optionally download the matching `.sha256` file and verify the checksum (see [Release verification](docs/RELEASING.md#verify-a-download)).
 4. Run the Windows installer, or open the APK on your Android device and confirm installation.
 
@@ -69,7 +69,7 @@ Lunora is designed as a personal workspace. Application binaries are installed s
 
 ## 📦 Release information
 
-- **Current version:** `1.0.22`
+- **Current version:** `1.0.24`
 - **Release channel:** Stable
 - **Supported platforms:** Windows x64 and Android ARM64
 - **Downloads:** [GitHub Releases](https://github.com/IbisClamoris/Lunora/releases)
@@ -78,6 +78,7 @@ Lunora is designed as a personal workspace. Application binaries are installed s
 
 | Version | Highlights |
 |---|---|
+| **1.0.24** | Current stable release: Windows x64 installer and Android ARM64 APK, both with SHA-256 checksums. |
 | **1.0.22** | Updated shared section actions with Android-friendly 48 dp touch targets; unified Windows and Android release pipeline. |
 | **1.0.12** | Android scheduled notifications, notification permission and reboot recovery; combined Windows and Android release pipeline. |
 | **1.0.11** | Android backup management entry added to Settings. |
@@ -113,7 +114,7 @@ Lunora is distributed under the **GNU General Public License v3.0 (GPL-3.0)**.
 
 Lunora — персональное приложение для Windows и Android, которое объединяет планы, мысли, интересы и повседневные дела. Организуй привычные занятия, собирай любимые вещи, сохраняй важные заметки и настраивай приложение под себя.
 
-[**⬇ Скачать Lunora 1.0.22 для Windows или Android**](https://github.com/IbisClamoris/Lunora/releases/latest)
+[**⬇ Скачать Lunora 1.0.24 для Windows или Android**](https://github.com/IbisClamoris/Lunora/releases/latest)
 
 ## ✨ Возможности
 
@@ -165,7 +166,7 @@ Lunora — персональное приложение для Windows и Andro
 ## 🖥️ Установка
 
 1. Открой страницу [последнего стабильного релиза](https://github.com/IbisClamoris/Lunora/releases/latest).
-2. Для Windows скачай **Lunora-Setup-1.0.22.exe**, для Android — **Lunora-Android-arm64.apk**.
+2. Для Windows скачай **Lunora-Setup-1.0.24.exe**, для Android — **Lunora-Android-arm64.apk**.
 3. При желании скачай соответствующий файл `.sha256` и проверь контрольную сумму (инструкция: [проверка релиза](docs/RELEASING.md#verify-a-download)).
 4. Запусти установщик Windows или открой APK на телефоне и подтверди установку.
 
@@ -177,7 +178,7 @@ Lunora создана как персональное приложение дл�
 
 ## 📦 Информация о релизе
 
-- **Текущая версия:** `1.0.22`
+- **Текущая версия:** `1.0.24`
 - **Канал выпуска:** Stable
 - **Платформы:** Windows x64 и Android ARM64
 - **Загрузки:** [GitHub Releases](https://github.com/IbisClamoris/Lunora/releases)
@@ -186,6 +187,7 @@ Lunora создана как персональное приложение дл�
 
 | Версия | Основные изменения |
 |---|---|
+| **1.0.24** | Актуальный стабильный релиз: установщик Windows x64 и APK Android ARM64, для обоих файлов доступны контрольные суммы SHA-256. |
 | **1.0.12** | Системные Android-напоминания, запрос разрешения и восстановление после перезагрузки; единый выпуск Windows и Android. |
 | **1.0.11** | Добавлен вход в управление резервными копиями в настройках Android. |
 | **1.0.10** | Исправлено чтение SHA-256 при обновлении Android-приложения. |
