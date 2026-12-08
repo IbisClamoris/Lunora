@@ -45,7 +45,7 @@ jobs:
                   return json.loads(raw.decode("utf-8")) if raw else {}
 
           def section(text, tag, level):
-              pattern = rf"(?ms)^{'#' * level} {re.escape(tag)}[^\\n]*\\n(.*?)(?=^{'#' * level} |\\Z)"
+              pattern = rf"(?ms)^{'#' * level} {re.escape(tag)}[^\n]*\n(.*?)(?=^{'#' * level} |\Z)"
               match = re.search(pattern, text)
               return match.group(1).strip() if match else None
 
