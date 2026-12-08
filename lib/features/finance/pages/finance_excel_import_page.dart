@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'package:lunora/core/database/database.dart';
+import 'package:lunora/core/import_export/models/spreadsheet_document.dart';
 import 'package:lunora/core/import_export/services/excel_service.dart';
 import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 import 'package:lunora/app/pages/workbook_import_preview_page.dart';
@@ -40,7 +41,7 @@ class _FinanceExcelImportPageState extends State<FinanceExcelImportPage> {
     return counts;
   }
 
-  Future<FinanceExcelImportResult> _importSectionWorkbook(document) async {
+  Future<FinanceExcelImportResult> _importSectionWorkbook(SpreadsheetDocument document) async {
     final before = await _financeCounts();
     final result = await SectionExcelImportService.instance.importWorkbook(
       sectionKey: 'finance',
@@ -53,7 +54,7 @@ class _FinanceExcelImportPageState extends State<FinanceExcelImportPage> {
       ].where((part) => part.trim().isNotEmpty).join('\n'));
     }
     final after = await _financeCounts();
-    int added(String key) => ((after[key] ?? 0) - (before[key] ?? 0)).clamp(0, 1 << 30);
+    int added(String key) => ((after[key] ?? 0) - (before[key] ?? 0)).clamp(0, 1 << 30).toInt();
     return FinanceExcelImportResult(
       accounts: added('accounts'),
       categories: added('categories'),
