@@ -453,6 +453,42 @@ class _KnowledgePageState extends State<KnowledgePage> {
     return '$day.$month.${date.year}';
   }
 
+  Future<void> _importExcel() async {
+    try {
+      final picked = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['xlsx', 'xlsm'],
+        dialogTitle: LunoraLocalization.text('Выберите книгу Excel'),
+      );
+      if (picked == null || picked.path == null) return;
+
+      final document = await ExcelService.instance.readWorkbook(File(picked.path!));
+      if (!mounted) return;
+
+      final imported = await Navigator.of(context).push<int>(
+        MaterialPageRoute<int>(
+          builder: (_) => WorkbookImportPreviewPage<int>(
+            document: document,
+            title: LunoraLocalization.text('Предпросмотр импорта знаний'),
+            onImport: () => KnowledgeExcelService.instance.importEntriesFromDocument(document),
+          ),
+        ),
+      );
+
+      if (!mounted || imported == null) return;
+      await _loadEntries();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LunoraLocalization.text('Импортировано записей: $imported'))),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LunoraLocalization.text('Ошибка импорта: $error'))),
+      );
+    }
+  }
+
   Widget _buildHeader() {
     return LunoraSectionHeader(
       title: LunoraLocalization.text('Библиотека знаний', 'Knowledge library'),
@@ -466,6 +502,11 @@ class _KnowledgePageState extends State<KnowledgePage> {
           onPressed: () => SectionExcelExportLauncher.open(context, 'knowledge'),
           icon: Icons.file_download_outlined,
           label: LunoraLocalization.text('Экспорт Excel', 'Export Excel'),
+        ),
+        LunoraSectionAction(
+          onPressed: _importExcel,
+          icon: Icons.file_upload_outlined,
+          label: LunoraLocalization.text('Импорт Excel', 'Import Excel'),
         ),
         LunoraSectionAction(
           onPressed: () => _openEditor(),
@@ -575,50 +616,6 @@ class _KnowledgePageState extends State<KnowledgePage> {
                     child: _buildToolbar(palette, compact),
                   ),
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: () => SectionExcelExportLauncher.open(context, 'knowledge'),
-                        icon: const Icon(Icons.file_download_outlined),
-                        label: const Text('Экспорт Excel'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          try {
-                            final picked = await FilePicker.pickFile(
-                              type: FileType.custom,
-                              allowedExtensions: ['xlsx', 'xlsm'],
-                            );
-                            if (picked == null || picked.path == null) return;
-                            final document = await ExcelService.instance.readWorkbook(File(picked.path!));
-                            if (!mounted) return;
-                            final imported = await Navigator.of(context).push<Object?>(
-                              MaterialPageRoute(
-                                builder: (_) => WorkbookImportPreviewPage(
-                                  document: document,
-                                  title: LunoraLocalization.text('Предпросмотр импорта знаний'),
-                                  onImport: () => KnowledgeExcelService.instance.importEntriesFromDocument(document),
-                                ),
-                              ),
-                            );
-                            if (imported == null || !mounted) return;
-                            await _loadEntries();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Импортировано записей: $imported')),
-                            );
-                          } catch (e) {
-                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Ошибка импорта: $e')),
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.file_download_outlined),
-                        label: const Text('Импорт Excel'),
-                      ),
-                    ],
-                  ),
                   const SizedBox(height: 22),
                   Row(
                     children: [
