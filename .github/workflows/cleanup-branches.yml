@@ -1,0 +1,139 @@
+name: Cleanup audited branches
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview candidates or delete the audited branches
+        required: true
+        type: choice
+        options:
+          - preview
+          - delete
+        default: preview
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: cleanup-audited-branches
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Audit and optionally delete approved branches
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Preview or delete audited branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          # Exact branch tips recorded during the audit. Any moved branch is skipped.
+          declare -A EXPECTED=(
+            ["android-v1.0.8"]="0e2f327c84d4db6d2ca138af9618b35a5e95193d"
+            ["android-v1.0.9"]="a51faa5e90ff253fc63226c0ffa4c2e3f89c6779"
+            ["android-v1.0.10"]="440a1f293f4f87379c1ec3dbb94e891314fd211e"
+            ["android-v1.0.11"]="63f85f99cb28b036275364ab05985eb2ec711a25"
+            ["feature/android-backup-restore"]="a51faa5e90ff253fc63226c0ffa4c2e3f89c6779"
+            ["feature/android-clean-rebuild"]="c472d38fcfe995ac8a0e241addc55c63308f7357"
+            ["feature/android-mobile-home-navigation"]="167a29b567cb136f483e1fd42d61b1dd3cde656e"
+            ["feature/android-mobile-redesign-incremental"]="47d0458a0b79d76e2c65c960f77a6651a02bd125"
+            ["feature/android-persistent-signing"]="0e2f327c84d4db6d2ca138af9618b35a5e95193d"
+            ["feature/android-platform-foundation"]="360229100d333dbbe57ebece4d8673c8aee591d9"
+            ["feature/android-sidebar-dashboard-search"]="01a109c18310019e02b420553acc22cad664dd43"
+            ["feature/knowledge-base-attachments-excel"]="9c3e9e2fb3d5e1edc940245a2f39a0d257b9bc78"
+            ["feature/1.0.23-cloud-sync"]="df3f9f23390b92fade57333c237fa8acbd9b3bb7"
+            ["fix/android-render-error-diagnostics"]="7496bf905528fd74b5fa756eb5d4750e7de67a95"
+            ["fix/android-startup-update-safety"]="fad7bb45c6a639495844d282055708e9639c2956"
+            ["fix/android-touch-targets"]="f8668d19a472ef91e11cbf926dc66eda92def7d8"
+            ["fix/excel-import-ui"]="c1d293bf14f3c4b72bb403876750e75c5ae8b3b6"
+            ["fix/reliable-cross-platform-updates"]="3e0eb655fc63d21e516952d21063f4281a962fbc"
+            ["fix/restore-finance-savings"]="5c03de6c1415229f231d6ace6b0c30eadea051cc"
+            ["fix/windows-installer-diagnostics"]="0ae2b7abfa7e433a00bbab6ed96c1e966deac2df"
+            ["integration/sync-main-v1.0.24"]="26bc6165fc382e45f37d62141cb9cf5f24742923"
+            ["ui/unified-cross-platform-sections"]="c5d20a4584f70a95d29065d52d9d403fe1673ede"
+          )
+
+          echo "Mode: $MODE"
+          echo "Audited allowlist: ${#EXPECTED[@]} branches"
+
+          # Refresh main and open-PR metadata before making any decisions.
+          git fetch origin main --quiet
+          OPEN_PR_HEADS="$(gh api "repos/$REPOSITORY/pulls?state=open&per_page=100" --jq '.[].head.ref' || true)"
+
+          deleted=0
+          skipped=0
+          failed=0
+
+          for branch in "${!EXPECTED[@]}"; do
+            expected="${EXPECTED[$branch]}"
+
+            case "$branch" in
+              main|release/*|v*|feature/dropbox-cloud-backup|integration/cloud-backup-excel-reconcile)
+                echo "SKIP protected name: $branch"
+                ((skipped+=1))
+                continue
+                ;;
+            esac
+
+            if ! git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch" --quiet 2>/dev/null; then
+              echo "SKIP missing or inaccessible: $branch"
+              ((skipped+=1))
+              continue
+            fi
+
+            actual="$(git rev-parse "refs/remotes/origin/$branch")"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "SKIP branch moved since audit: $branch (expected $expected, found $actual)"
+              ((skipped+=1))
+              continue
+            fi
+
+            if grep -Fxq "$branch" <<< "$OPEN_PR_HEADS"; then
+              echo "SKIP branch is head of an open PR: $branch"
+              ((skipped+=1))
+              continue
+            fi
+
+            ahead="$(git rev-list --count "origin/main..refs/remotes/origin/$branch")"
+            if [[ "$branch" != "fix/excel-import-ui" && "$branch" != "fix/windows-installer-diagnostics" && "$ahead" != "0" ]]; then
+              echo "SKIP branch contains commits not in main: $branch (ahead=$ahead)"
+              ((skipped+=1))
+              continue
+            fi
+
+            if [[ "$MODE" == "preview" ]]; then
+              echo "WOULD DELETE: $branch"
+              continue
+            fi
+
+            echo "DELETE: $branch"
+            if gh api --method DELETE "repos/$REPOSITORY/git/refs/heads/$branch"; then
+              ((deleted+=1))
+              echo "DELETED: $branch"
+            else
+              ((failed+=1))
+              echo "FAILED: $branch"
+            fi
+          done
+
+          echo
+          echo "Summary: deleted=$deleted skipped=$skipped failed=$failed"
+          if [[ "$MODE" == "preview" ]]; then
+            echo "Preview only. Re-run manually with mode=delete to remove the listed branches."
+          fi
+          if [[ "$failed" -gt 0 ]]; then
+            exit 1
+          fi
