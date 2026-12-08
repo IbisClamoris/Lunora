@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:lunora/core/navigation/lunora_navigation.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/app_theme.dart';
@@ -54,12 +55,17 @@ class _LunoraHomeState extends State<LunoraHome> {
   int _financeInitialTabIndex = 0;
   bool _openPlannerNoteOnSection = false;
 
+  final List<LunoraSection> _sectionHistory = [LunoraSection.home];
+  int _sectionHistoryIndex = 0;
+  bool _isRestoringHistory = false;
+
   static const Duration animationDuration = Duration(milliseconds: 250);
 
   @override
   void initState() {
     super.initState();
     SettingsService.instance.addListener(_onSettingsChanged);
+    _navigation.addListener(_recordSectionHistory);
 
     _notificationSubscription = SystemNotificationService
         .instance
@@ -201,6 +207,30 @@ class _LunoraHomeState extends State<LunoraHome> {
         ),
       );
     }
+  }
+
+  void _recordSectionHistory() {
+    if (_isRestoringHistory) { _isRestoringHistory = false; return; }
+    final section = _navigation.currentSection;
+    if (_sectionHistoryIndex >= 0 && _sectionHistoryIndex < _sectionHistory.length && _sectionHistory[_sectionHistoryIndex] == section) return;
+    _sectionHistory.removeRange(_sectionHistoryIndex + 1, _sectionHistory.length);
+    _sectionHistory.add(section);
+    if (_sectionHistory.length > 100) _sectionHistory.removeAt(0);
+    _sectionHistoryIndex = _sectionHistory.length - 1;
+  }
+
+  void _handleMouseNavigation(PointerDownEvent event) {
+    if (!Platform.isWindows || event.kind != PointerDeviceKind.mouse) return;
+    if ((event.buttons & 0x08) != 0) { _navigateHistory(-1); }
+    else if ((event.buttons & 0x10) != 0) { _navigateHistory(1); }
+  }
+
+  void _navigateHistory(int direction) {
+    final target = _sectionHistoryIndex + direction;
+    if (target < 0 || target >= _sectionHistory.length) return;
+    _sectionHistoryIndex = target;
+    _isRestoringHistory = true;
+    _navigation.goTo(_sectionHistory[target]);
   }
 
   void _onSettingsChanged() {
@@ -380,6 +410,7 @@ class _LunoraHomeState extends State<LunoraHome> {
   @override
   void dispose() {
     SettingsService.instance.removeListener(_onSettingsChanged);
+    _navigation.removeListener(_recordSectionHistory);
     _notificationSubscription?.cancel();
     _navigation.dispose();
     super.dispose();
@@ -419,7 +450,9 @@ class _LunoraHomeState extends State<LunoraHome> {
           });
         }
 
-        return Scaffold(
+        return Listener(
+          onPointerDown: _handleMouseNavigation,
+          child: Scaffold(
           body: LayoutBuilder(
             builder: (context, constraints) {
               final isCompact = constraints.maxWidth < _sidebarBreakpoint;
@@ -531,6 +564,7 @@ class _LunoraHomeState extends State<LunoraHome> {
               );;
             },
           ),
+        ),
         );
       },
     );

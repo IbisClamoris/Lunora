@@ -13,6 +13,7 @@ import 'package:lunora/features/finance/services/finance_excel_import_service.da
 
 import 'finance_analytics_overview.dart';
 import 'finance_budgets_page.dart';
+import 'finance_savings_goals_page.dart';
 import 'finance_excel_import_page.dart';
 
 enum _TransactionSort { dateNewest, dateOldest, amountHighest, amountLowest }
@@ -52,9 +53,9 @@ class _FinancePageState extends State<FinancePage>
   void initState() {
     super.initState();
     _tabs = TabController(
-      length: 6,
+      length: 7,
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, 5).toInt(),
+      initialIndex: widget.initialTabIndex.clamp(0, 6).toInt(),
     );
     _loadData();
   }
@@ -306,6 +307,10 @@ class _FinancePageState extends State<FinancePage>
                       text: LunoraLocalization.text('Бюджеты'),
                       icon: Icon(Icons.account_balance_outlined),
                     ),
+                    Tab(
+                      text: LunoraLocalization.text('Накопления'),
+                      icon: Icon(Icons.savings_outlined),
+                    ),
                   ],
                 ),
               ),
@@ -324,6 +329,7 @@ class _FinancePageState extends State<FinancePage>
                         _buildDebts(),
                         _buildCategories(),
                         const FinanceBudgetsPage(),
+                        const FinanceSavingsGoalsPage(),
                       ],
                     ),
             ),
