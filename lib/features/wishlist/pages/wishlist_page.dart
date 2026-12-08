@@ -1,9 +1,13 @@
+import 'package:lunora/app/services/section_excel_import_launcher.dart';
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_theme_decoration.dart';
 
+import '../../../shared/widgets/lunora_section_action.dart';
 import '../../../shared/widgets/lunora_section_header.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -66,6 +70,11 @@ class _WishlistPageState extends State<WishlistPage> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _importExcel() async {
+    final imported = await SectionExcelImportLauncher.open(context, 'wishlist');
+    if (imported && mounted) await _loadData();
   }
 
   Future<void> _openEditor() async {
@@ -190,7 +199,9 @@ class _WishlistPageState extends State<WishlistPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeader(palette),
-          const SizedBox(height: 22),
+          const SizedBox(height: 8),
+          const LunoraThemeDivider(height: 42, opacity: 0.72),
+          const SizedBox(height: 14),
           _buildStatistics(palette),
           const SizedBox(height: 22),
           _buildControls(palette),
@@ -209,10 +220,20 @@ class _WishlistPageState extends State<WishlistPage> {
       ),
       icon: Icons.auto_awesome_rounded,
       actions: [
-        FilledButton.icon(
+        LunoraSectionAction(
+          onPressed: _importExcel,
+          icon: Icons.file_upload_outlined,
+          label: LunoraLocalization.text('Импорт Excel', 'Import Excel'),
+        ),
+        LunoraSectionAction(
+          onPressed: () => SectionExcelExportLauncher.open(context, 'wishlist'),
+          icon: Icons.file_download_outlined,
+          label: LunoraLocalization.text('Экспорт Excel', 'Export Excel'),
+        ),
+        LunoraSectionAction(
           onPressed: _openEditor,
-          icon: const Icon(Icons.add),
-          label: Text(LunoraLocalization.text('Добавить желание')),
+          icon: Icons.add,
+          label: LunoraLocalization.text('Добавить желание', 'Add wish'),
         ),
       ],
     );

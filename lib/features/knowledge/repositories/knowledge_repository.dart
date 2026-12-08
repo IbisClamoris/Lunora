@@ -1,8 +1,14 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/database.dart';
 import '../models/knowledge_entry.dart';
+import '../models/knowledge_attachment.dart';
+import '../../../core/storage/storage_service.dart';
 
 typedef KnowledgeDatabaseProvider = Future<Database> Function();
 
@@ -154,6 +160,13 @@ class KnowledgeRepository {
 
   Future<void> delete(String id) async {
     final db = await _database;
+    final attachments = await getAttachments(id);
+    for (final attachment in attachments) {
+      final file = File(attachment.filePath);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    }
 
     await db.transaction((txn) async {
       await txn.delete('knowledge_entries', where: 'id = ?', whereArgs: [id]);
@@ -210,6 +223,135 @@ class KnowledgeRepository {
     );
 
     return (result.first['total'] as int?) ?? 0;
+  }
+
+  Future<List<KnowledgeAttachment>> getAttachments(String entryId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'knowledge_attachments',
+      where: 'entry_id = ?',
+      whereArgs: [entryId],
+      orderBy: 'created_at ASC',
+    );
+    return rows.map(KnowledgeAttachment.fromMap).toList();
+  }
+
+  Future<KnowledgeAttachment> addAttachment(String entryId, File source) async {
+    if (!await source.exists())
+      throw const FileSystemException('Файл не найден.');
+    final dir = await StorageService.instance.attachmentsDirectory;
+    final id = _uuid.v4();
+    final extension = p.extension(source.path);
+    final storedName = '$id$extension';
+    final target = await source.copy(p.join(dir.path, storedName));
+    final now = DateTime.now();
+    final attachment = KnowledgeAttachment(
+      id: id,
+      entryId: entryId,
+      fileName: p.basename(source.path),
+      filePath: target.path,
+      fileSize: await target.length(),
+      createdAt: now,
+    );
+    final db = await _database;
+    await db.insert('knowledge_attachments', {
+      'id': id,
+      'entry_id': entryId,
+      'file_name': attachment.fileName,
+      'stored_name': storedName,
+      'file_path': target.path,
+      'file_size': attachment.fileSize,
+      'created_at': now.toIso8601String(),
+    });
+    return attachment;
+  }
+
+  Future<KnowledgeAttachment> addAttachmentBytes(
+    String entryId,
+    String fileName,
+    Uint8List bytes,
+  ) async {
+    final dir = await StorageService.instance.attachmentsDirectory;
+    final id = _uuid.v4();
+    final storedName = '$id${p.extension(fileName)}';
+    final target = File(p.join(dir.path, storedName));
+    await target.writeAsBytes(bytes, flush: true);
+    final now = DateTime.now();
+    final attachment = KnowledgeAttachment(
+      id: id,
+      entryId: entryId,
+      fileName: p.basename(fileName),
+      filePath: target.path,
+      fileSize: bytes.length,
+      createdAt: now,
+    );
+    final db = await _database;
+    await db.insert('knowledge_attachments', {
+      'id': id,
+      'entry_id': entryId,
+      'file_name': attachment.fileName,
+      'stored_name': storedName,
+      'file_path': target.path,
+      'file_size': attachment.fileSize,
+      'created_at': now.toIso8601String(),
+    });
+    return attachment;
+  }
+
+  Future<void> deleteAttachment(KnowledgeAttachment attachment) async {
+    final db = await _database;
+    await db.delete(
+      'knowledge_attachments',
+      where: 'id = ?',
+      whereArgs: [attachment.id],
+    );
+    final file = File(attachment.filePath);
+    if (await file.exists()) await file.delete();
+  }
+
+  Future<List<KnowledgeLink>> getLinks(String entryId) async {
+    final db = await _database;
+    final rows = await db.query(
+      'knowledge_links',
+      where: 'entry_id = ?',
+      whereArgs: [entryId],
+      orderBy: 'created_at ASC',
+    );
+    return rows.map(KnowledgeLink.fromMap).toList();
+  }
+
+  Future<KnowledgeLink> addLink(
+    String entryId, {
+    required String title,
+    required String url,
+  }) async {
+    final normalized = _normalizeUrl(url);
+    final uri = Uri.tryParse(normalized ?? '');
+    if (uri == null ||
+        uri.host.isEmpty ||
+        !['http', 'https'].contains(uri.scheme))
+      throw const FormatException('Введите корректную ссылку http или https.');
+    final link = KnowledgeLink(
+      id: _uuid.v4(),
+      entryId: entryId,
+      title: title.trim().isEmpty ? normalized! : title.trim(),
+      url: normalized!,
+      createdAt: DateTime.now(),
+    );
+    final db = await _database;
+    await db.insert('knowledge_links', {
+      'id': link.id,
+      'entry_id': entryId,
+      'title': link.title,
+      'url': link.url,
+      'created_at': link.createdAt.toIso8601String(),
+    });
+    return link;
+  }
+
+  Future<void> deleteLink(String id) async {
+    final db = await _database;
+    await db.delete('knowledge_links', where: 'id = ?', whereArgs: [id]);
   }
 
   String? _normalizeUrl(String? value) {

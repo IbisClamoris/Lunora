@@ -9,11 +9,13 @@ class LunoraThemeBackdrop extends StatelessWidget {
     required this.child,
     this.opacity = .13,
     this.enabled = true,
+    this.showDivider = false,
     super.key,
   });
   final Widget child;
   final double opacity;
   final bool enabled;
+  final bool showDivider;
   @override
   Widget build(BuildContext context) {
     final settings = SettingsService.instance.settings;
@@ -38,7 +40,29 @@ class LunoraThemeBackdrop extends StatelessWidget {
                 ),
               ),
             ),
-          Positioned.fill(child: child),
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(top: enabled && showDivider ? 36 : 0),
+              child: child,
+            ),
+          ),
+          if (enabled && showDivider)
+            Positioned(
+              top: 0,
+              left: 18,
+              right: 18,
+              height: 36,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: dark ? .48 : .78,
+                  child: SvgPicture.asset(
+                    LunoraThemeAssets.divider(settings.colorTheme),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
           if (enabled)
             Positioned(
               right: -42,

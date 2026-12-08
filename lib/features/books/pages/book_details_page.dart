@@ -1,4 +1,5 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'package:lunora/shared/widgets/lunora_confirm_dialog.dart';
 
 import 'dart:io';
 
@@ -62,31 +63,12 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
   }
 
   Future<void> _deleteBook() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(LunoraLocalization.text('Удалить книгу?')),
-          content: Text(
-            LunoraLocalization.text(
-              LunoraLocalization.text('Книга «${_book.title}» будет удалена из библиотеки.', 'Book “${_book.title}” will be removed from the library.'),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(LunoraLocalization.text('Отмена')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red.shade400,
-              ),
-              child: Text(LunoraLocalization.text('Удалить')),
-            ),
-          ],
-        );
-      },
+      title: LunoraLocalization.text('Удалить книгу?'),
+      message: LunoraLocalization.text('Книга «${_book.title}» будет удалена из библиотеки.', 'Book “${_book.title}” will be removed from the library.'),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
 
     if (confirmed != true || !mounted) return;

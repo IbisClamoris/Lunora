@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lunora/shared/widgets/lunora_theme_decoration.dart';
 import 'package:lunora/shared/widgets/lunora_section_header.dart';
 
 import 'package:lunora/features/notifications/models/notification_item.dart';
@@ -888,7 +889,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildHeader(context, palette, compact),
-                      SizedBox(height: compact ? 14 : 18),
+                      const SizedBox(height: 8),
+                      const LunoraThemeDivider(height: 42, opacity: 0.72),
+                      SizedBox(height: compact ? 10 : 12),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [

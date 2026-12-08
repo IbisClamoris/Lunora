@@ -1,5 +1,9 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 import 'package:flutter/material.dart';
+import '../../shared/widgets/lunora_theme_decoration.dart';
 
 import '../../core/services/backup_service.dart';
 import '../../core/services/restore_service.dart';
@@ -60,10 +64,23 @@ class _BackupManagementPageState extends State<BackupManagementPage> {
 
     try {
       final backup = await _backupService.createBackup();
+      String? exportedTo;
+      if (Platform.isAndroid) {
+        exportedTo = await _backupService.exportBackup(backup);
+      }
       await _loadBackups();
 
       if (mounted) {
-        _showMessage(LunoraLocalization.text('Резервная копия создана: ${backup.fileName}', 'Backup created: ${backup.fileName}'));
+        final message = exportedTo == null
+            ? LunoraLocalization.text(
+                'Копия создана в памяти приложения: ${backup.fileName}',
+                'Backup created in app storage: ${backup.fileName}',
+              )
+            : LunoraLocalization.text(
+                'Резервная копия создана и сохранена в выбранное место.',
+                'Backup created and saved to the selected location.',
+              );
+        _showMessage(message);
       }
     } catch (error) {
       _showMessage(LunoraLocalization.text('Ошибка создания копии: $error', 'Could not create backup: $error'));
@@ -73,6 +90,72 @@ class _BackupManagementPageState extends State<BackupManagementPage> {
           _working = false;
         });
       }
+    }
+  }
+
+
+  Future<void> _exportBackup(BackupInfo backup) async {
+    setState(() => _working = true);
+    try {
+      final destination = await _backupService.exportBackup(backup);
+      if (destination != null && mounted) {
+        _showMessage(
+          LunoraLocalization.text(
+            'Резервная копия сохранена.',
+            'Backup saved.',
+          ),
+        );
+      }
+    } catch (error) {
+      _showMessage(
+        LunoraLocalization.text(
+          'Не удалось экспортировать копию: $error',
+          'Could not export backup: $error',
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _importBackup() async {
+    try {
+      final selected = await FilePicker.pickFile(
+        dialogTitle: LunoraLocalization.text(
+          'Выбери резервную копию Lunora',
+          'Select a Lunora backup',
+        ),
+      );
+      if (selected == null || !mounted) return;
+
+      final bytes = await selected.readAsBytes();
+      if (bytes.isEmpty) {
+        throw Exception('Выбранный файл пуст или не удалось его прочитать.');
+      }
+
+      setState(() => _working = true);
+      final imported = await _backupService.importBackup(
+        bytes: bytes,
+        fileName: selected.name,
+      );
+      await _loadBackups();
+      if (mounted) {
+        _showMessage(
+          LunoraLocalization.text(
+            'Резервная копия импортирована: ${imported.fileName}',
+            'Backup imported: ${imported.fileName}',
+          ),
+        );
+      }
+    } catch (error) {
+      _showMessage(
+        LunoraLocalization.text(
+          'Не удалось импортировать копию: $error',
+          'Could not import backup: $error',
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _working = false);
     }
   }
 
@@ -253,6 +336,11 @@ class _BackupManagementPageState extends State<BackupManagementPage> {
                   label: Text(LunoraLocalization.text('Восстановить')),
                 ),
                 OutlinedButton.icon(
+                  onPressed: _working ? null : () => _exportBackup(backup),
+                  icon: const Icon(Icons.save_alt_outlined),
+                  label: Text(LunoraLocalization.text('Экспортировать')),
+                ),
+                OutlinedButton.icon(
                   onPressed: _working ? null : () => _deleteBackup(backup),
                   icon: const Icon(Icons.delete_outline),
                   label: Text(LunoraLocalization.text('Удалить')),
@@ -318,7 +406,9 @@ class _BackupManagementPageState extends State<BackupManagementPage> {
                 '${LunoraLocalization.text('Создавай резервные копии и восстанавливай ')}данные приложения при необходимости.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
+              const LunoraThemeDivider(height: 36, opacity: 0.58),
+              const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
@@ -326,6 +416,17 @@ class _BackupManagementPageState extends State<BackupManagementPage> {
                   icon: const Icon(Icons.backup_outlined),
                   label: Text(
                     LunoraLocalization.text('Создать резервную копию'),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _working ? null : _importBackup,
+                  icon: const Icon(Icons.file_open_outlined),
+                  label: Text(
+                    LunoraLocalization.text('Импортировать копию из файла'),
                   ),
                 ),
               ),

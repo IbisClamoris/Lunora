@@ -17,14 +17,23 @@ class SectionExcelImportService {
     'planner': ['planner_goals', 'tasks', 'notes'],
     'study': ['study_subjects', 'study_periods', 'study_items'],
     'finance': [
-      'finance_accounts', 'finance_categories', 'finance_transactions',
-      'finance_debts', 'finance_debt_payments', 'finance_budgets',
+      'finance_accounts',
+      'finance_categories',
+      'finance_transactions',
+      'finance_debts',
+      'finance_debt_payments',
+      'finance_budgets',
+      'finance_budget_templates',
       'finance_savings_goals',
     ],
+    // Attachments are files stored outside SQLite. Excel cannot restore their
+    // binary content or valid local paths; cloud backup handles those assets.
     'knowledge': ['knowledge_entries', 'knowledge_links'],
     'movies': ['movie_entries', 'movie_episodes', 'movie_watch_history', 'movie_genres'],
     'recipes': [
-      'recipe_entries', 'recipe_ingredients', 'recipe_steps',
+      'recipe_entries',
+      'recipe_ingredients',
+      'recipe_steps',
       'recipe_meal_plan_entries',
     ],
     'wishlist': ['wishlist_entries'],
@@ -47,6 +56,7 @@ class SectionExcelImportService {
     'Кредиты': 'finance_debts',
     'Платежи по кредитам': 'finance_debt_payments',
     'Бюджеты': 'finance_budgets',
+    'Шаблоны бюджетов': 'finance_budget_templates',
     'Накопления': 'finance_savings_goals',
     'Записи': 'knowledge_entries',
     'Ссылки': 'knowledge_links',
@@ -70,7 +80,7 @@ class SectionExcelImportService {
     required String sectionKey,
     required SpreadsheetDocument document,
   }) {
-    final tables = _sectionTables[sectionKey];
+    final tables = _sectionTables[sectionKey.trim().toLowerCase()];
     if (tables == null) return false;
     return document.sheets.any((sheet) {
       final table = _sheetTables[sheet.name.trim()];
@@ -88,7 +98,7 @@ class SectionExcelImportService {
     required String sectionKey,
     required SpreadsheetDocument document,
   }) async {
-    final tables = _sectionTables[sectionKey];
+    final tables = _sectionTables[sectionKey.trim().toLowerCase()];
     if (tables == null) {
       return ImportResult.failure(
         message: 'Импорт Excel не поддерживается для этого раздела.',
@@ -106,19 +116,35 @@ class SectionExcelImportService {
           if (table == null || !tables.contains(table)) continue;
           if (sheet.rows.length < 2) continue;
 
-          final schema = await transaction.rawQuery(
-            'PRAGMA table_info($table)',
-          );
+          final schema = await transaction.rawQuery('PRAGMA table_info($table)');
           final allowedColumns = schema
               .map((column) => column['name']?.toString() ?? '')
               .where((name) => name.isNotEmpty)
               .toSet();
+
+          // Resolve human-readable Excel headers against the actual SQLite
+          // schema using the exact same formatter as the exporter. This avoids
+          // lossy reverse conversion and keeps the allow-list authoritative.
+          final headerToColumn = <String, String>{};
+          for (final column in allowedColumns) {
+            final key = _headerKey(_headerLabel(column));
+            if (headerToColumn.containsKey(key)) {
+              throw FormatException(
+                'Неоднозначное имя столбца в таблице «$table».',
+              );
+            }
+            headerToColumn[key] = column;
+          }
+
           final headers = sheet.rows.first
               .map((value) => value?.toString().trim() ?? '')
               .toList();
-          final columns = headers.map(_columnName).toList();
+          final columns = headers.map((header) {
+            return headerToColumn[_headerKey(header)];
+          }).toList();
 
-          if (columns.any((column) => column == null || !allowedColumns.contains(column))) {
+          if (columns.any((column) => column == null) ||
+              columns.toSet().length != columns.length) {
             throw FormatException(
               'Структура листа «${sheet.name}» не соответствует формату экспорта Lunora.',
             );
@@ -128,9 +154,9 @@ class SectionExcelImportService {
             final row = <String, Object?>{};
             for (var index = 0; index < columns.length; index++) {
               final column = columns[index]!;
-              final value = index < cells.length ? cells[index] : null;
-              row[column] = value;
+              row[column] = index < cells.length ? cells[index] : null;
             }
+
             if (row.values.every(
               (value) => value == null || value.toString().trim().isEmpty,
             )) {
@@ -178,22 +204,17 @@ class SectionExcelImportService {
     }
   }
 
-  String? _columnName(String header) {
-    final normalized = header.trim().toLowerCase();
-    const known = <String, String>{
-      'id': 'id',
-      'name': 'name',
-      'title': 'title',
-    };
-    if (known.containsKey(normalized)) return known[normalized];
-
-    // Export headers are humanized snake_case names. Match only a reversible
-    // ASCII representation so arbitrary user-provided headers cannot become
-    // SQL identifiers.
-    final candidate = normalized
-        .replaceAll(RegExp(r'[^a-z0-9 ]'), '')
-        .replaceAll(RegExp(r'\s+'), '_');
-    if (RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(candidate)) return candidate;
-    return null;
+  String _headerLabel(String value) {
+    final spaced = value
+        .replaceAllMapped(
+          RegExp(r'([a-z0-9])([A-Z])'),
+          (match) => '${match[1]} ${match[2]}',
+        )
+        .replaceAll('_', ' ')
+        .trim();
+    if (spaced.isEmpty) return value;
+    return spaced[0].toUpperCase() + spaced.substring(1);
   }
+
+  String _headerKey(String value) => value.trim().toLowerCase();
 }

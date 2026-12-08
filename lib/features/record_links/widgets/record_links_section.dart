@@ -1,3 +1,4 @@
+import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/database/database.dart';
@@ -245,18 +246,12 @@ class _RecordLinksSectionState extends State<RecordLinksSection> {
   }
 
   Future<void> _remove(LinkedRecord item) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(LunoraLocalization.text('Удалить связь?', 'Remove link?')),
-        content: Text(LunoraLocalization.text('Сами записи и заметки останутся без изменений.', 'The records and notes themselves will not be changed.')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(LunoraLocalization.text('Отмена', 'Cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(LunoraLocalization.text('Удалить', 'Remove'))),
-        ],
-      ),
+      title: LunoraLocalization.text('Удалить связь?', 'Remove link?'),
+      message: LunoraLocalization.text('Сами записи и заметки останутся без изменений.', 'The records and notes themselves will not be changed.'),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Remove'),
     );
     if (confirmed != true) return;
     await RecordLinkRepository.instance.delete(item.link.id);

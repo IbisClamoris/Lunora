@@ -1,9 +1,12 @@
 import 'package:lunora/core/localization/lunora_localization.dart';
 
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:sqflite_common/sqlite_api.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:lunora/core/database/database.dart';
@@ -119,6 +122,105 @@ class BackupService {
       } finally {
         _isCreatingBackup = false;
       }
+    }
+  }
+
+
+  /// Copies an app-private backup to a user-selected location. On Android,
+  /// file_picker uses the Storage Access Framework, so no broad storage
+  /// permission or hard-coded public directory is required.
+  Future<String?> exportBackup(BackupInfo backup) async {
+    final source = File(backup.filePath);
+    if (!await source.exists() || p.extension(source.path).toLowerCase() != '.db') {
+      throw Exception('Файл резервной копии не найден.');
+    }
+
+    final bytes = await source.readAsBytes();
+    final savedPath = await FilePicker.saveFile(
+      dialogTitle: LunoraLocalization.text(
+        'Сохранить резервную копию',
+        'Save backup',
+      ),
+      fileName: backup.fileName,
+      bytes: bytes,
+    );
+
+    return savedPath?.toString();
+  }
+
+  /// Imports a user-selected SQLite backup into Lunora's private backup
+  /// directory after validating its integrity. The original source is untouched.
+  Future<BackupInfo> importBackup({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    if (bytes.isEmpty || !fileName.toLowerCase().endsWith('.db')) {
+      throw Exception('Выбранный файл не является резервной копией Lunora.');
+    }
+
+    final directory = await StorageService.instance.backupsDirectory;
+    final safeName = p.basename(fileName).replaceAll(
+      RegExp(r'[^A-Za-z0-9._-]'),
+      '_',
+    );
+    final importedName =
+        'imported_${_timestamp(DateTime.now())}_${_uuid.v4().substring(0, 8)}_$safeName';
+    final target = File(p.join(directory.path, importedName));
+
+    try {
+      await target.writeAsBytes(bytes, flush: true);
+      await _validateBackupDatabase(target.path);
+
+      final stat = await target.stat();
+      final backup = BackupInfo(
+        id: _uuid.v4(),
+        fileName: importedName,
+        filePath: target.path,
+        createdAt: stat.modified,
+        fileSize: stat.size,
+        status: 'success',
+      );
+
+      await _notify(
+        type: NotificationType.success,
+        eventType: 'backup_imported',
+        title: LunoraLocalization.text(
+          'Резервная копия импортирована',
+          'Backup imported',
+        ),
+        message: importedName,
+        metadata: {'fileName': importedName, 'fileSize': stat.size},
+      );
+
+      return backup;
+    } catch (_) {
+      if (await target.exists()) await target.delete();
+      rethrow;
+    }
+  }
+
+  Future<void> _validateBackupDatabase(String path) async {
+    final database = await LunoraDatabase.openDatabaseAtPath(
+      path,
+      options: OpenDatabaseOptions(readOnly: true),
+    );
+    try {
+      final result = await database.rawQuery('PRAGMA integrity_check');
+      final integrity = result.isEmpty
+          ? null
+          : result.first['integrity_check']?.toString().toLowerCase();
+      if (integrity != 'ok') {
+        throw Exception('Файл повреждён или не является базой данных Lunora.');
+      }
+
+      final tables = await database.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'settings'",
+      );
+      if (tables.isEmpty) {
+        throw Exception('В файле отсутствует структура базы данных Lunora.');
+      }
+    } finally {
+      if (database.isOpen) await database.close();
     }
   }
 

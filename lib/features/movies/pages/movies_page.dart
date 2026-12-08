@@ -1,14 +1,23 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
 
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
+
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/lunora_theme_decoration.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/settings/settings_service.dart';
 import '../../../core/theme/lunora_theme_assets.dart';
+import '../../../core/import_export/services/excel_service.dart';
+import '../../../app/pages/workbook_import_preview_page.dart';
 
 import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_search_field.dart';
+import '../../../shared/widgets/lunora_section_filters.dart';
 
 import '../models/movie_entry.dart';
 import '../../collections/widgets/add_to_collection_button.dart';
@@ -17,6 +26,7 @@ import 'movie_details_page.dart';
 import 'movie_editor_page.dart';
 import 'movie_web_search_page.dart';
 import '../services/movie_metadata_service.dart';
+import '../services/movie_excel_import_service.dart';
 
 class MoviesPage extends StatefulWidget {
   const MoviesPage({super.key});
@@ -53,6 +63,38 @@ class _MoviesPageState extends State<MoviesPage> {
   Future<void> _refresh() async {
     setState(_loadMovies);
     await _moviesFuture;
+  }
+
+  Future<void> _importMovies() async {
+    try {
+      final picked = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['xlsx', 'xlsm'],
+      );
+      if (picked == null || picked.path == null) return;
+      final document = await ExcelService.instance.readWorkbook(File(picked.path!));
+      if (!mounted) return;
+      final result = await Navigator.of(context).push<Object?>(
+        MaterialPageRoute(
+          builder: (_) => WorkbookImportPreviewPage(
+            document: document,
+            title: LunoraLocalization.text('Предпросмотр импорта фильмов и сериалов'),
+            onImport: () => MovieExcelImportService.instance.importWorkbook(document),
+          ),
+        ),
+      );
+      if (result == null || !mounted) return;
+      await _refresh();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LunoraLocalization.text('Импорт фильмов и сериалов завершён.'))),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LunoraLocalization.text('Ошибка импорта: $error'))),
+      );
+    }
   }
 
   Future<void> _openExternalSearch() async {
@@ -148,6 +190,8 @@ class _MoviesPageState extends State<MoviesPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final compact = MediaQuery.sizeOf(context).width < 520;
+    final horizontalPadding = compact ? 16.0 : 28.0;
 
     return Scaffold(
       body: FutureBuilder<List<MovieEntry>>(
@@ -171,18 +215,27 @@ class _MoviesPageState extends State<MoviesPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(28, 28, 28, 12),
-                  sliver: SliverToBoxAdapter(child: _buildHeader(colors)),
+                  padding: EdgeInsets.fromLTRB(horizontalPadding, compact ? 14 : 28, horizontalPadding, 10),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeader(colors),
+                        const SizedBox(height: 8),
+                        const LunoraThemeDivider(height: 42, opacity: 0.72),
+                      ],
+                    ),
+                  ),
                 ),
 
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                   sliver: SliverToBoxAdapter(
                     child: _buildStatistics(movies, colors),
                   ),
                 ),
 
-                const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                SliverToBoxAdapter(child: SizedBox(height: compact ? 16 : 28)),
 
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -192,13 +245,13 @@ class _MoviesPageState extends State<MoviesPage> {
                 ),
 
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 12),
-                  sliver: SliverToBoxAdapter(child: _buildSearch(colors)),
+                  padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 10),
+                  sliver: SliverToBoxAdapter(child: _buildSearch()),
                 ),
 
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
-                  sliver: SliverToBoxAdapter(child: _buildFilters(colors)),
+                  sliver: SliverToBoxAdapter(child: _buildFilters()),
                 ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 20)),
@@ -210,7 +263,7 @@ class _MoviesPageState extends State<MoviesPage> {
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(28, 0, 28, 32),
+                    padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 24),
                     sliver: SliverLayoutBuilder(
                       builder: (context, constraints) {
                         final width = constraints.crossAxisExtent;
@@ -250,11 +303,6 @@ class _MoviesPageState extends State<MoviesPage> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openEditor(),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(LunoraLocalization.text('Добавить')),
-      ),
     );
   }
 
@@ -266,10 +314,25 @@ class _MoviesPageState extends State<MoviesPage> {
       ),
       icon: Icons.movie_filter_rounded,
       actions: [
-        OutlinedButton.icon(
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Экспорт Excel'),
+          icon: Icons.file_download_outlined,
+          onPressed: () => SectionExcelExportLauncher.open(context, 'movies'),
+        ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Импорт Excel'),
+          icon: Icons.file_upload_outlined,
+          onPressed: _importMovies,
+        ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Найти в интернете'),
+          icon: Icons.travel_explore_rounded,
           onPressed: _openExternalSearch,
-          icon: const Icon(Icons.travel_explore_rounded, size: 18),
-          label: Text(LunoraLocalization.text('Найти в интернете')),
+        ),
+        LunoraSectionAction(
+          label: LunoraLocalization.text('Добавить', 'Add'),
+          icon: Icons.add_rounded,
+          onPressed: () => _openEditor(),
         ),
       ],
     );
@@ -378,40 +441,16 @@ class _MoviesPageState extends State<MoviesPage> {
     );
   }
 
-  Widget _buildSearch(ColorScheme colors) {
-    return TextField(
+  Widget _buildSearch() {
+    return LunoraSectionSearchField(
       controller: _searchController,
-      onChanged: (value) {
-        setState(() => _searchQuery = value.trim());
-      },
-      decoration: InputDecoration(
-        hintText: LunoraLocalization.text('Найти фильм, сериал или жанр...'),
-        prefixIcon: const Icon(Icons.search_rounded),
-        suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() => _searchQuery = '');
-                },
-                icon: const Icon(Icons.close_rounded),
-              )
-            : null,
-        filled: true,
-        fillColor: colors.surfaceContainerLow,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: colors.outlineVariant),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: colors.outlineVariant),
-        ),
-      ),
+      hintText: LunoraLocalization.text('Найти фильм, сериал или жанр...'),
+      onChanged: (value) => setState(() => _searchQuery = value.trim()),
     );
   }
 
-  Widget _buildFilters(ColorScheme colors) {
-    final filters = <(String, String)>[
+  Widget _buildFilters() {
+    const filters = <(String, String)>[
       ('all', 'Всё'),
       ('movies', 'Фильмы'),
       ('series', 'Сериалы'),
@@ -421,36 +460,12 @@ class _MoviesPageState extends State<MoviesPage> {
       ('on_hold', 'Отложено'),
       ('dropped', 'Брошено'),
     ];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: filters.map((filter) {
-          final selected = _selectedFilter == filter.$1;
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: Text(LunoraLocalization.text(filter.$2)),
-              selected: selected,
-              onSelected: (_) {
-                setState(() => _selectedFilter = filter.$1);
-              },
-              selectedColor: colors.primaryContainer,
-              backgroundColor: colors.surfaceContainerLow,
-              side: BorderSide(
-                color: selected ? colors.primary : colors.outlineVariant,
-              ),
-              labelStyle: TextStyle(
-                color: selected
-                    ? colors.onPrimaryContainer
-                    : colors.onSurfaceVariant,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          );
-        }).toList(),
-      ),
+    return LunoraSectionFilters(
+      items: filters
+          .map((item) => (item.$1, LunoraLocalization.text(item.$2)))
+          .toList(),
+      selected: _selectedFilter,
+      onSelected: (value) => setState(() => _selectedFilter = value),
     );
   }
 

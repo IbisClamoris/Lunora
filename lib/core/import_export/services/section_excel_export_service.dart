@@ -24,9 +24,12 @@ class SectionExcelExportService {
       'finance_transactions',
       'finance_debt_payments',
       'finance_budgets',
+      'finance_budget_templates',
       'finance_savings_goals',
     ],
-    'knowledge': ['knowledge_entries', 'knowledge_links', 'knowledge_attachments'],
+    // Attachments are external files, not workbook data. Their metadata alone
+    // cannot restore the referenced files, so they remain in cloud backups.
+    'knowledge': ['knowledge_entries', 'knowledge_links'],
     'movies': ['movie_entries', 'movie_episodes', 'movie_watch_history', 'movie_genres'],
     'recipes': [
       'recipe_entries',
@@ -67,10 +70,11 @@ class SectionExcelExportService {
     'finance_debts': 'Кредиты',
     'finance_debt_payments': 'Платежи по кредитам',
     'finance_budgets': 'Бюджеты',
+    'finance_budget_templates': 'Шаблоны бюджетов',
     'finance_savings_goals': 'Накопления',
     'knowledge_entries': 'Записи',
     'knowledge_links': 'Ссылки',
-    'knowledge_attachments': 'Вложения',
+    
     'movie_entries': 'Коллекция',
     'movie_episodes': 'Сезоны и серии',
     'movie_watch_history': 'Дневник просмотра',
@@ -114,9 +118,14 @@ class SectionExcelExportService {
           ? await database.query(table, where: 'source_module = ?', whereArgs: ['planner'])
           : await database.query(table);
       final rows = <List<Object?>>[
-        fieldNames.map(_headerLabel).toList(),
+        fieldNames.map((field) => _headerLabel(field)).toList(),
         for (final record in records)
-          fieldNames.map((field) => _excelValue(record[field])).toList(),
+          fieldNames.map((field) {
+            if (table == 'tasks' && field == 'due_time_minutes') {
+              return _formatTaskTime(record[field]);
+            }
+            return _excelValue(record[field]);
+          }).toList(),
       ];
 
       sheets.add(
@@ -141,12 +150,23 @@ class SectionExcelExportService {
   }
 
   String _headerLabel(String value) {
+    if (value == 'due_time_minutes') return 'Время';
+    if (value == 'description') return 'Описание';
     final spaced = value
         .replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (match) => '${match[1]} ${match[2]}')
         .replaceAll('_', ' ')
         .trim();
     if (spaced.isEmpty) return value;
     return spaced[0].toUpperCase() + spaced.substring(1);
+  }
+
+  Object? _formatTaskTime(Object? value) {
+    if (value == null) return 'Весь день';
+    final minutes = value is int ? value : int.tryParse(value.toString());
+    if (minutes == null) return value;
+    final hour = minutes ~/ 60;
+    final minute = minutes % 60;
+    return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
   }
 
   Object? _excelValue(Object? value) {

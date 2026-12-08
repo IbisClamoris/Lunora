@@ -1,0 +1,320 @@
+name: Android validation
+
+on:
+  push:
+    branches:
+      - feature/android-runner
+      - fix/android-touch-targets
+      - fix/android-launcher-branding
+      - fix/android-responsive-layout
+      - feature/android-sidebar-dashboard-search
+      - feature/android-clean-rebuild
+      - android-v1.0.8
+      - feature/android-persistent-signing
+      - feature/android-backup-restore
+      - 'android-v*'
+      - 'release/1.0.12-cross-platform'
+      - 'release/1.0.22-ui-sync'
+      - 'feature/knowledge-base-attachments-excel'
+      - fix/android-startup-update-safety
+      - fix/android-render-error-diagnostics
+      - fix/reliable-cross-platform-updates
+  pull_request:
+    branches:
+      - main
+      - feature/android-platform-foundation
+      - feature/android-clean-rebuild
+      - feature/android-runner
+      - fix/android-touch-targets
+      - feature/android-sidebar-dashboard-search
+      - fix/android-startup-update-safety
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-release-build:
+    name: Generate Android runner, test, and build APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.0
+          cache: true
+
+      - name: Generate Android platform project
+        run: |
+          flutter create --platforms=android --org com.ibisclamoris --project-name lunora .
+          rm -f test/widget_test.dart
+
+      - name: Generate Lunora Android launcher icons
+        run: |
+          python -m pip install --disable-pip-version-check cairosvg
+          python .github/scripts/generate-android-icons.py
+          test -s android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          test -s android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -s android/app/src/main/res/drawable-nodpi/lunora_launcher_foreground.png
+          grep -q 'android:label="Lunora"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
+
+      - name: Enable internet access for release builds
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text(encoding="utf-8")
+          permissions = (
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
+          )
+          for permission in permissions:
+              if permission.split('"')[1] not in content:
+                  content, count = re.subn(r"<manifest[^>]*>", lambda match: match.group(0) + "\\n" + permission, content, count=1)
+                  if count != 1:
+                      raise SystemExit("Could not locate Android manifest root element")
+          manifest.write_text(content, encoding="utf-8")
+          for permission in permissions:
+              if permission.split('"')[1] not in manifest.read_text(encoding="utf-8"):
+                  raise SystemExit(f"Android permission is missing: {permission}")
+          PY
+
+      - name: Configure scheduled notification receivers
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text(encoding="utf-8")
+          permission = '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />'
+          if "android.permission.RECEIVE_BOOT_COMPLETED" not in content:
+              content, count = re.subn(r"<manifest[^>]*>", lambda m: m.group(0) + "\\n" + permission, content, count=1)
+              if count != 1:
+                  raise SystemExit("Could not add RECEIVE_BOOT_COMPLETED permission")
+          receivers = """
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                          <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                          <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                      </intent-filter>
+                  </receiver>
+          """
+          if "ScheduledNotificationReceiver" not in content:
+              content, count = re.subn(r"</application>", receivers + "\\n    </application>", content, count=1)
+              if count != 1:
+                  raise SystemExit("Could not add scheduled notification receivers")
+          manifest.write_text(content, encoding="utf-8")
+          for required in ("RECEIVE_BOOT_COMPLETED", "ScheduledNotificationReceiver", "ScheduledNotificationBootReceiver"):
+              if required not in content:
+                  raise SystemExit(f"Missing Android notification setup: {required}")
+          print("Configured scheduled notification receivers and reboot restoration")
+          PY
+
+      - name: Enable Android core library desugaring
+        run: |
+          if [ -f android/app/build.gradle.kts ]; then
+            cat >> android/app/build.gradle.kts <<'EOF'
+
+          android {
+              compileOptions {
+                  isCoreLibraryDesugaringEnabled = true
+              }
+          }
+
+          dependencies {
+              coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+          }
+          EOF
+          elif [ -f android/app/build.gradle ]; then
+            cat >> android/app/build.gradle <<'EOF'
+
+          android {
+              compileOptions {
+                  coreLibraryDesugaringEnabled true
+              }
+          }
+
+          dependencies {
+              coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+          }
+          EOF
+          else
+            echo "Android app Gradle file not found" >&2
+            exit 1
+          fi
+
+      - name: Configure permanent Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import base64
+          import os
+          import re
+          from pathlib import Path
+
+          names = (
+              "ANDROID_KEYSTORE_BASE64",
+              "ANDROID_KEY_ALIAS",
+              "ANDROID_STORE_PASSWORD",
+              "ANDROID_KEY_PASSWORD",
+          )
+          values = {name: os.environ.get(name, "") for name in names}
+          present = [bool(value) for value in values.values()]
+          if not any(present):
+              print("::warning::Permanent signing secrets are not configured. This build will use a temporary CI debug key and cannot update an installed permanent-signed app.")
+              with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+                  env.write("LUNORA_SIGNING_MODE=temporary-debug\n")
+              raise SystemExit(0)
+          if not all(present):
+              raise SystemExit("Android signing secrets are incomplete. Configure all four repository secrets.")
+
+          keystore = Path("android/app/lunora-upload-key.jks")
+          keystore.write_bytes(base64.b64decode(values["ANDROID_KEYSTORE_BASE64"], validate=True))
+          if keystore.stat().st_size < 1000:
+              raise SystemExit("Decoded Android keystore is unexpectedly small.")
+
+          gradle_kts = Path("android/app/build.gradle.kts")
+          gradle_groovy = Path("android/app/build.gradle")
+          if gradle_kts.is_file():
+              path = gradle_kts
+              content = path.read_text(encoding="utf-8")
+              signing_block = '''
+              signingConfigs {
+                  create("release") {
+                      storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword = System.getenv("ANDROID_STORE_PASSWORD")
+                      keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          '''
+              content, count = re.subn(r"android\s*\{", lambda m: m.group(0) + signing_block, content, count=1)
+              if count != 1:
+                  raise SystemExit("Could not add permanent signing configuration to Gradle Kotlin DSL.")
+              content, count = re.subn(
+                  r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
+                  'signingConfig = signingConfigs.getByName("release")',
+                  content,
+              )
+          elif gradle_groovy.is_file():
+              path = gradle_groovy
+              content = path.read_text(encoding="utf-8")
+              signing_block = '''
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword System.getenv("ANDROID_STORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          '''
+              content, count = re.subn(r"android\s*\{", lambda m: m.group(0) + signing_block, content, count=1)
+              if count != 1:
+                  raise SystemExit("Could not add permanent signing configuration to Gradle Groovy DSL.")
+              content, count = re.subn(r"signingConfig\s+signingConfigs\.debug", "signingConfig signingConfigs.release", content)
+          else:
+              raise SystemExit("Generated Android app Gradle file was not found.")
+
+          if count < 1:
+              raise SystemExit("Could not replace the generated debug signing configuration.")
+          path.write_text(content, encoding="utf-8")
+          workspace = os.environ["GITHUB_WORKSPACE"]
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"ANDROID_KEYSTORE_PATH={workspace}/android/app/lunora-upload-key.jks\n")
+              env.write("LUNORA_SIGNING_MODE=permanent\n")
+          print("Permanent Android signing configured.")
+          PY
+
+      - name: Prepare repository assets and tests
+        run: |
+          mkdir -p assets/branding/theme_icons
+          rm -f test/widget_test.dart
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Install Linux native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libgtk-3-dev libx11-dev libxi-dev
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
+
+      - name: Build Android release APK
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release --target-platform android-arm64 --target lib/main_android.dart --build-number "$((1000 + GITHUB_RUN_NUMBER))"
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lunora-Android-arm64-${{ env.LUNORA_SIGNING_MODE }}-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-android-release:
+    if: ${{ startsWith(github.ref, 'refs/heads/android-v') }}
+    needs: android-release-build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v4
+
+      - name: Download Android APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Prepare APK and checksum
+        shell: bash
+        run: |
+          APK="$(find release-assets -path '*permanent*' -name app-release.apk -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "No permanently signed Android APK was found. Refusing to publish." >&2
+            exit 1
+          fi
+          cp "$APK" Lunora-Android-arm64.apk
+          sha256sum Lunora-Android-arm64.apk > Lunora-Android-arm64.apk.sha256
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: Lunora ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            Lunora-Android-arm64.apk
+            Lunora-Android-arm64.apk.sha256

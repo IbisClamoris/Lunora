@@ -1,12 +1,14 @@
-import 'package:lunora/core/localization/lunora_localization.dart';
-
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import 'package:lunora/core/database/database.dart';
+import 'package:lunora/core/import_export/models/spreadsheet_document.dart';
 import 'package:lunora/core/import_export/services/excel_service.dart';
+import 'package:lunora/core/import_export/services/section_excel_import_service.dart';
 import 'package:lunora/app/pages/workbook_import_preview_page.dart';
+import 'package:lunora/core/localization/lunora_localization.dart';
 
 import '../services/finance_excel_import_service.dart';
 
@@ -20,6 +22,49 @@ class FinanceExcelImportPage extends StatefulWidget {
 class _FinanceExcelImportPageState extends State<FinanceExcelImportPage> {
   bool _isImporting = false;
   String? _selectedFileName;
+
+  Future<Map<String, int>> _financeCounts() async {
+    final db = await LunoraDatabase.instance.database;
+    const tables = {
+      'accounts': 'finance_accounts',
+      'categories': 'finance_categories',
+      'transactions': 'finance_transactions',
+      'debts': 'finance_debts',
+      'budgets': 'finance_budgets',
+      'savingsGoals': 'finance_savings_goals',
+    };
+    final counts = <String, int>{};
+    for (final entry in tables.entries) {
+      final rows = await db.rawQuery('SELECT COUNT(*) AS count FROM ${entry.value}');
+      counts[entry.key] = (rows.first['count'] as num?)?.toInt() ?? 0;
+    }
+    return counts;
+  }
+
+  Future<FinanceExcelImportResult> _importSectionWorkbook(SpreadsheetDocument document) async {
+    final before = await _financeCounts();
+    final result = await SectionExcelImportService.instance.importWorkbook(
+      sectionKey: 'finance',
+      document: document,
+    );
+    if (!result.success) {
+      throw Exception([
+        result.message,
+        ...result.errors,
+      ].where((part) => part.trim().isNotEmpty).join('\n'));
+    }
+    final after = await _financeCounts();
+    int added(String key) => ((after[key] ?? 0) - (before[key] ?? 0)).clamp(0, 1 << 30).toInt();
+    return FinanceExcelImportResult(
+      accounts: added('accounts'),
+      categories: added('categories'),
+      transactions: added('transactions'),
+      debts: added('debts'),
+      budgets: added('budgets'),
+      savingsGoals: added('savingsGoals'),
+      skippedTransactions: 0,
+    );
+  }
 
   Future<void> _selectAndImport() async {
     if (_isImporting) return;
@@ -39,67 +84,63 @@ class _FinanceExcelImportPageState extends State<FinanceExcelImportPage> {
 
       final selectedFile = files.first;
       final path = selectedFile.path;
-
       if (path == null || path.isEmpty) {
         throw Exception('Не удалось получить путь к файлу.');
       }
 
       if (!mounted) return;
-
       setState(() {
         _selectedFileName = selectedFile.name;
       });
 
       final document = await ExcelService.instance.readWorkbook(File(path));
-
-      final budgetSheet = document.sheets.where((sheet) {
-        final name = sheet.name.trim().toLowerCase().replaceAll('ё', 'е');
-
-        return name == 'бюджет';
-      }).firstOrNull;
+      final isSectionBackup = SectionExcelImportService.instance.isSectionExport(
+        sectionKey: 'finance',
+        document: document,
+      );
 
       DateTime? budgetPeriod;
+      if (!isSectionBackup) {
+        final budgetSheet = document.sheets.where((sheet) {
+          final name = sheet.name.trim().toLowerCase().replaceAll('ё', 'е');
+          return name == 'бюджет';
+        }).firstOrNull;
 
-      if (budgetSheet != null && budgetSheet.rows.length > 1) {
-        if (!mounted) return;
-
-        budgetPeriod = await showDatePicker(
-          context: context,
-          initialDate: DateTime.now(),
-          firstDate: DateTime(2000),
-          lastDate: DateTime(2100),
-          helpText: LunoraLocalization.text('Выберите месяц бюджета'),
-          cancelText: LunoraLocalization.text('Отмена'),
-          confirmText: LunoraLocalization.text('Выбрать'),
-        );
-
-        if (budgetPeriod == null) return;
-
-        budgetPeriod = DateTime(budgetPeriod.year, budgetPeriod.month);
+        if (budgetSheet != null && budgetSheet.rows.length > 1) {
+          if (!mounted) return;
+          budgetPeriod = await showDatePicker(
+            context: context,
+            initialDate: DateTime.now(),
+            firstDate: DateTime(2000),
+            lastDate: DateTime(2100),
+            helpText: LunoraLocalization.text('Выберите месяц бюджета'),
+            cancelText: LunoraLocalization.text('Отмена'),
+            confirmText: LunoraLocalization.text('Выбрать'),
+          );
+          if (budgetPeriod == null) return;
+          budgetPeriod = DateTime(budgetPeriod.year, budgetPeriod.month);
+        }
       }
 
       if (!mounted) return;
-
-      final result = await Navigator.of(context)
-          .push<FinanceExcelImportResult>(
+      final result = await Navigator.of(context).push<FinanceExcelImportResult>(
         MaterialPageRoute<FinanceExcelImportResult>(
-          builder: (_) => WorkbookImportPreviewPage(
+          builder: (_) => WorkbookImportPreviewPage<FinanceExcelImportResult>(
             document: document,
             title: LunoraLocalization.text('Предпросмотр импорта финансов'),
-            onImport: () => FinanceExcelImportService.instance.importWorkbook(
-              document,
-              budgetPeriod: budgetPeriod,
-            ),
+            onImport: () => isSectionBackup
+                ? _importSectionWorkbook(document)
+                : FinanceExcelImportService.instance.importWorkbook(
+                    document,
+                    budgetPeriod: budgetPeriod,
+                  ),
           ),
         ),
       );
-
       if (!mounted || result == null) return;
-
-      Navigator.of(context).pop(result);
+      Navigator.of(context).pop<FinanceExcelImportResult>(result);
     } catch (error) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(LunoraLocalization.text('Ошибка импорта: $error')),

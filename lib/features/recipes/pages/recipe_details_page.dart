@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../collections/widgets/add_to_collection_action.dart';
 
 import '../../../core/localization/lunora_localization.dart';
+import '../../../shared/widgets/lunora_confirm_dialog.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
@@ -137,33 +138,12 @@ class _RecipeDetailsPageState extends State<RecipeDetailsPage> {
   }
 
   Future<void> _deleteRecipe() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(
-            LunoraLocalization.text('Удалить рецепт?', 'Delete recipe?'),
-          ),
-          content: Text(
-            LunoraLocalization.text(
-              LunoraLocalization.text('Рецепт «${_recipe.title}» будет удалён вместе со списком ингредиентов.', 'Recipe “${_recipe.title}” will be deleted together with its ingredients.'),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(LunoraLocalization.text('Отмена', 'Cancel')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-              ),
-              child: Text(LunoraLocalization.text('Удалить', 'Delete')),
-            ),
-          ],
-        );
-      },
+      title: LunoraLocalization.text('Удалить рецепт?', 'Delete recipe?'),
+      message: LunoraLocalization.text('Рецепт «${_recipe.title}» будет удалён вместе со списком ингредиентов.', 'Recipe “${_recipe.title}” will be deleted together with its ingredients.'),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
 
     if (confirmed != true || !mounted) return;

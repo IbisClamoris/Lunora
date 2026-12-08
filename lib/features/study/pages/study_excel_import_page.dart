@@ -44,19 +44,17 @@ class _StudyExcelImportPageState extends State<StudyExcelImportPage> {
 
       final document = await ExcelService.instance.readWorkbook(File(path));
 
-      final importResult = await Navigator.of(context)
-          .push<StudyExcelImportResult>(
-        MaterialPageRoute<StudyExcelImportResult>(
+      if (!mounted) return;
+      final importResult = await Navigator.of(context).push<Object?>(
+        MaterialPageRoute(
           builder: (_) => WorkbookImportPreviewPage(
             document: document,
-            title: LunoraLocalization.text('Предпросмотр импорта учебного плана'),
+            title: LunoraLocalization.text('Предпросмотр импорта учебных данных'),
             onImport: () => StudyExcelImportService.instance.importWorkbook(document),
           ),
         ),
       );
-
       if (!mounted || importResult == null) return;
-
       Navigator.of(context).pop(importResult);
     } catch (e) {
       if (!mounted) return;

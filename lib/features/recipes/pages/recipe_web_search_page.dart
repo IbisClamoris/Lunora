@@ -116,8 +116,8 @@ class _RecipeWebSearchPageState extends State<RecipeWebSearchPage> {
               alignment: Alignment.centerLeft,
               child: Text(
                 LunoraLocalization.text(
-                  'Источники: 1000.menu · povarenok.ru · eda.ru · gastronom.ru · say7.info',
-                  'Sources: 1000.menu · povarenok.ru · eda.ru · gastronom.ru · say7.info',
+                  'Источники: открытые каталоги и поисковые индексы',
+                  'Sources: open catalogues and search indexes',
                 ),
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: colors.onSurfaceVariant),

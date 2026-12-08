@@ -1,12 +1,24 @@
+import 'package:lunora/app/services/section_excel_export_launcher.dart';
+import '../../../shared/widgets/lunora_confirm_dialog.dart';
 import 'package:lunora/core/settings/settings_service.dart';
 import 'package:lunora/core/theme/lunora_theme_assets.dart';
 import 'package:lunora/core/localization/lunora_localization.dart';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/lunora_section_action.dart';
+import '../../../shared/widgets/lunora_section_header.dart';
+import '../../../shared/widgets/lunora_section_surface.dart';
+import '../../../shared/widgets/lunora_section_search_field.dart';
 import '../models/knowledge_entry.dart';
 import '../repositories/knowledge_repository.dart';
+import '../services/knowledge_excel_service.dart';
+import '../../../core/import_export/services/excel_service.dart';
+import '../../../app/pages/workbook_import_preview_page.dart';
 import 'knowledge_detail_page.dart';
 import 'knowledge_editor_page.dart';
 
@@ -117,33 +129,12 @@ class _KnowledgePageState extends State<KnowledgePage> {
   }
 
   Future<void> _deleteEntry(KnowledgeEntry entry) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showLunoraConfirmDialog(
       context: context,
-      builder: (dialogContext) {
-        final palette = Theme.of(dialogContext).extension<LunoraPalette>()!;
-
-        return AlertDialog(
-          backgroundColor: palette.surface,
-          title: Text(
-            LunoraLocalization.text('Удалить запись?'),
-            style: TextStyle(color: palette.text),
-          ),
-          content: Text(
-            LunoraLocalization.text('Запись «${entry.title}» будет удалена.'),
-            style: TextStyle(color: palette.secondary),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(LunoraLocalization.text('Отмена')),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(LunoraLocalization.text('Удалить')),
-            ),
-          ],
-        );
-      },
+      title: LunoraLocalization.text('Удалить запись?'),
+      message: LunoraLocalization.text('Запись «${entry.title}» будет удалена.'),
+      cancelLabel: LunoraLocalization.text('Отмена', 'Cancel'),
+      confirmLabel: LunoraLocalization.text('Удалить', 'Delete'),
     );
 
     if (confirmed != true) return;
@@ -183,38 +174,14 @@ class _KnowledgePageState extends State<KnowledgePage> {
   }
 
   Widget _buildSearchField(LunoraPalette palette) {
-    return TextField(
+    return LunoraSectionSearchField(
       controller: _searchController,
-      onChanged: (_) => _loadEntries(),
-      style: TextStyle(color: palette.text, fontSize: 14),
-      decoration: InputDecoration(
-        hintText: LunoraLocalization.text('Поиск по названию, содержимому и тегам'),
-        hintStyle: TextStyle(color: palette.secondary),
-        prefixIcon: Icon(Icons.search, color: palette.secondary),
-        suffixIcon: _searchController.text.isNotEmpty
-            ? IconButton(
-                onPressed: () {
-                  _searchController.clear();
-                  _loadEntries();
-                },
-                icon: Icon(Icons.close, color: palette.secondary),
-              )
-            : null,
-        filled: true,
-        fillColor: palette.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(color: palette.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(color: palette.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(13),
-          borderSide: BorderSide(color: palette.accent),
-        ),
+      hintText: LunoraLocalization.text(
+        'Поиск по названию, содержимому и тегам',
+        'Search titles, content and tags',
       ),
+      onChanged: (_) => _loadEntries(),
+      onCleared: () => setState(() {}),
     );
   }
 
@@ -285,13 +252,11 @@ class _KnowledgePageState extends State<KnowledgePage> {
       child: InkWell(
         onTap: () => _openDetails(entry),
         borderRadius: BorderRadius.circular(14),
-        child: Container(
+        child: LunoraSectionSurface(
           padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.border),
-          ),
+          radius: 16,
+          backgroundColor: palette.surface,
+          borderColor: palette.border,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -420,14 +385,11 @@ class _KnowledgePageState extends State<KnowledgePage> {
         _selectedCategory != null ||
         _favoritesOnly;
 
-    return Container(
-      width: double.infinity,
+    return LunoraSectionSurface(
       padding: const EdgeInsets.all(30),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: palette.border),
-      ),
+      radius: 16,
+      backgroundColor: palette.surface,
+      borderColor: palette.border,
       child: Column(
         children: [
           Icon(
@@ -437,7 +399,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
           ),
           const SizedBox(height: 14),
           Text(
-            hasFilters ? LunoraLocalization.text('Ничего не найдено') : LunoraLocalization.text('Твоя библиотека пока пуста'),
+            hasFilters
+                ? LunoraLocalization.text('Ничего не найдено')
+                : LunoraLocalization.text('Твоя библиотека пока пуста'),
             style: TextStyle(
               color: palette.text,
               fontSize: 16,
@@ -447,9 +411,14 @@ class _KnowledgePageState extends State<KnowledgePage> {
           const SizedBox(height: 7),
           Text(
             hasFilters
-                ? LunoraLocalization.text('Попробуй изменить поисковый запрос или фильтры.')
+                ? LunoraLocalization.text(
+                    'Попробуй изменить поисковый запрос или фильтры.',
+                  )
                 : LunoraLocalization.text(
-                    LunoraLocalization.text('Добавляй материалы, конспекты, идеи и всё, что захочется сохранить.', 'Add materials, notes, ideas, and anything you want to keep.'),
+                    LunoraLocalization.text(
+                      'Добавляй материалы, конспекты, идеи и всё, что захочется сохранить.',
+                      'Add materials, notes, ideas, and anything you want to keep.',
+                    ),
                   ),
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -484,83 +453,67 @@ class _KnowledgePageState extends State<KnowledgePage> {
     return '$day.$month.${date.year}';
   }
 
-  Widget _buildHeader(LunoraPalette palette, bool compact) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 18, 16, 18),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: palette.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: compact ? 46 : 54,
-            height: compact ? 46 : 54,
-            decoration: BoxDecoration(
-              color: palette.sagePanel,
-              borderRadius: BorderRadius.circular(17),
-            ),
-            child: Icon(
-              Icons.auto_stories_rounded,
-              color: palette.text,
-              size: compact ? 24 : 28,
-            ),
+  Future<void> _importExcel() async {
+    try {
+      final picked = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['xlsx', 'xlsm'],
+        dialogTitle: LunoraLocalization.text('Выберите книгу Excel'),
+      );
+      if (picked == null || picked.path == null) return;
+
+      final document = await ExcelService.instance.readWorkbook(File(picked.path!));
+      if (!mounted) return;
+
+      final imported = await Navigator.of(context).push<int>(
+        MaterialPageRoute<int>(
+          builder: (_) => WorkbookImportPreviewPage<int>(
+            document: document,
+            title: LunoraLocalization.text('Предпросмотр импорта знаний'),
+            onImport: () => KnowledgeExcelService.instance.importEntriesFromDocument(document),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  LunoraLocalization.text('МОЁ ПРОСТРАНСТВО'),
-                  style: TextStyle(
-                    color: palette.accent,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.8,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  LunoraLocalization.text('Библиотека знаний'),
-                  style: TextStyle(
-                    color: palette.text,
-                    fontSize: compact ? 20 : 25,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  LunoraLocalization.text('Материалы, заметки и идеи, которые хочется сохранить.'),
-                  style: TextStyle(color: palette.secondary, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (!compact)
-            FilledButton.icon(
-              onPressed: () => _openEditor(),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(LunoraLocalization.text('Добавить')),
-              style: FilledButton.styleFrom(
-                backgroundColor: palette.accent,
-                foregroundColor: Colors.white,
-              ),
-            )
-          else
-            IconButton.filled(
-              tooltip: LunoraLocalization.text('Добавить запись'),
-              onPressed: () => _openEditor(),
-              style: IconButton.styleFrom(
-                backgroundColor: palette.accent,
-                foregroundColor: Colors.white,
-              ),
-              icon: const Icon(Icons.add),
-            ),
-        ],
+        ),
+      );
+
+      if (!mounted || imported == null) return;
+      await _loadEntries();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LunoraLocalization.text('Импортировано записей: $imported'))),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(LunoraLocalization.text('Ошибка импорта: $error'))),
+      );
+    }
+  }
+
+  Widget _buildHeader() {
+    return LunoraSectionHeader(
+      title: LunoraLocalization.text('Библиотека знаний', 'Knowledge library'),
+      subtitle: LunoraLocalization.text(
+        'Материалы, заметки и идеи, которые хочется сохранить.',
+        'Materials, notes and ideas worth keeping.',
       ),
+      icon: Icons.auto_stories_rounded,
+      actions: [
+        LunoraSectionAction(
+          onPressed: () => SectionExcelExportLauncher.open(context, 'knowledge'),
+          icon: Icons.file_download_outlined,
+          label: LunoraLocalization.text('Экспорт Excel', 'Export Excel'),
+        ),
+        LunoraSectionAction(
+          onPressed: _importExcel,
+          icon: Icons.file_upload_outlined,
+          label: LunoraLocalization.text('Импорт Excel', 'Import Excel'),
+        ),
+        LunoraSectionAction(
+          onPressed: () => _openEditor(),
+          icon: Icons.add,
+          label: LunoraLocalization.text('Добавить', 'Add'),
+        ),
+      ],
     );
   }
 
@@ -599,7 +552,9 @@ class _KnowledgePageState extends State<KnowledgePage> {
             const SizedBox(width: 4),
             _buildSortMenu(palette),
             IconButton(
-              tooltip: _descending ? LunoraLocalization.text('Сначала новые') : LunoraLocalization.text('Сначала старые'),
+              tooltip: _descending
+                  ? LunoraLocalization.text('Сначала новые')
+                  : LunoraLocalization.text('Сначала старые'),
               onPressed: () {
                 setState(() => _descending = !_descending);
                 _loadEntries();
@@ -634,7 +589,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildHeader(palette, compact),
+                  _buildHeader(),
                   const SizedBox(height: 10),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -660,6 +615,7 @@ class _KnowledgePageState extends State<KnowledgePage> {
                     ),
                     child: _buildToolbar(palette, compact),
                   ),
+                  const SizedBox(height: 10),
                   const SizedBox(height: 22),
                   Row(
                     children: [

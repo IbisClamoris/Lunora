@@ -45,7 +45,7 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
       setState(() {
         _results = results;
         if (results.isEmpty) {
-          _error = LunoraLocalization.text('Не удалось извлечь результаты. Возможно, Яндекс показал проверку или изменил разметку.', 'Could not extract results. Yandex may have shown a verification page or changed its layout.');
+          _error = LunoraLocalization.text('Каталоги книг не вернули результаты. Попробуй другое название или проверь подключение.', 'No catalogue results. Try another title or check your connection.');
         }
       });
     } catch (error) {
@@ -57,40 +57,24 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
 
   Future<void> _addBook(WebSearchHit hit) async {
     final now = DateTime.now();
-    final fallbackTitle = hit.title.trim();
     if (mounted) setState(() => _adding.add(hit.url));
 
     try {
-      // Сначала пытаемся получить структурированные данные каталога.
-      // Если Open Library не знает книгу, сохраняем чистые данные из поиска.
-      final metadata = await BookMetadataService.instance.lookup(
-        title: fallbackTitle,
-        author: hit.author,
-      );
-
-      final title = metadata?.title.isNotEmpty == true
-          ? metadata!.title
-          : fallbackTitle;
-      final author = metadata?.author.isNotEmpty == true
-          ? metadata!.author
-          : hit.author;
-      final description = metadata?.description.isNotEmpty == true
-          ? metadata!.description
-          : hit.description;
-
+      final coverPath = await BookMetadataService.instance.saveCoverFromUrl(hit.imageUrl);
       await BookRepository.instance.create(
         BookEntry(
           id: _uuid.v4(),
-          title: title,
-          authors: author,
-          description: description,
-          coverPath: metadata?.coverPath,
-          pageCount: metadata?.pageCount,
-          genre: metadata?.genre ?? '',
-          seriesName: metadata?.seriesName ?? '',
-          seriesNumber: metadata?.seriesNumber,
-          sourceName:
-              metadata?.sourceName ?? (Uri.tryParse(hit.url)?.host ?? LunoraLocalization.text('Яндекс', 'Yandex')),
+          title: hit.title,
+          authors: hit.author,
+          description: hit.description,
+          coverPath: coverPath,
+          pageCount: hit.pageCount,
+          genre: hit.genre,
+          seriesName: hit.seriesName,
+          seriesNumber: hit.seriesNumber,
+          sourceName: hit.sourceName.isNotEmpty
+              ? hit.sourceName
+              : (Uri.tryParse(hit.url)?.host ?? ''),
           createdAt: now,
           updatedAt: now,
         ),
@@ -98,13 +82,13 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
 
       if (!mounted) return;
       setState(() => _added.add(hit.url));
-      final enriched = metadata != null;
+      final enriched = hit.author.isNotEmpty || hit.description.isNotEmpty || coverPath != null || hit.pageCount != null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             enriched
-                ? LunoraLocalization.text('«$title» добавлена. Данные каталога и обложка загружены.', '“$title” was added. Catalog details and cover were loaded.')
-                : LunoraLocalization.text('«$title» добавлена. Дополнительные данные в каталоге не найдены.', '“$title” was added. No additional catalog details were found.'),
+                ? LunoraLocalization.text('«${hit.title}» добавлена. Данные каталога и обложка загружены.', '“${hit.title}” was added. Catalog details and cover were loaded.')
+                : LunoraLocalization.text('«${hit.title}» добавлена. Дополнительные данные в каталоге не найдены.', '“${hit.title}” was added. No additional catalog details were found.'),
           ),
         ),
       );
@@ -156,11 +140,13 @@ class _BookWebSearchPageState extends State<BookWebSearchPage> {
             ),
           ),
           if (_loading) const LinearProgressIndicator(),
-          if (_error != null)
+          if (_error != null) ...[
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Text(_error!, textAlign: TextAlign.center),
             ),
+
+          ],
           Expanded(
             child: _results.isEmpty
                 ? Center(

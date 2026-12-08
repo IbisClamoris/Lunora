@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../shared/widgets/lunora_theme_decoration.dart';
 
 import '../../core/import_export/models/import_result.dart';
 import '../../core/import_export/models/spreadsheet_document.dart';
@@ -918,6 +919,8 @@ class _ImportPreviewPageState extends State<ImportPreviewPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _buildFilePicker(),
+                    const SizedBox(height: 8),
+                    const LunoraThemeDivider(height: 36, opacity: 0.58),
                     if (_isLoading) ...[
                       const SizedBox(height: 16),
                       _buildLoading(),

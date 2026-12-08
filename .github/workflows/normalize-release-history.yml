@@ -1,0 +1,25 @@
+name: Normalize release history # unified release notes for Windows and Android
+
+on:
+  push:
+    branches:
+      - release/1.0.12-cross-platform
+    paths:
+      - .github/scripts/normalize-release-history.py
+      - .github/workflows/normalize-release-history.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  normalize:
+    name: Standardize all published release notes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Normalize release titles and descriptions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/normalize-release-history.py
