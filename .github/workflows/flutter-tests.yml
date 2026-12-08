@@ -467,17 +467,17 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.23
+          tag_name: v1.0.24
           target_commitish: release/1.0.23
-          name: Lunora v1.0.23 | Windows + Android
+          name: Lunora v1.0.24 | Windows + Android
           body: |
             ## English
 
-            Lunora v1.0.23 includes the Windows x64 installer and Android ARM64 APK. Both downloads include SHA-256 checksums.
+            Lunora v1.0.24 includes the Windows x64 installer and Android ARM64 APK. Both downloads include SHA-256 checksums.
 
             ## Русский
 
-            Lunora v1.0.23 включает установщик Windows x64 и APK для Android ARM64. Для обоих файлов приложены контрольные суммы SHA-256.
+            Lunora v1.0.24 включает установщик Windows x64 и APK для Android ARM64. Для обоих файлов приложены контрольные суммы SHA-256.
 
             See the assets below for both platform installers.
 
