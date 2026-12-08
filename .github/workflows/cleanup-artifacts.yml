@@ -16,6 +16,8 @@ on:
         options:
           - preview
           - delete
+          - prune-preview
+          - prune-delete
 
 permissions:
   actions: write
@@ -106,15 +108,15 @@ jobs:
             const bytes = candidates.reduce((sum, a) => sum + (a.size_in_bytes || 0), 0);
             const gib = (bytes / (1024 ** 3)).toFixed(2);
 
-            core.summary.addHeading(mode === 'delete' ? 'Artifact cleanup: deletion run' : 'Artifact cleanup: preview');
-            core.summary.addRaw(`Порог: старше ${days} дн.\nРежим: ${mode}\nКандидатов: ${candidates.length}\nСуммарный размер: ${gib} GiB\nЗащищённые ветки: ${[...protectedBranches].join(', ')}\n`);
+            core.summary.addHeading(isDelete ? 'Artifact cleanup: deletion run' : 'Artifact cleanup: preview');
+            core.summary.addRaw(`Порог: старше ${days} дн.\nРежим: ${mode}\nПолитика: ${isPrune ? 'оставить последние 2 сборки каждого типа на ветку (3 для main/открытых PR)' : 'старая точечная очистка'}\nКандидатов: ${candidates.length}\nСуммарный размер: ${gib} GiB\nЗащищённые ветки: ${[...protectedBranches].join(', ')}\n`);
             for (const a of candidates) {
               core.summary.addRaw(`- ${a.name} | ${a.size_in_bytes} bytes | ${a.created_at} | ${a.workflow_run?.head_branch} | ID ${a.id}\n`);
             }
             await core.summary.write();
 
             core.info(`Найдено ${candidates.length} кандидатов, ${gib} GiB.`);
-            if (mode === 'preview') {
+            if (!isDelete) {
               core.info('Preview завершён. Ничего не удалено.');
               return;
             }
