@@ -57,8 +57,17 @@ jobs:
             );
 
             const protectedName = /(release|installer|setup|\.apk\b)/i;
+            const closedPulls = await github.paginate(
+              github.rest.pulls.list,
+              { owner: context.repo.owner, repo: context.repo.repo, state: 'closed', per_page: 100 }
+            );
+            const closedPrBranches = new Set(
+              closedPulls
+                .filter(pr => pr.head?.ref && pr.head?.repo?.full_name === `${context.repo.owner}/${context.repo.repo}`)
+                .map(pr => pr.head.ref)
+            );
+
             const runCache = new Map();
-            const pullCache = new Map();
             const candidates = [];
 
             for (const a of allArtifacts) {
@@ -85,26 +94,8 @@ jobs:
                   run = response.data;
                   runCache.set(runId, run);
                 }
-                if (run.event !== 'pull_request' || !run.pull_requests?.length) continue;
-
-                let allClosed = true;
-                for (const linkedPr of run.pull_requests) {
-                  const prNumber = linkedPr.number;
-                  if (!prNumber) { allClosed = false; break; }
-
-                  let pr = pullCache.get(prNumber);
-                  if (!pr) {
-                    const response = await github.rest.pulls.get({
-                      owner: context.repo.owner,
-                      repo: context.repo.repo,
-                      pull_number: prNumber
-                    });
-                    pr = response.data;
-                    pullCache.set(prNumber, pr);
-                  }
-                  if (pr.state !== 'closed') { allClosed = false; break; }
-                }
-                if (allClosed) candidates.push(a);
+                if (run.event !== 'pull_request' || !closedPrBranches.has(branch)) continue;
+                candidates.push(a);
                 continue;
               }
 
