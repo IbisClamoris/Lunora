@@ -6,10 +6,10 @@ on:
       older_than_days:
         description: "Удалять артефакты старше указанного числа дней"
         required: true
-        default: "30"
+        default: "7"
         type: string
       mode:
-        description: "Сначала всегда запускай preview. delete удаляет найденные артефакты."
+        description: "preview/delete — точечная очистка; prune-preview/prune-delete — оставить только последние сборки"
         required: true
         default: "preview"
         type: choice
@@ -33,8 +33,10 @@ jobs:
         with:
           script: |
             const inputs = context.payload.inputs || {};
-            const days = Number(inputs.older_than_days || '30');
+            const days = Number(inputs.older_than_days || '7');
             const mode = inputs.mode || 'preview';
+            const isPrune = mode.startsWith('prune-');
+            const isDelete = mode.endsWith('delete');
 
             if (!Number.isInteger(days) || days < 1 || days > 3650) {
               core.setFailed('older_than_days должен быть целым числом от 1 до 3650.');
@@ -47,9 +49,10 @@ jobs:
               github.rest.pulls.list,
               { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 }
             );
-
             for (const pr of activePulls) {
-              if (pr.head?.ref) protectedBranches.add(pr.head.ref);
+              if (pr.head?.ref && pr.head?.repo?.full_name === `${context.repo.owner}/${context.repo.repo}`) {
+                protectedBranches.add(pr.head.ref);
+              }
               if (pr.base?.ref) protectedBranches.add(pr.base.ref);
             }
 
@@ -57,59 +60,86 @@ jobs:
               github.rest.actions.listArtifactsForRepo,
               { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 }
             );
-
-            const protectedName = /(release|installer|setup|\.apk\b)/i;
-            const closedPulls = await github.paginate(
-              github.rest.pulls.list,
-              { owner: context.repo.owner, repo: context.repo.repo, state: 'closed', per_page: 100 }
-            );
-            const closedPrBranches = new Set(
-              closedPulls
-                .filter(pr => pr.head?.ref && pr.head?.repo?.full_name === `${context.repo.owner}/${context.repo.repo}`)
-                .map(pr => pr.head.ref)
-            );
-
-            const runCache = new Map();
             const candidates = [];
 
-            for (const a of allArtifacts) {
-              if (a.expired || !a.created_at || Date.parse(a.created_at) >= cutoff) continue;
+            if (isPrune) {
+              // Keep the newest 3 artifacts per type on main/open-PR branches,
+              // and the newest 2 per type on every other branch.
+              // Preserve release bundles and installer/setup artifacts unconditionally.
+              const groups = new Map();
+              for (const a of allArtifacts) {
+                if (a.expired || !a.created_at) continue;
+                const branch = a.workflow_run?.head_branch;
+                if (!branch) continue;
 
-              const branch = a.workflow_run?.head_branch;
-              // Неизвестные ветки и защищённые ветки никогда не очищаем.
-              if (!branch || protectedBranches.has(branch) || branch.startsWith('release/') || /^v\d/.test(branch)) continue;
+                const name = a.name || '';
+                if (/(release-bundle|installer|setup)/i.test(name)) continue;
 
-              const isAndroid = /(android|\.apk\b)/i.test(a.name || '');
-              if (isAndroid) {
-                // Android APK удаляем только если это результат PR-проверки,
-                // а все связанные PR уже закрыты. Push/release builds сохраняем.
-                const runId = a.workflow_run?.id;
-                if (!runId) continue;
+                let family = 'other:' + name;
+                if (/windows/i.test(name)) family = 'windows';
+                else if (/android|\.apk\b/i.test(name)) family = 'android';
+                else if (/portable/i.test(name)) family = 'portable';
 
-                let run = runCache.get(runId);
-                if (!run) {
-                  const response = await github.rest.actions.getWorkflowRun({
-                    owner: context.repo.owner,
-                    repo: context.repo.repo,
-                    run_id: runId
-                  });
-                  run = response.data;
-                  runCache.set(runId, run);
-                }
-                if (run.event !== 'pull_request' || !closedPrBranches.has(branch)) continue;
-                candidates.push(a);
-                continue;
+                const key = `${branch}::${family}`;
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(a);
               }
 
-              if (protectedName.test(a.name || '')) continue;
-              candidates.push(a);
+              for (const [key, items] of groups) {
+                const branch = key.slice(0, key.lastIndexOf('::'));
+                const keep = protectedBranches.has(branch) ? 3 : 2;
+                items.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+                for (const a of items.slice(keep)) {
+                  if (Date.parse(a.created_at) < cutoff) candidates.push(a);
+                }
+              }
+            } else {
+              // Legacy targeted cleanup: old non-Android artifacts, plus Android
+              // artifacts only when produced by a pull_request run on a closed PR branch.
+              const closedPulls = await github.paginate(
+                github.rest.pulls.list,
+                { owner: context.repo.owner, repo: context.repo.repo, state: 'closed', per_page: 100 }
+              );
+              const closedPrBranches = new Set(
+                closedPulls
+                  .filter(pr => pr.head?.ref && pr.head?.repo?.full_name === `${context.repo.owner}/${context.repo.repo}`)
+                  .map(pr => pr.head.ref)
+              );
+              const runCache = new Map();
+
+              for (const a of allArtifacts) {
+                if (a.expired || !a.created_at || Date.parse(a.created_at) >= cutoff) continue;
+                const branch = a.workflow_run?.head_branch;
+                if (!branch || protectedBranches.has(branch) || branch.startsWith('release/') || /^v\d/.test(branch)) continue;
+
+                const isAndroid = /(android|\.apk\b)/i.test(a.name || '');
+                if (isAndroid) {
+                  const runId = a.workflow_run?.id;
+                  if (!runId) continue;
+                  let run = runCache.get(runId);
+                  if (!run) {
+                    const response = await github.rest.actions.getWorkflowRun({
+                      owner: context.repo.owner,
+                      repo: context.repo.repo,
+                      run_id: runId
+                    });
+                    run = response.data;
+                    runCache.set(runId, run);
+                  }
+                  if (run.event !== 'pull_request' || !closedPrBranches.has(branch)) continue;
+                  candidates.push(a);
+                  continue;
+                }
+
+                if (/(release|installer|setup|\.apk\b)/i.test(a.name || '')) continue;
+                candidates.push(a);
+              }
             }
 
             const bytes = candidates.reduce((sum, a) => sum + (a.size_in_bytes || 0), 0);
             const gib = (bytes / (1024 ** 3)).toFixed(2);
-
             core.summary.addHeading(isDelete ? 'Artifact cleanup: deletion run' : 'Artifact cleanup: preview');
-            core.summary.addRaw(`Порог: старше ${days} дн.\nРежим: ${mode}\nПолитика: ${isPrune ? 'оставить последние 2 сборки каждого типа на ветку (3 для main/открытых PR)' : 'старая точечная очистка'}\nКандидатов: ${candidates.length}\nСуммарный размер: ${gib} GiB\nЗащищённые ветки: ${[...protectedBranches].join(', ')}\n`);
+            core.summary.addRaw(`Порог: старше ${days} дн.\nРежим: ${mode}\nПолитика: ${isPrune ? 'последние 2 сборки каждого типа на ветку; 3 для main и открытых PR' : 'точечная очистка старых артефактов'}\nКандидатов: ${candidates.length}\nСуммарный размер: ${gib} GiB\nЗащищённые ветки: ${[...protectedBranches].join(', ')}\n`);
             for (const a of candidates) {
               core.summary.addRaw(`- ${a.name} | ${a.size_in_bytes} bytes | ${a.created_at} | ${a.workflow_run?.head_branch} | ID ${a.id}\n`);
             }
