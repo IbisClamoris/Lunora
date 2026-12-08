@@ -1,0 +1,96 @@
+name: Cleanup old Actions artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      older_than_days:
+        description: "Удалять артефакты старше указанного числа дней"
+        required: true
+        default: "30"
+        type: string
+      mode:
+        description: "Сначала всегда запускай preview. delete удаляет найденные артефакты."
+        required: true
+        default: "preview"
+        type: choice
+        options:
+          - preview
+          - delete
+
+permissions:
+  actions: write
+  pull-requests: read
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preview or delete old artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const days = Number(core.getInput('older_than_days'));
+            const mode = core.getInput('mode');
+
+            if (!Number.isInteger(days) || days < 1 || days > 3650) {
+              core.setFailed('older_than_days должен быть целым числом от 1 до 3650.');
+              return;
+            }
+
+            const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+            const protectedBranches = new Set(['main']);
+            const activePulls = await github.paginate(
+              github.rest.pulls.list,
+              { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 }
+            );
+
+            for (const pr of activePulls) {
+              if (pr.head?.ref) protectedBranches.add(pr.head.ref);
+              if (pr.base?.ref) protectedBranches.add(pr.base.ref);
+            }
+
+            const allArtifacts = await github.paginate(
+              github.rest.actions.listArtifactsForRepo,
+              { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 }
+            );
+
+            const protectedName = /(release|installer|setup|android.*apk|\.apk\b)/i;
+            const candidates = allArtifacts.filter(a => {
+              if (a.expired || !a.created_at || Date.parse(a.created_at) >= cutoff) return false;
+
+              const branch = a.workflow_run?.head_branch;
+              // Если GitHub не вернул ветку, оставляем артефакт нетронутым.
+              if (!branch) return false;
+              if (protectedBranches.has(branch) || branch.startsWith('release/')) return false;
+              if (protectedName.test(a.name || '')) return false;
+              return true;
+            });
+
+            const bytes = candidates.reduce((sum, a) => sum + (a.size_in_bytes || 0), 0);
+            const gib = (bytes / (1024 ** 3)).toFixed(2);
+
+            core.summary.addHeading(mode === 'delete' ? 'Artifact cleanup: deletion run' : 'Artifact cleanup: preview');
+            core.summary.addRaw(`Порог: старше ${days} дн.\nРежим: ${mode}\nКандидатов: ${candidates.length}\nСуммарный размер: ${gib} GiB\nЗащищённые ветки: ${[...protectedBranches].join(', ')}\n`);
+            for (const a of candidates) {
+              core.summary.addRaw(`- ${a.name} | ${a.size_in_bytes} bytes | ${a.created_at} | ${a.workflow_run?.head_branch} | ID ${a.id}\n`);
+            }
+            await core.summary.write();
+
+            core.info(`Найдено ${candidates.length} кандидатов, ${gib} GiB.`);
+            if (mode === 'preview') {
+              core.info('Preview завершён. Ничего не удалено.');
+              return;
+            }
+
+            let deleted = 0;
+            for (const a of candidates) {
+              await github.rest.actions.deleteArtifact({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                artifact_id: a.id
+              });
+              deleted++;
+              core.info(`Удалён artifact ID ${a.id}: ${a.name}`);
+            }
+            core.notice(`Удалено артефактов: ${deleted}. Освобождаемый объём по метаданным: ${gib} GiB.`);
