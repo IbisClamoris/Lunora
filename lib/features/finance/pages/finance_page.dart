@@ -307,6 +307,10 @@ class _FinancePageState extends State<FinancePage>
                       text: LunoraLocalization.text('Бюджеты'),
                       icon: Icon(Icons.account_balance_outlined),
                     ),
+                    Tab(
+                      text: LunoraLocalization.text('Накопления'),
+                      icon: Icon(Icons.savings_outlined),
+                    ),
                   ],
                 ),
               ),
