@@ -84,7 +84,7 @@ jobs:
             expected="${EXPECTED[$branch]}"
 
             case "$branch" in
-              main|release/*|v*|feature/dropbox-cloud-backup|integration/cloud-backup-excel-reconcile)
+              main|release/*|v*)
                 echo "SKIP protected name: $branch"
                 ((skipped+=1))
                 continue
