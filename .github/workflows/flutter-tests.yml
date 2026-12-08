@@ -12,6 +12,7 @@ on:
       - feature/dropbox-cloud-backup
       - integration/cloud-backup-excel-reconcile
       - release/1.0.23
+      - integration/sync-main-v1.0.24
       - fix/restore-finance-savings
       - fix/excel-import-ui
     tags:
