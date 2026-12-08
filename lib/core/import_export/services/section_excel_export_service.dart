@@ -118,9 +118,14 @@ class SectionExcelExportService {
           ? await database.query(table, where: 'source_module = ?', whereArgs: ['planner'])
           : await database.query(table);
       final rows = <List<Object?>>[
-        fieldNames.map(_headerLabel).toList(),
+        fieldNames.map((field) => _headerLabel(field)).toList(),
         for (final record in records)
-          fieldNames.map((field) => _excelValue(record[field])).toList(),
+          fieldNames.map((field) {
+            if (table == 'tasks' && field == 'due_time_minutes') {
+              return _formatTaskTime(record[field]);
+            }
+            return _excelValue(record[field]);
+          }).toList(),
       ];
 
       sheets.add(
@@ -145,12 +150,23 @@ class SectionExcelExportService {
   }
 
   String _headerLabel(String value) {
+    if (value == 'due_time_minutes') return 'Время';
+    if (value == 'description') return 'Описание';
     final spaced = value
         .replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (match) => '${match[1]} ${match[2]}')
         .replaceAll('_', ' ')
         .trim();
     if (spaced.isEmpty) return value;
     return spaced[0].toUpperCase() + spaced.substring(1);
+  }
+
+  Object? _formatTaskTime(Object? value) {
+    if (value == null) return 'Весь день';
+    final minutes = value is int ? value : int.tryParse(value.toString());
+    if (minutes == null) return value;
+    final hour = minutes ~/ 60;
+    final minute = minutes % 60;
+    return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
   }
 
   Object? _excelValue(Object? value) {
