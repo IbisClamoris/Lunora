@@ -30,8 +30,9 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const days = Number(core.getInput('older_than_days'));
-            const mode = core.getInput('mode');
+            const inputs = context.payload.inputs || {};
+            const days = Number(inputs.older_than_days || '30');
+            const mode = inputs.mode || 'preview';
 
             if (!Number.isInteger(days) || days < 1 || days > 3650) {
               core.setFailed('older_than_days должен быть целым числом от 1 до 3650.');
